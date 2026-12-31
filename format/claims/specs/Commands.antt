@@ -1,0 +1,33 @@
+from RattleGenerated.Prelude use Ok, [], refl, ◌∷◌, ◌≡◌
+from Rattle.claims.specs.Inputs use basic_frame, f0, f1, f2, fr, zeros
+from Rattle.claims.specs.Admission use basic_book, split_book, reuse_book
+from Rattle.claims.specs.Records use basic_command, split_command, reuse_commands
+from Rattle.commands.specs use decode
+from Rattle.steps.specs.Series use after
+from Rattle.triples.specs use read
+from text.TextBytes use bytes
+
+pub basic_result : decode basic_frame basic_book (zeros 8) (bytes "XXXX") []
+    ≡ (Ok (bytes "XXXX"), [ basic_command ])
+unfolding after read
+basic_result = refl
+
+pub result0 : decode f0 split_book (zeros 9) (bytes "XXXX") []
+    ≡ (Ok (bytes "XXXX"), [ split_command 69 32 ])
+unfolding after read
+result0 = refl
+
+pub result1 : decode f1 split_book (zeros 9) (bytes "XXXX") []
+    ≡ (Ok (bytes "XXXX"), [ split_command 68 0 ])
+unfolding after read
+result1 = refl
+
+pub result2 : decode f2 split_book (zeros 9) (bytes "XXXX") []
+    ≡ (Ok (bytes "XXXX"), [ split_command 68 16 ])
+unfolding after read
+result2 = refl
+
+pub reuse_result : decode fr reuse_book (zeros 9) (bytes "XXXXXXXX") []
+    ≡ (Ok (bytes "XXXXXXXX"), reuse_commands)
+unfolding after read
+reuse_result = refl

@@ -1,0 +1,54 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Examples
+from Rattle.weights.crate.needs use decode-prove-goal, decode-loop-n-preserved-goal
+from std.Path use sym
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.weights.specs use initial, preserve, short, equation, code, classify, peek, word
+from RattleGenerated.Prelude use
+    List, ℕ, true, false, refl, ◌≡◌, ◌/◌, ◌%◌, ◌*◌, ◌+◌, ◌^◌, ◌≤◌
+from native.List use get_or
+from Prim.Native.Nat use zero, suc
+
+-- For offsets 0, 1 and 2 the third byte lies outside the requested bits.
+low : (lo hi r : ℕ) → r ≤ 2 → (lo + 65536 * hi) / 2 ^ r % 16384 ≡ lo / 2 ^ r % 16384
+low lo hi zero h = omega
+low lo hi (suc zero) h = omega
+low lo hi (suc (suc zero)) h = omega
+low lo hi (suc (suc (suc r))) h = absurd omega
+
+pub two_bytes : (x : List ℕ) (b : ℕ) → b % 8 ≤ 2 →
+    peek x b ≡ word x (b / 8) / 2 ^ (b % 8) % 16384
+unfolding peek
+two_bytes x b h = low (word x (b / 8)) (get_or x (b / 8 + 2) 0) (b % 8) h
+
+pub three_bytes : (x : List ℕ) (b : ℕ) → peek x b ≡
+    (word x (b / 8) + 65536 * get_or x (b / 8 + 2) 0) / 2 ^ (b % 8) % 16384
+unfolding peek
+three_bytes x b = refl
+
+pub packed : (x : List ℕ) (b : ℕ) → code x true b ≡ classify (peek x b)
+unfolding code
+packed x b = refl
+
+pub fixed : (x : List ℕ) (b : ℕ) → code x false b ≡ (16, word x (b / 8))
+unfolding code
+fixed x b = refl
+
+pub ruleset default_tactic = (with_elements, two_bytes, three_bytes, packed, fixed,
+                              initial, equation)
+
+pub decode-prove {𝓁} : decode-prove-goal {𝓁}
+decode-prove known =
+    short known.args.input.now known.args.v2 known.loop-n.n known.loop-n.bit known.loop-n.values
+      known.code-width.result.0 known.code-width.result.1 known.loop-n.invariant.3
+      (sym known.code-width.ensures.exact) (omega (known.next.is, known.len-2.ensures.value, known.if-next-len.is))
+      known.loop-n-test.is
+
+pub decode-loop-n-preserved {𝓁} : decode-loop-n-preserved-goal {𝓁}
+decode-loop-n-preserved known =
+    let prefix = preserve known.args.input.now known.args.v2 known.loop-n.n known.loop-n.bit known.loop-n.values
+          known.code-width.result.0 known.code-width.result.1 known.loop-n.invariant.3
+          (sym known.code-width.ensures.exact) (omega (known.next.is, known.len-2.ensures.value, known.if-next-len.is)) in
+    grind (prefix, with_elements)

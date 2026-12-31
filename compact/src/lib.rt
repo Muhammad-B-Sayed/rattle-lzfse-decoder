@@ -1,0 +1,68 @@
+//! Store literal and command states at their actual wire bounds.
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::Row;
+
+ghost { from Rattle.tables.specs use Bounds };
+
+#[derive(Clone, Copy)]
+pub struct Command {
+    // Together these ranges use 18 value bits, 6 symbol bits and 8 base bits.
+    pub data: u32,
+    pub mask: u16,
+    pub total: u8,
+    pub extra: u8,
+    ghost split: { extra ≤ total },
+    ghost lower: { mask ≡ 2 ^ extra - 1 },
+}
+
+/// Literal rows never have extra bits. Their value is the symbol itself.
+#[inline(always)]
+pub fn literal(r: Row) -> u32
+    requires { Bounds 3 r }
+    ensures exact { specs.xrow result ≡ r }
+{
+    (r.symbol + 256 * r.width + 65536 * r.base) as u32
+}
+
+/// Even D has at most 256 states. Keep the full value for the largest distances.
+#[inline(always)]
+pub fn command(kind: u8, r: Row) -> Command
+    requires alphabet { kind < 3 }
+    requires bounds { Bounds kind r }
+    ensures exact { specs.crow result ≡ r }
+{
+    let data = r.value + r.symbol * 262144 + r.base * 16777216;
+    let mask = (1usize << r.extra) - 1;
+    Command {
+        data: data as u32, mask: mask as u16,
+        total: (r.width + r.extra) as u8, extra: r.extra as u8,
+    }
+}
+
+#[inline(always)]
+pub fn expand_literal(r: u32) -> Row
+    ensures { result ≡ specs.xrow r }
+{
+    Row {
+        symbol: (r % 256) as usize, width: (r / 256 % 256) as usize, base: (r / 65536) as usize,
+        extra: 0, value: (r % 256) as usize,
+    }
+}
+
+#[inline(always)]
+pub fn expand_command(r: Command) -> Row
+    ensures { result ≡ specs.crow r }
+    ensures bits { result.width + result.extra ≡ r.total }
+    ensures mask { 2 ^ result.extra - 1 ≡ r.mask }
+{
+    Row {
+        symbol: (r.data as usize / 262144) % 64, width: r.total as usize - r.extra as usize,
+        base: r.data as usize / 16777216,
+        extra: r.extra as usize, value: r.data as usize % 262144,
+    }
+}
+
+#[cfg(test)]
+mod tests;

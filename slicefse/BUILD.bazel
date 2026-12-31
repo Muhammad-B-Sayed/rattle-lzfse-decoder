@@ -1,0 +1,18 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "slicefse",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backward",
+        "//format/body",
+        "//format/commands",
+        "//format/dictionary",
+        "//format/literals",
+        "//format/steps",
+        "//format/triples",
+        "//wide",
+        "//wire",
+        "@rattle//library/std",
+    ],
+)

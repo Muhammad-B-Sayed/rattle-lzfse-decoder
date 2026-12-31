@@ -1,0 +1,331 @@
+//! Strict block framing and the reference decoder.
+
+#![targets("x86_64-linux")]
+#![total]
+
+pub mod opcode;
+pub mod inspect;
+mod lzvn;
+
+use wire::{Fields, Frame, Op, Reason};
+
+pub const MAGIC_UNCOMPRESSED: u32 = 0x2d787662; // "bvx-"
+pub const MAGIC_LZFSE_V1: u32 = 0x31787662;     // "bvx1"
+pub const MAGIC_LZFSE_V2: u32 = 0x32787662;     // "bvx2"
+pub const MAGIC_LZVN: u32 = 0x6e787662;         // "bvxn"
+pub const MAGIC_EOS: u32 = 0x24787662;          // "bvx$"
+
+#[derive(Clone, Copy)]
+pub enum BlockKind {
+    Uncompressed,
+    LzfseV1,
+    LzfseV2,
+    Lzvn,
+    EndOfStream,
+    Invalid,
+}
+
+fn word(buf: &[u8], off: usize) -> u32
+    requires { off + 4 ≤ length buf.now }
+    ensures { result ≡ specs.word buf.now off }
+{
+    buf[off] as u32 + 256 * buf[off + 1] as u32
+        + 65536 * buf[off + 2] as u32 + 16777216 * buf[off + 3] as u32
+}
+
+pub fn read_u32_le(buf: &[u8], off: usize) -> Option<u32>
+    ensures { result ≡ specs.read buf.now off }
+{
+    if off > buf.len() || buf.len() - off < 4 {
+        return None;
+    }
+    Some(word(buf, off))
+}
+
+pub fn classify_magic(magic: u32) -> BlockKind
+    ensures { result ≡ specs.kind magic }
+{
+    if magic == MAGIC_UNCOMPRESSED {
+        BlockKind::Uncompressed
+    } else if magic == MAGIC_LZFSE_V1 {
+        BlockKind::LzfseV1
+    } else if magic == MAGIC_LZFSE_V2 {
+        BlockKind::LzfseV2
+    } else if magic == MAGIC_LZVN {
+        BlockKind::Lzvn
+    } else if magic == MAGIC_EOS {
+        BlockKind::EndOfStream
+    } else {
+        BlockKind::Invalid
+    }
+}
+
+pub fn peek_block_kind(buf: &[u8], off: usize) -> BlockKind
+    ensures { result ≡ (elim (specs.read buf.now off) [ Some m ↦ specs.kind m | None ↦ types.BlockKind.Invalid ]) }
+{
+    match read_u32_le(buf, off) {
+        Some(m) => classify_magic(m),
+        None => BlockKind::Invalid,
+    }
+}
+
+pub fn budget(b: usize, written: usize, raw: usize, p: usize) -> Result<usize, (Reason, usize)>
+    ensures exact { result ≡ specs.budget b written raw p }
+    ensures room { (n : ℕ) → result ≡ Ok n → (n ≡ written + raw) × (n ≤ b) × (n ≤ specs.max_output) }
+{
+    let maximum: usize = 9223372036854775807;
+    if written > maximum || raw > maximum - written {
+        return Err((Reason::OutputOverflow, p));
+    }
+    if written > b || raw > b - written {
+        return Err((Reason::Limit, p));
+    }
+    Ok(written + raw)
+}
+
+fn simple(tag: u8, p: usize, h: usize, n: usize, raw: usize) -> Frame
+    requires { p + h + n ≤ 18446744073709551615 }
+    ensures { result ≡ specs.simple tag p h n raw }
+{
+    Frame {
+        tag, start: p, header_end: p + h, payload_end: p + h + n, raw,
+        freq_start: 0, freq_end: 0, split: 0,
+        fields: Fields {
+            n_literals: 0, n_matches: 0, lit_bits: 0, lmd_bits: 0,
+            s0: 0, s1: 0, s2: 0, s3: 0, l_state: 0, m_state: 0, d_state: 0,
+        },
+    }
+}
+
+fn raw(p: usize, x: &[u8]) -> Result<Frame, (Reason, usize)>
+    requires { p + length x.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ specs.raw p x.now }
+    ensures ordered { specs.Ordered p x.now result }
+{
+    if x.len() < 8 {
+        return Err((Reason::ShortHeader, p));
+    }
+    let n = word(x, 4) as usize;
+    if n > x.len() - 8 {
+        return Err((Reason::ShortPayload, p));
+    }
+    Ok(simple(45, p, 8, n, n))
+}
+
+fn lzvn(p: usize, x: &[u8]) -> Result<Frame, (Reason, usize)>
+    requires { p + length x.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ specs.lzvn p x.now }
+    ensures ordered { specs.Ordered p x.now result }
+{
+    if x.len() < 12 {
+        return Err((Reason::ShortHeader, p));
+    }
+    let n = word(x, 8) as usize;
+    if n > x.len() - 12 {
+        return Err((Reason::ShortPayload, p));
+    }
+    let r = word(x, 4) as usize;
+    if r == 0 {
+        return Err((Reason::EmptyLzvn, p));
+    }
+    if n < 8 {
+        return Err((Reason::LzvnSize, p));
+    }
+    Ok(simple(110, p, 12, n, r))
+}
+
+fn fse(tag: u8, p: usize, x: &[u8], h: usize, a: usize, z: usize,
+       raw: usize, literals: usize, commands: usize, fields: Fields) -> Result<Frame, (Reason, usize)>
+    requires bounds { p + length x.now ≤ 18446744073709551615 }
+    requires header { (0 < h) × (a ≤ z) × (z ≤ h) × (h ≤ length x.now) }
+    requires kind { (tag ≡ 49) ⊎ (tag ≡ 50) }
+    requires counts { (literals ≤ 4294967295) × (commands ≤ 4294967295) }
+    requires words { tag ≡ 49 → z ≡ a + 720 }
+    ensures exact { result ≡ specs.fse tag p (length x.now) h a z raw literals commands fields }
+    ensures ordered { specs.Ordered p x.now result }
+{
+    if literals > x.len() - h {
+        return Err((Reason::ShortLiterals, p));
+    }
+    let middle = h + literals;
+    if commands > x.len() - middle {
+        return Err((Reason::ShortLmd, p));
+    }
+    Ok(Frame {
+        tag, start: p, header_end: p + h, payload_end: p + middle + commands, raw,
+        freq_start: p + a, freq_end: p + z, split: p + middle, fields,
+    })
+}
+
+fn v1(p: usize, x: &[u8]) -> Result<Frame, (Reason, usize)>
+    requires { p + length x.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ specs.v1 p x.now }
+    ensures ordered { specs.Ordered p x.now result }
+{
+    if x.len() < 772 {
+        return Err((Reason::ShortHeader, p));
+    }
+    let literals = word(x, 20) as usize;
+    let commands = word(x, 24) as usize;
+    let count = literals + commands;
+    if count > 4294967295 {
+        return Err((Reason::PayloadOverflow, p));
+    }
+    if count != word(x, 8) as usize {
+        return Err((Reason::PayloadTotal, p));
+    }
+    fse(49, p, x, 772, 50, 770, word(x, 4) as usize, literals, commands, headers::v1(x))
+}
+
+fn v2(p: usize, x: &[u8]) -> Result<Frame, (Reason, usize)>
+    requires { p + length x.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ specs.v2 p x.now }
+    ensures ordered { specs.Ordered p x.now result }
+{
+    if x.len() < 32 {
+        return Err((Reason::ShortHeader, p));
+    }
+    let h = word(x, 24) as usize;
+    if h < 32 {
+        return Err((Reason::HeaderSize, p));
+    }
+    if h > x.len() {
+        return Err((Reason::ShortHeader, p));
+    }
+    let (literals, commands) = headers::sizes_v2(x);
+    fse(50, p, x, h, 32, h, word(x, 4) as usize, literals, commands, headers::v2(x))
+}
+
+/// Parse one frame in the suffix beginning at absolute byte p.
+pub fn frame(p: usize, x: &[u8]) -> Result<Frame, (Reason, usize)>
+    requires { p + length x.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ specs.frame p x.now }
+    ensures ordered { specs.Ordered p x.now result }
+{
+    if x.len() == 0 {
+        return Err((Reason::MissingEos, p));
+    }
+    if x.len() < 4 {
+        return Err((Reason::ShortTag, p));
+    }
+    match classify_magic(word(x, 0)) {
+        BlockKind::Invalid => Err((Reason::BadTag, p)),
+        BlockKind::EndOfStream => {
+            if x.len() != 4 {
+                return Err((Reason::Trailing, p + 4));
+            }
+            Ok(simple(36, p, 4, 0, 0))
+        }
+        BlockKind::Uncompressed => raw(p, x),
+        BlockKind::Lzvn => lzvn(p, x),
+        BlockKind::LzfseV1 => v1(p, x),
+        BlockKind::LzfseV2 => v2(p, x),
+    }
+}
+
+/// The inspector never looks at a payload byte. An error keeps the completed prefix.
+pub fn frames(input: &[u8]) -> (Vec<Frame>, Option<(Reason, usize)>)
+    ensures { result ≡ specs.frames input.now }
+{
+    let mut p: usize = 0;
+    let mut rest = input;
+    let mut seen = Vec::new();
+    'blocks: loop {
+        let f = match frame(p, rest) {
+            Err(e) => return (seen, Some(e)),
+            Ok(f) => f,
+        };
+        seen.push(f);
+        if f.tag == b'$' {
+            return (seen, None);
+        }
+        rest = rest.split_at(f.payload_end - p).1;
+        p = f.payload_end;
+    }
+}
+
+// The reference copies bytes one at a time. The scalar decoder can bulk copy.
+fn append(out: &mut Vec<u8>, bytes: &[u8])
+    ensures { out.new ≡ out.old ++ bytes.now }
+{
+    for &b in bytes {
+        out.push(b);
+    }
+}
+
+fn process(input: &[u8], limit: usize, inspect: bool, log: &mut Vec<Op>)
+    -> Result<Vec<u8>, (Reason, usize)>
+    ensures exact { result ≡ specs.decode limit input.now }
+    ensures trace { log.new ≡ cond inspect (specs.log_walk limit ([], log.old) 0 input.now) log.old }
+{
+    let mut p: usize = 0;
+    let mut rest = input;
+    let mut out = Vec::new();
+    'blocks: loop {
+        let f = frame(p, rest)?;
+        if f.tag == b'$' {
+            return Ok(out);
+        }
+        if f.tag == b'-' {
+            let _ = budget(limit, out.len(), f.raw, p)?;
+            let start = rest.split_at(f.header_end - p).1;
+            append(&mut out, start.split_at(f.raw).0);
+        } else if f.tag == b'n' {
+            let _ = budget(limit, out.len(), f.raw, p)?;
+            let whole = rest.split_at(f.header_end - p).1;
+            let payload = whole.split_at(f.payload_end - f.header_end).0;
+            lzvn::block(&mut out, payload, p, f.header_end, f.raw, inspect, log)?;
+        } else {
+            let _ = budget(limit, out.len(), f.raw, p)?;
+            let w = rest.split_at(f.freq_start - p).1.split_at(f.freq_end - f.freq_start).0;
+            let x = rest.split_at(f.header_end - p).1.split_at(f.split - f.header_end).0;
+            let c = rest.split_at(f.split - p).1.split_at(f.payload_end - f.split).0;
+            let (result, _) = body::reference(&mut out, f, w, x, c, 0);
+            result?;
+        }
+        rest = rest.split_at(f.payload_end - p).1;
+        p = f.payload_end;
+    }
+}
+
+pub fn decode(input: &[u8], limit: usize) -> Result<Vec<u8>, (Reason, usize)>
+    ensures exact { result ≡ specs.decode limit input.now }
+{
+    let mut empty = Vec::new();
+    process(input, limit, false, &mut empty)
+}
+
+pub fn ops(input: &[u8], limit: usize) -> (Vec<Op>, Option<(Reason, usize)>)
+    ensures exact { result ≡ specs.ops limit input.now }
+{
+    let mut log = Vec::new();
+    match process(input, limit, true, &mut log) {
+        Ok(_) => (log, None),
+        Err(e) => (log, Some(e)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{budget, read_u32_le};
+    use wire::Reason;
+
+    #[test]
+    fn output_limits() {
+        let k: usize = 9223372036854775807;
+        assert!(matches!(budget(k, k - 1, 1, 0), Ok(9223372036854775807)));
+        assert!(matches!(budget(usize::MAX, k - 1, 2, 0), Err((Reason::OutputOverflow, 0))));
+        assert!(matches!(budget(k, k - 1, 2, 0), Err((Reason::OutputOverflow, 0))));
+        assert!(matches!(budget(11, 10, 2, 13), Err((Reason::Limit, 13))));
+        assert!(matches!(budget(12, 10, 2, 13), Ok(12)));
+        assert!(matches!(budget(0, k + 1, 0, 8), Err((Reason::OutputOverflow, 8))));
+        assert!(matches!(budget(2, 3, 0, 8), Err((Reason::Limit, 8))));
+    }
+
+    #[test]
+    fn check_before_subtracting() {
+        assert!(read_u32_le(b"bvx-", usize::MAX).is_none());
+        assert!(read_u32_le(b"bvx-", 1).is_none());
+        assert!(matches!(read_u32_le(b".bvx-", 1), Some(762869346)));
+    }
+}

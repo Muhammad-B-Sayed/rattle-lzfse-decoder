@@ -1,0 +1,11 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.args.crate.given use decimal-given
+from Rattle.args.specs use decimal as number, digits
+from RattleGenerated.Prelude use ◌≡◌
+
+abbrev pub decimal {𝓁} : decimal-given {𝓁, _}
+decimal = record {
+    loop-byte = λ now. digits now.n now.byte-iterator ≡ number now.bytes.now;
+}

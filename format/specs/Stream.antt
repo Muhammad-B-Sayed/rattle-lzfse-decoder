@@ -1,0 +1,188 @@
+from Prim.Native.Nat use ℕ, zero, suc, ◌+◌, ◌<◌, ◌≤◌, ◌-◌
+from Rattle.format.specs.Layout use Bytes, Failure, Parsed, budget
+from Rattle.format.specs.Frame use frame, advances
+from Rattle.format.specs.Fold use Move, stop, next, Step, Progress, Shorter, total, resume, equation
+from Rattle.wire.types use Reason, Frame
+from Rattle.format.specs.Journal use Log, journal, observe, progress, Update
+use Rattle.format.specs.Lzvn as vn
+use Rattle.format.specs.Fse as fs
+from RattleGenerated.Prelude use Ok, Err, Result, None, Some, Option
+from native.Bool use eqb
+from native.List use length, take, drop, length-drop
+from std.Bool use cond
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Path use refl, ◌≡◌
+
+abbrev pub Answer : Type 0
+Answer = Result Bytes Failure
+
+abbrev pub Trace : Type 0
+Trace = List Frame × Option Failure
+
+abbrev pub body : ℕ → Bytes → Frame → Bytes
+body p x f = take f.raw (drop (f.header_end - p) x)
+
+abbrev pub emit : ℕ → Bytes → Bytes → Frame → Result ℕ Failure → Move Bytes Answer
+emit p x y f (Err e) = stop (Err e)
+emit p x y f (Ok _) = next f.payload_end (y ++ body p x f)
+
+abbrev pub payload : ℕ → Bytes → Frame → Bytes
+payload p x f = take (f.payload_end - f.header_end) (drop (f.header_end - p) x)
+
+abbrev pub finish_block : ℕ → Answer → Move Bytes Answer
+finish_block end (Ok bytes) = next end bytes
+finish_block _ (Err e) = stop (Err e)
+
+abbrev pub compressed : ℕ → Bytes → Bytes → Frame → Result ℕ Failure → Move Bytes Answer
+compressed p x y f (Err e) = stop (Err e)
+compressed p x y f (Ok _) =
+    finish_block f.payload_end (vn.block y f.raw f.header_end (payload p x f))
+
+abbrev pub entropy : ℕ → Bytes → Bytes → Frame → Result ℕ Failure → Move Bytes Answer
+entropy p x y f (Err e) = stop (Err e)
+entropy p x y f (Ok _) =
+    finish_block f.payload_end (fs.block f y (fs.weights p x f) (fs.literals p x f) (fs.commands p x f))
+
+abbrev pub on_frame : ℕ → ℕ → Bytes → Bytes → Parsed → Move Bytes Answer
+on_frame b p x y (Err e) = stop (Err e)
+on_frame b p x y (Ok f) =
+    cond (eqb f.tag 36) (stop (Ok y))
+    (cond (eqb f.tag 45) (emit p x y f (budget b (length y) f.raw p))
+    (cond (eqb f.tag 110) (compressed p x y f (budget b (length y) f.raw p))
+      (entropy p x y f (budget b (length y) f.raw p))))
+
+abbrev pub decode_step : ℕ → Step Bytes Answer
+decode_step b p x y = on_frame b p x y (frame p x)
+
+abbrev pub inspect : List Frame → Parsed → Move (List Frame) Trace
+inspect seen (Err e) = stop (seen, Some e)
+inspect seen (Ok f) = cond (eqb f.tag 36) (stop (seen ++ [ f ], None))
+                                          (next f.payload_end (seen ++ [ f ]))
+
+abbrev pub trace_step : Step (List Frame) Trace
+trace_step p x seen = inspect seen (frame p x)
+
+pub decode_progress : (b : ℕ) → Progress (decode_step b)
+decode_progress b p x y = go (frame p x) refl
+  where
+    go : (r : Parsed) → frame p x ≡ r → Shorter p x (on_frame b p x y r)
+    go (Err e) _ = tt
+    go (Ok f) ok = grind (advances p x f ok, length-drop (f.payload_end - p) x)
+
+pub trace_progress : Progress trace_step
+trace_progress p x seen = go (frame p x) refl
+  where
+    go : (r : Parsed) → frame p x ≡ r → Shorter p x (inspect seen r)
+    go (Err e) _ = tt
+    go (Ok f) ok = grind (advances p x f ok, length-drop (f.payload_end - p) x)
+
+unfoldable pub walk : ℕ → Bytes → ℕ → Bytes → Answer
+walk b = total (decode_step b) (decode_progress b)
+
+unfoldable pub scan : List Frame → ℕ → Bytes → Trace
+scan = total trace_step trace_progress
+
+abbrev pub decode : ℕ → Bytes → Answer
+decode b x = walk b [] 0 x
+
+abbrev pub frames : Bytes → Trace
+frames x = scan [] 0 x
+
+pub walk_step : (b : ℕ) (y : Bytes) (p : ℕ) (x : Bytes)
+    → walk b y p x ≡ resume (λ a. a) (walk b) p x (decode_step b p x y)
+unfolding walk
+walk_step b y p x = equation (decode_step b) (decode_progress b) y p x
+
+pub scan_step : (seen : List Frame) (p : ℕ) (x : Bytes)
+    → scan seen p x ≡ resume (λ a. a) scan p x (trace_step p x seen)
+unfolding scan
+scan_step seen p x = equation trace_step trace_progress seen p x
+
+-- Record reachability separately from the answer. A later error can hide an
+-- incorrect intermediate prefix in a statement about the final answer alone.
+abbrev pub State : Type 0
+State = Bytes × ℕ × Bytes
+
+abbrev pub advance : ℕ → Option State → Option State
+advance b None = None
+advance b (Some (y, p, x)) =
+    resume (λ _. None) (λ bytes q rest. Some (bytes, q, rest)) p x (decode_step b p x y)
+
+unfoldable pub after : ℕ → ℕ → Bytes → Option State
+after zero b input = Some ([], 0, input)
+after (suc n) b input = advance b (after n b input)
+
+unfoldable pub Prefix : ℕ → Bytes → Bytes → ℕ → Bytes → Type 0
+Prefix b input y p rest = (n : ℕ) × (after n b input ≡ Some (y, p, rest))
+
+pub initial : (b : ℕ) (input : Bytes) → Prefix b input [] 0 input
+unfolding Prefix after
+initial b input = (0, refl)
+
+pub preserve : (b : ℕ) (input y : Bytes) (p : ℕ) (x : Bytes) (q : ℕ) (z rest : Bytes)
+    → Prefix b input y p x → decode_step b p x y ≡ next q z → rest ≡ drop (q - p) x
+    → Prefix b input z q rest
+unfolding Prefix after
+preserve b input y p x q z rest (n, prior) step tail =
+    (suc n, rw (prior, step, tail) refl)
+
+-- The event log follows exactly the same stream transitions, including
+-- completed instructions in a block which later fails.
+abbrev pub admitted : ℕ → Bytes → Bytes → Frame → Log → Result ℕ Failure → Log
+admitted _ _ _ _ seen (Err _) = seen
+admitted p x y f seen (Ok _) =
+    vn.instructions p y f.raw f.header_end (payload p x f) seen
+
+abbrev pub events : ℕ → ℕ → Bytes → Bytes → Log → Parsed → Log
+events _ _ _ _ seen (Err _) = seen
+events b p x y seen (Ok f) =
+    cond (eqb f.tag 110) (admitted p x y f seen (budget b (length y) f.raw p)) seen
+
+abbrev pub update : ℕ → Update Bytes
+update b p x y seen = events b p x y seen (frame p x)
+
+unfoldable pub log_walk : ℕ → Bytes × Log → ℕ → Bytes → Log
+log_walk b = journal (decode_step b) (decode_progress b) (update b)
+
+pub log_step : (b : ℕ) (s : Bytes × Log) (p : ℕ) (x : Bytes)
+    → log_walk b s p x ≡ resume (λ a. a) (log_walk b) p x (observe (decode_step b) (update b) p x s)
+unfolding log_walk
+log_step b s p x = equation (observe (decode_step b) (update b))
+                   (progress (decode_step b) (decode_progress b) (update b)) s p x
+
+abbrev pub status : Answer → Option Failure
+status (Err e) = Some e
+status (Ok _) = None
+
+abbrev pub ops : ℕ → Bytes → Log × Option Failure
+ops b x = (log_walk b ([], []) 0 x, status (decode b x))
+
+pub same_status : (b : ℕ) (x : Bytes) → (ops b x).1 ≡ status (decode b x)
+same_status b x = refl
+
+-- Join the two loop invariants at a successful admission. The witnesses
+-- count whole blocks from the original stream, then instructions from
+-- the beginning of this exact payload. No byte of the next frame enters it.
+abbrev pub Reached : ℕ → Bytes → vn.Cursor → ℕ → Bytes → Type 0
+Reached b input cursor off rest =
+    (blocks : ℕ) × (history : Bytes) × (p : ℕ) × (x : Bytes)
+    × (f : Frame) × (count : ℕ) × (steps : ℕ)
+    × (after blocks b input ≡ Some (history, p, x))
+    × (frame p x ≡ Ok f) × (f.tag ≡ 110)
+    × (budget b (length history) f.raw p ≡ Ok count)
+    × (vn.after steps ((history, f.raw, 0), f.header_end, payload p x f)
+        ≡ Some (cursor, off, rest))
+
+unfoldable pub Connected : ℕ → Bytes → Bytes → ℕ → Bytes → Type 0
+Connected b input y p x =
+    (f : Frame) (count : ℕ) → frame p x ≡ Ok f → f.tag ≡ 110
+    → budget b (length y) f.raw p ≡ Ok count
+    → (cursor : vn.Cursor) (off : ℕ) (rest : Bytes)
+    → vn.Prefix ((y, f.raw, 0), f.header_end, payload p x f) cursor off rest
+    → Reached b input cursor off rest
+
+pub connected : (b : ℕ) (input y : Bytes) (p : ℕ) (x : Bytes)
+    → Prefix b input y p x → Connected b input y p x
+unfolding Prefix Connected vn.Prefix
+connected b input y p x (n, outer) f count parsed kind room cursor off rest (k, inner) =
+    (n, y, p, x, f, count, k, outer, parsed, kind, room, inner)

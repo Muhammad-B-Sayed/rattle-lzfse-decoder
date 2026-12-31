@@ -1,0 +1,66 @@
+//! Exact scalar slice writes. The admitted block ends at end even if
+//! the destination is larger. A match may reread its own output.
+#![targets("x86_64-linux")]
+#![total]
+
+#[inline]
+fn overwrite(out: &mut [u8], t: usize, xs: &[u8])
+    requires room { t + length xs.now ≤ length out.old }
+    ensures written { out.new ≡ specs.splice out.old t xs.now }
+{
+    let tail = out.split_at_mut(t).1;
+    tail.split_at_mut(xs.len()).0.copy_from_slice(xs);
+}
+
+#[inline]
+pub fn literal(out: &mut [u8], t: usize, end: usize, xs: &[u8])
+    requires room { (t + length xs.now ≤ end) × (end ≤ length out.old) }
+    ensures written { take (t + length xs.now) out.new ≡ take t out.old ++ xs.now }
+    ensures kept { drop end out.new ≡ drop end out.old }
+{
+    overwrite(out, t, xs);
+}
+
+pub fn repeat(out: &mut [u8], t: usize, end: usize, m: usize, d: usize)
+    requires valid { (0 < d) × (d ≤ t) }
+    requires room { (t + m ≤ end) × (end ≤ length out.old) }
+    ensures written { take (t + m) out.new ≡ specs.copy m d (take t out.old) }
+    ensures kept { drop end out.new ≡ drop end out.old }
+{
+    for i in 0..m {
+        let b = out[t + i - d];
+        literal(out, t + i, end, &[b]);
+    }
+}
+
+/// Both codecs validate their command before calling this function.
+/// LZVN may have an unset distance when it only emits literals.
+#[inline]
+pub fn emit(out: &mut [u8], t: usize, end: usize, bytes: &[u8], used: usize,
+            l: usize, m: usize, d: usize)
+    requires source { used + l ≤ length bytes.now }
+    requires distance { (d ≤ t + l) × (0 < m → 0 < d) }
+    requires room { (t + l + m ≤ end) × (end ≤ length out.old) }
+    ensures written {
+        take (t + l + m) out.new ≡ specs.extend (take t out.old) bytes.now used l m d
+    }
+    ensures kept { drop end out.new ≡ drop end out.old }
+{
+    literal(out, t, end, bytes.split_at(used).1.split_at(l).0);
+    if m != 0 {
+        repeat(out, t + l, end, m, d);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{literal, repeat};
+
+    #[test]
+    fn overlap_and_tail() {
+        let mut dst = [0xa5u8; 12];
+        literal(&mut dst, 0, 10, b"abc");
+        repeat(&mut dst, 3, 10, 7, 3);
+        assert!(dst.as_slice() == b"abcabcabca\xa5\xa5");
+    }
+}

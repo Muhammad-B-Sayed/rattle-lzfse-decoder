@@ -1,0 +1,107 @@
+//! Decode the current block's weights, then build only the narrow tables.
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::{Frame, Reason};
+use wire::Row;
+ghost { use Rattle.tables.specs as model };
+ghost { use Rattle.lmd.specs as cmd };
+
+ghost { use Rattle.dictionary.specs as book };
+ghost { use Rattle.packed.specs as packed_rows };
+
+#[derive(Drop)]
+pub struct Book {
+    pub counts: Vec<u16>,
+    pub rows: Vec<u64>,
+    ghost linked: { rows ≡ cmd.serial (book.complete counts) },
+    pub x: Vec<u32>,
+    pub positive: bool,
+    ghost widths: { positive ≡ true → packed_rows.Positive (packed_rows.literals x) },
+}
+
+fn command_run(rows: &mut Vec<u64>, kind: u8, s: usize, f: usize)
+    requires alphabet { kind < 3 }
+    requires symbol { s < model.symbols kind }
+    requires fits { f ≤ model.states kind }
+    ensures exact { rows.new ≡ rows.old ++ cmd.encoded (model.segment kind s f 0 f) }
+    ensures size { length rows.new ≡ length rows.old + f }
+{
+    if f == 0 { return; }
+    let (n, b) = tables::parameters(kind);
+    let (extra, value) = tables::code(kind, s);
+    let (k, cut) = tables::divide(b, n, f);
+    for j in 0..f {
+        let width = tables::choose(b, f, k, cut, j);
+        let base = tables::base(b, n, f + j, width);
+        let r = Row { symbol: s, width, base, extra, value };
+        prove! { r ≡ model.row kind s f j };
+        rows.push(lmd::rows::pack(kind, r));
+    }
+}
+
+fn append(rows: &mut Vec<u64>, counts: &[u16], kind: u8)
+    requires alphabet { kind < 3 }
+    requires size { length counts.now ≡ model.symbols kind }
+    requires sum { model.valid counts.now kind ≡ true }
+    ensures exact { rows.new ≡ rows.old ++ cmd.encoded (model.build counts.now kind) }
+    ensures size { length rows.new ≡ length rows.old + model.states kind }
+{
+    let mut s: usize = 0;
+    for &f in counts {
+        command_run(rows, kind, s, f as usize);
+        s += 1;
+    }
+}
+
+fn make(counts: Vec<u16>, at: usize) -> Result<Book, (Reason, usize)>
+    requires { length counts ≡ 360 }
+    ensures exact { (elim result [ Ok b ↦ Ok (specs.view b) | Err e ↦ Err e ]) ≡ book.sums at counts }
+    ensures ready { (b : types.Book) → result ≡ Ok b → book.Good (specs.view b) }
+{
+    let (lc, rest) = counts.as_slice().split_at(20);
+    let (mc, dm) = rest.split_at(20);
+    let (dc, xc) = dm.split_at(64);
+    if !tables::valid(lc, 0) { return Err((Reason::LSum, at)); }
+    if !tables::valid(mc, 1) { return Err((Reason::MSum, at)); }
+    if !tables::valid(dc, 2) { return Err((Reason::DSum, at)); }
+    if !tables::valid(xc, 3) { return Err((Reason::LiteralSum, at)); }
+    let mut rows = Vec::with_capacity(384);
+    append(&mut rows, lc, 0);
+    append(&mut rows, mc, 1);
+    append(&mut rows, dc, 2);
+    let mut positive = false;
+    let x = packed::literals(xc, &mut positive);
+    Ok(Book { counts, rows, x, positive })
+}
+
+pub fn read(f: Frame, bytes: &[u8]) -> Result<Book, (Reason, usize)>
+    requires span { f.freq_start + length bytes.now ≤ 18446744073709551615 }
+    requires fixed { (f.tag ≡ 50) ⊎ (length bytes.now ≡ 720) }
+    ensures exact {
+        (elim result [ Ok b ↦ Ok (specs.view b) | Err e ↦ Err e ]) ≡ book.read f bytes.now
+    }
+    ensures ready { (b : types.Book) → result ≡ Ok b → book.Admitted f (Ok (specs.view b)) }
+{
+    match steps::header(f.fields) {
+        Err(e) => return Err((e, f.start)),
+        Ok(_) => {}
+    }
+    let counts = weights::decode(bytes, f.tag == b'2', f.freq_start)?;
+    make(counts, f.freq_start)
+}
+
+#[inline(always)]
+pub fn command(b: &Book, kind: u8, i: usize) -> (Row, usize, usize)
+    requires table { book.Good (specs.view b.now) }
+    requires kind { kind < 3 }
+    requires fits { i < model.states kind }
+    ensures exact { result.0 ≡ cmd.selected (specs.view b.now) kind i }
+    ensures bounds { model.Bounds kind result.0 }
+    ensures bits { result.1 ≡ result.0.width + result.0.extra }
+    ensures mask { result.2 ≡ 2 ^ result.0.extra - 1 }
+{
+    let x = lmd::rows::index(&b.rows, kind, i);
+    let r = lmd::rows::expand(kind, x);
+    (r, (x % 64) as usize, (1usize << r.extra) - 1)
+}

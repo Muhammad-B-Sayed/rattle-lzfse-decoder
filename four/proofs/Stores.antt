@@ -1,0 +1,35 @@
+from Prim.Native.Nat use ℕ, ◌+◌, ◌%◌, ◌<◌, ◌^◌, ◌≤◌
+from RattleAssembly.Proofs.Running use stored
+from RattleAssembly.State use lane, size8, size64
+from Rattle.four.specs use Words, slot, Cursor
+from native.List use set, length, get_or-set_same, get_or-set-ne
+from std.Path use refl, ◌≡◌
+from std.Logic use ◌⊎◌, inl, inr
+
+pub one : (xs : Words) (i v : ℕ) (c : ℕ → ℕ) → i < length xs →
+    ((j : ℕ) → c j ≡ slot xs j) →
+    (j : ℕ) → stored size8 i 1 (v % 256) c j ≡ slot (set xs i (v % 256)) j
+unfolding stored lane
+one xs i v c room old j =
+    let cases : (j ≡ i) ⊎ (j < i) ⊎ (i < j) = omega in
+    elim cases [
+      inl same ↦ rw (same, get_or-set_same xs i (v % 256) 0 room) grind_qf
+    | inr diff ↦ rw (get_or-set-ne xs i j (v % 256) 0 (λ eq. absurd omega)) (grind_qf (old j))
+    ]
+
+pub state_bound : (span state : Words) → Cursor span state → length span ≤ 4294967295 →
+    (i : ℕ) → i < 5 → slot state i < 2 ^ 64
+state_bound span state valid small i hi =
+    let cases : (i ≡ 0) ⊎ (i ≡ 1) ⊎ (i ≡ 2) ⊎ (i ≡ 3) ⊎ (i ≡ 4) = omega in
+    grind_qf (valid,cases)
+
+pub five : (state : Words) (p a b c d : ℕ) (mem : ℕ → ℕ) →
+    (p ≡ slot state 0) × (a ≡ slot state 1) × (b ≡ slot state 2)
+    × (c ≡ slot state 3) × (d ≡ slot state 4) →
+    ((i : ℕ) → i < 5 → slot state i < 2 ^ 64) → (j : ℕ) → j < 5 →
+    stored size64 4 1 d (stored size64 3 1 c (stored size64 2 1 b
+       (stored size64 1 1 a (stored size64 0 1 p mem)))) j ≡ slot state j
+unfolding stored lane
+five state p a b c d mem values ok j h =
+    let cases : (j ≡ 0) ⊎ (j ≡ 1) ⊎ (j ≡ 2) ⊎ (j ≡ 3) ⊎ (j ≡ 4) = omega in
+    grind_qf (values,cases,ok j h)

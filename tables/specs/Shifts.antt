@@ -1,0 +1,87 @@
+-- Scale a positive integer into [N, 2N). N is 2^b. The upper
+-- endpoint is strict even when the width is zero.
+from Prim.Native.Nat use log2, suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.tables.specs.Model use states, bits, shift, split
+from native.Bits use two-pow-pos, two-pow-le-two-pow, log2_self-le, lt-log2_self
+from native.Nat use pow-suc, pow-add, mul-le-mul_right, mul-le-mul_left, div-eq_of_eq-mul_left
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ap, ◌∙◌, ◌≡◌
+
+pub table_size : (a : ℕ) → 2 ^ bits a ≡ states a
+table_size a = grind
+
+pub log_bound : (b u : ℕ) → 0 < u → u < 2 * 2 ^ b → log2 u ≤ b
+log_bound b u pos small =
+    let cases : (log2 u ≤ b) ⊎ (suc b ≤ log2 u) = omega in
+    elim cases [
+      | inl ok ↦ ok
+      | inr high ↦ absurd (omega (two-pow-le-two-pow (suc b) (log2 u) high,
+                                    pow-suc 2 b, log2_self-le u pos))
+    ]
+
+pub log_exact : (u l : ℕ) → 2 ^ l ≤ u → u < 2 * 2 ^ l → log2 u ≡ l
+log_exact u l lo hi =
+    let upper = log_bound l u (omega (two-pow-pos l)) hi in
+    let cases : (l ≤ log2 u) ⊎ (suc (log2 u) ≤ l) = omega in
+    elim cases [
+      | inl ok ↦ omega
+      | inr low ↦ absurd (omega (lt-log2_self u, two-pow-le-two-pow (suc (log2 u)) l low))
+    ]
+
+pub scaled_power : (b u : ℕ) → 0 < u → u < 2 * 2 ^ b →
+    2 ^ b ≡ 2 ^ log2 u * 2 ^ shift b u
+scaled_power b u pos small =
+    let eq : b ≡ log2 u + shift b u = omega (log_bound b u pos small) in
+    ap (λ x. 2 ^ x) eq ∙ pow-add 2 (log2 u) (shift b u)
+
+pub scaled : (b u : ℕ) → 0 < u → u < 2 * 2 ^ b →
+    (2 ^ b ≤ u * 2 ^ shift b u) × ((u + 1) * 2 ^ shift b u ≤ 2 * 2 ^ b)
+scaled b u pos small =
+    let eq = scaled_power b u pos small in
+    let hi : u + 1 ≤ 2 * 2 ^ log2 u = omega (lt-log2_self u, pow-suc 2 (log2 u)) in
+    (omega (mul-le-mul_right (2 ^ shift b u) (log2_self-le u pos)),
+     omega (mul-le-mul_right (2 ^ shift b u) hi))
+
+pub least : (b u : ℕ) → 0 < u → u < 2 * 2 ^ b →
+    (2 ^ b ≤ u * 2 ^ shift b u) × ((i : ℕ) → i < shift b u → u * 2 ^ i < 2 ^ b)
+least b u pos small =
+    let range = scaled b u pos small in
+    (range.0, λ i before.
+        let step = two-pow-le-two-pow (suc i) (shift b u) before in
+        let gap : 2 ^ i * 2 ≤ 2 ^ shift b u = omega (pow-suc 2 i) in
+        omega (range.1, two-pow-pos (shift b u), mul-le-mul_left u gap))
+
+-- f + J is the next power of two after f. The division used in
+-- scalar code has no remainder.
+pub boundary : (b f : ℕ) → 0 < f → f ≤ 2 ^ b →
+    (2 * 2 ^ b / 2 ^ shift b f ≡ 2 * 2 ^ log2 f)
+    × (f + split b f ≡ 2 * 2 ^ log2 f) × (0 < split b f) × (split b f ≤ f)
+boundary b f pos fits =
+    let product = scaled_power b f pos omega in
+    let quotient : 2 * 2 ^ b / 2 ^ shift b f ≡ 2 * 2 ^ log2 f =
+        div-eq_of_eq-mul_left (two-pow-pos (shift b f)) omega in
+    let upper : f < 2 * 2 ^ log2 f = omega (lt-log2_self f, pow-suc 2 (log2 f)) in
+    (quotient, omega, omega, omega (log2_self-le f pos))
+
+pub before_split : (b f j : ℕ) → 0 < f → f ≤ 2 ^ b → j < split b f →
+    shift b (f + j) ≡ shift b f
+before_split b f j pos fits before =
+    let bound = boundary b f pos fits in
+    let same = log_exact (f + j) (log2 f) (omega (log2_self-le f pos)) (omega bound.1) in
+    omega
+
+pub after_split : (b f j : ℕ) → 0 < f → f ≤ 2 ^ b → split b f ≤ j → j < f →
+    (0 < shift b f) × (shift b (f + j) ≡ shift b f - 1)
+after_split b f j pos fits after inside =
+    let bound = boundary b f pos fits in
+    let step = pow-suc 2 (log2 f) in
+    let next = log_exact (f + j) (suc (log2 f)) (omega bound.1) (omega (lt-log2_self f)) in
+    let limit = log_bound b (f + j) omega omega in
+    (omega, omega)
+
+pub full_weight : (b : ℕ) → (shift b (2 ^ b) ≡ 0) × (split b (2 ^ b) ≡ 2 ^ b)
+full_weight b =
+    let pos = two-pow-pos b in
+    let lg = log_exact (2 ^ b) b omega omega in
+    let bound = boundary b (2 ^ b) pos omega in
+    (omega, omega (bound.1, ap (λ x. 2 ^ x) lg))

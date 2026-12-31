@@ -1,0 +1,1884 @@
+{
+  "inputs": [
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "be9c88a0b3604367dd74167a2b754a35e142f670292ae47a2fdef27a2ee97a32",
+        "size": 1115517,
+        "url": "https://deb.debian.org/debian/pool/main/a/alsa-lib/alsa-lib_1.2.14.orig.tar.bz2"
+      },
+      "class": "source",
+      "content": "ALSA library C sources",
+      "debian_source_version": "1.2.14-1+deb13u1",
+      "family": "alsa-lib",
+      "license": "LGPL-2.1 and components",
+      "metadata": "trixie/main/source/Sources.xz",
+      "notice_members": [
+        "alsa-lib-1.2.14/COPYING"
+      ],
+      "output": {
+        "bytes": 3078214,
+        "index": "files/alsa-lib.json",
+        "index_sha256": "64e6b5bb6950407e8b909c13849a5258d644b2883c45cf47dccec084665f7048",
+        "members": 141,
+        "path": "raw/alsa-lib.bin",
+        "sha256": "1d1404cdf4f0e992b76703f4427cf85a07b9fcfa607dac82e2eb9cb641062314"
+      },
+      "package": "alsa-lib",
+      "project": "https://www.alsa-project.org/",
+      "selection": {
+        "include": [
+          "*/src/*.c",
+          "*/src/*.h"
+        ],
+        "limit": 6291456
+      },
+      "version": "1.2.14"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "14cac1f92bbdae881cb0616eddeb17925e8cb507e486087975e724533d9de74f",
+        "size": 3069965,
+        "url": "https://files.pythonhosted.org/packages/42/46/15836f1f48e2682bd5d04f7b3e2cb27e17626bec3cd7a4f2a7b0ccefbbd2/ansible_core-2.18.1.tar.gz"
+      },
+      "class": "source",
+      "content": "Ansible core Python modules",
+      "family": "ansible",
+      "license": "GPL-3.0-or-later and components",
+      "metadata": "https://pypi.org/pypi/ansible-core/2.18.1/json",
+      "notice_members": [
+        "ansible_core-2.18.1/COPYING"
+      ],
+      "output": {
+        "bytes": 4795379,
+        "index": "files/ansible.json",
+        "index_sha256": "6fe33f89632b6cb4b99d7ad2fbd03d2d8fdd9e7fbf60b40dbf0bfff67ead161d",
+        "members": 458,
+        "path": "raw/ansible.bin",
+        "sha256": "94e6707dbbde4c0358a318d13754dd718ac30990d1addb778cb0eb615150e81a"
+      },
+      "package": "ansible-core",
+      "project": "https://ansible.com/",
+      "selection": {
+        "include": [
+          "*/lib/ansible/*.py"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.18.1"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "2cbaee6226612d5c92504c8f0c025b30032b389153257c26c1cf75e3a9cc96f7",
+        "size": 4430696,
+        "url": "https://deb.debian.org/debian/pool/main/a/apache2/apache2-doc_2.4.71-1~deb13u1_all.deb"
+      },
+      "class": "text",
+      "content": "HTTP server manual in French, HTML",
+      "family": "apache2",
+      "license": "Apache-2.0 and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/apache2-doc/copyright"
+      ],
+      "output": {
+        "bytes": 6290534,
+        "index": "files/apache2.json",
+        "index_sha256": "20744b91c793a49ad415ac133380a0c3166f8c18e68e5c22691eb689fa5eed8b",
+        "members": 218,
+        "path": "raw/apache2.bin",
+        "sha256": "540ecd09b5088ebd4e06cfa66a90a2164479e41af4f20a1a429f1fe9ec5b340a"
+      },
+      "package": "apache2-doc",
+      "project": "https://httpd.apache.org/",
+      "selection": {
+        "include": [
+          "*/manual/fr/*.html"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.4.71-1~deb13u1"
+    },
+    {
+      "artifact": {
+        "integrity": "sha512-A3WBLqAKGoJ2+6FWFtpjBlCQ1oFCcs4GxF7zsIGvNqp/klGUHjlA3aAcZ9XMMpLGE8zPeYDz2x9FmO6DSuKraQ==",
+        "kind": "tar",
+        "sha256": "01af8744dc33c0c7eb2e908f6a955319ee58b70ecadc9387d1aeb16c0cd28928",
+        "size": 352396,
+        "url": "https://registry.npmjs.org/@asyncapi/specs/-/specs-6.11.1.tgz"
+      },
+      "class": "json",
+      "content": "AsyncAPI specification schemas and component definitions",
+      "family": "asyncapi",
+      "license": "Apache-2.0",
+      "metadata": "https://registry.npmjs.org/@asyncapi/specs/6.11.1",
+      "notice_members": [
+        "package/LICENSE",
+        "package/NOTICE"
+      ],
+      "output": {
+        "bytes": 2537442,
+        "index": "files/asyncapi.json",
+        "index_sha256": "710126647115758e3d7472a1e5bcc588a139e5aa2c3b87c876bf248838fd9401",
+        "members": 641,
+        "path": "raw/asyncapi.bin",
+        "sha256": "939e783648beeb574f8d3582beba1f5a71c8c2416476e1eeb8d2b91c7fa6ff76"
+      },
+      "package": "@asyncapi/specs",
+      "project": "https://github.com/asyncapi/spec-json-schemas#readme",
+      "selection": {
+        "exclude": [
+          "*without-*"
+        ],
+        "include": [
+          "package/schemas/*.json",
+          "package/definitions/*.json"
+        ],
+        "limit": 6291456
+      },
+      "version": "6.11.1"
+    },
+    {
+      "artifact": {
+        "integrity": "sha512-cJmb8xEnVLT+R6fBS5sn/EFJiX7tUnDaPtOPZ1vFbOJtd0fnZn/Ky2XGgsvvoeliWeH7mL3TWSX5zXXGSQV6gQ==",
+        "kind": "tar",
+        "sha256": "9ec237477ac3852d06f2fbd9a382207906ef5a35f99a7cb38c504c2ad2f85291",
+        "size": 11791955,
+        "url": "https://registry.npmjs.org/aws-sdk/-/aws-sdk-2.1693.0.tgz"
+      },
+      "class": "json",
+      "content": "AWS SDK service models",
+      "family": "aws",
+      "license": "Apache-2.0",
+      "metadata": "https://registry.npmjs.org/aws-sdk/2.1693.0",
+      "notice_members": [
+        "package/LICENSE.txt",
+        "package/NOTICE.txt"
+      ],
+      "output": {
+        "bytes": 5864372,
+        "index": "files/aws.json",
+        "index_sha256": "8ea91a96915e0209810b8ce7c176949fffca7ae919eaad85e56af1452d30fc17",
+        "members": 124,
+        "path": "raw/aws.bin",
+        "sha256": "5f8949c0b8732bf5830ae988a6a2cd5ed3ea14f0ffec70bc6b6e328de6eb6b62"
+      },
+      "package": "aws-sdk",
+      "project": "https://github.com/aws/aws-sdk-js",
+      "selection": {
+        "include": [
+          "package/apis/*.min.json"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.1693.0"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4",
+        "size": 2565764,
+        "url": "https://deb.debian.org/debian/pool/main/b/busybox/busybox_1.37.0.orig.tar.bz2"
+      },
+      "class": "source",
+      "content": "BusyBox utilities C sources",
+      "debian_source_version": "1:1.37.0-6",
+      "family": "busybox",
+      "license": "GPL-2.0-only and components",
+      "metadata": "trixie/main/source/Sources.xz",
+      "notice_members": [
+        "busybox-1.37.0/LICENSE"
+      ],
+      "output": {
+        "bytes": 6288005,
+        "index": "files/busybox.json",
+        "index_sha256": "604157207c159302b34b49f73bc8e5077cbb92d7834935bdffade261b933c815",
+        "members": 615,
+        "path": "raw/busybox.bin",
+        "sha256": "37623bf530281dec860a2c0febdbc082c230517b244b7ad957013dd9a19aa5e7"
+      },
+      "package": "busybox",
+      "project": "http://www.busybox.net",
+      "selection": {
+        "exclude": [
+          "*testsuite*",
+          "*examples*"
+        ],
+        "include": [
+          "*.c",
+          "*.h"
+        ],
+        "limit": 6291456
+      },
+      "version": "1.37.0"
+    },
+    {
+      "artifact": {
+        "integrity": "sha512-M0SE6vbFte+gYpXC4HK9yS08mRUDbPXP/cmrbcztcMXcDbU5pkqXlvRULNs33+gpmYPikhjV5ZnCw1uIRaHvPA==",
+        "kind": "tar",
+        "sha256": "3b21697385775156227d29cff2d1c3ebe064cb830b4e620d32bfa29685037635",
+        "size": 2203963,
+        "url": "https://registry.npmjs.org/caniuse-db/-/caniuse-db-1.0.30001835.tgz"
+      },
+      "class": "json",
+      "content": "Can I use browser support data",
+      "family": "caniuse",
+      "license": "CC-BY-4.0",
+      "metadata": "https://registry.npmjs.org/caniuse-db/1.0.30001835",
+      "notice_members": [
+        "package/LICENSE"
+      ],
+      "output": {
+        "bytes": 4952123,
+        "index": "files/caniuse.json",
+        "index_sha256": "a758b14c11839f878ae8409d1f6366adef1ba268e9e2241a04f71b3be60e3fc5",
+        "members": 1,
+        "path": "raw/caniuse.bin",
+        "sha256": "060cdf044a93390ae1e420bce981e47a8b0fbf08b536ea6e88a3033b1242890c"
+      },
+      "package": "caniuse-db",
+      "project": "https://github.com/Fyrd/caniuse#readme",
+      "selection": {
+        "include": [
+          "package/fulldata-json/data-2.0.json"
+        ],
+        "limit": 6291456
+      },
+      "version": "1.0.30001835"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "6766ada7101d292b42b8b15681120acd68effa4a9660935853cf6d61f0d984d4",
+        "size": 4250332,
+        "url": "https://deb.debian.org/debian/pool/main/c/curl/curl_8.14.1.orig.tar.gz"
+      },
+      "class": "source",
+      "content": "Transfer library C sources",
+      "debian_source_version": "8.14.1-2+deb13u7",
+      "family": "curl",
+      "license": "curl and components",
+      "metadata": "trixie/main/source/Sources.xz",
+      "notice_members": [
+        "curl-8.14.1/COPYING"
+      ],
+      "output": {
+        "bytes": 5358184,
+        "index": "files/curl.json",
+        "index_sha256": "97abbfbdf70bdfde2550ede0e1f8b413d98f8f82779fc1a192a1a384ec476da9",
+        "members": 357,
+        "path": "raw/curl.bin",
+        "sha256": "6618b483b82bb34d6f422d8426e9198190235e02e0ee8188c74173fb2d5dbf28"
+      },
+      "package": "curl",
+      "project": "https://curl.se/",
+      "selection": {
+        "include": [
+          "*/lib/*.c",
+          "*/lib/*.h"
+        ],
+        "limit": 6291456
+      },
+      "version": "8.14.1"
+    },
+    {
+      "artifact": {
+        "integrity": "sha512-TPPRRYv2zPd0jKI+pTpMquwWNZXYAsC3IVsCMeg2X8y8fEzKwOks4/5bz0YavF5r6d71aGPpb6oDnUEwSLLMoA==",
+        "kind": "tar",
+        "sha256": "ed207c64f31baab5db419686135be3696bbd196a88228a3564383d7918db8f34",
+        "size": 7446782,
+        "url": "https://registry.npmjs.org/emojibase-data/-/emojibase-data-18.0.0.tgz"
+      },
+      "class": "json",
+      "content": "Emojibase localized annotations",
+      "family": "emojibase",
+      "license": "MIT package, Unicode-derived data",
+      "metadata": "https://registry.npmjs.org/emojibase-data/18.0.0",
+      "notice_members": [
+        "package/LICENSE"
+      ],
+      "output": {
+        "bytes": 5807166,
+        "index": "files/emojibase.json",
+        "index_sha256": "0942cdf5eefdf1e6181a990393ae4b8003893ceb50e456fa07d119c77af02660",
+        "members": 7,
+        "path": "raw/emojibase.bin",
+        "sha256": "a4cb2e386b4b52eaaf20d74c6d4c1b4a718648f163d3e29a385b99f2e41d9949"
+      },
+      "package": "emojibase-data",
+      "project": "https://github.com/milesj/emojibase",
+      "selection": {
+        "include": [
+          "package/*/data.json"
+        ],
+        "limit": 6291456
+      },
+      "version": "18.0.0"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "56136a4d9bee8e8cc4fc7ae43d54c82b7eb49e4f24bb1853aad92659490b3a20",
+        "size": 1882948,
+        "url": "https://deb.debian.org/debian/pool/main/f/fish/fish_4.0.2-1_amd64.deb"
+      },
+      "class": "elf",
+      "content": "Fish shell",
+      "family": "fish",
+      "license": "GPL-2.0 and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/fish/copyright"
+      ],
+      "output": {
+        "bytes": 4221856,
+        "index": "files/fish.json",
+        "index_sha256": "19463779f1bcfc1f12731b99d2faa4659e9dec2142db832a9b976b77a113ef9f",
+        "members": 1,
+        "path": "raw/fish.bin",
+        "sha256": "c34487ae348686f38f586ba3355eae87d47a66716c01f0bd001371073bef25f8"
+      },
+      "package": "fish",
+      "project": "http://fishshell.com/",
+      "selection": {
+        "include": [
+          "usr/bin/fish"
+        ],
+        "limit": 6291456
+      },
+      "version": "4.0.2-1"
+    },
+    {
+      "artifact": {
+        "integrity": "sha512-wmglKKPDIkgV3aWlZzWECCPoGIkYCulzBwxG9+w7rc5BGapZ6cPMpoPOT8k36J0Ni7PPX6c/rsoMWfS4d1MUMg==",
+        "kind": "tar",
+        "sha256": "ca4e32843bd81711894385c2466fb19c55cfd32ef3c58830b2d1df7bd42e6571",
+        "size": 6612227,
+        "url": "https://registry.npmjs.org/@fortawesome/fontawesome-free/-/fontawesome-free-7.3.1.tgz"
+      },
+      "class": "json",
+      "content": "Font Awesome free icon metadata",
+      "family": "font-awesome",
+      "license": "(CC-BY-4.0 AND OFL-1.1 AND MIT)",
+      "metadata": "https://registry.npmjs.org/@fortawesome/fontawesome-free/7.3.1",
+      "notice_members": [
+        "package/LICENSE.txt"
+      ],
+      "output": {
+        "bytes": 5403884,
+        "index": "files/font-awesome.json",
+        "index_sha256": "8dacc96531323fb5dc6e64bdb5e811d77ec85c4496d96979283fa01a9469781b",
+        "members": 1,
+        "path": "raw/font-awesome.bin",
+        "sha256": "9102b36fb8444b441fc8b155d85ebeeb596d01fd9a8c8dee625d3b2b9c5e1aee"
+      },
+      "package": "@fortawesome/fontawesome-free",
+      "project": "https://fontawesome.com",
+      "selection": {
+        "include": [
+          "package/metadata/icon-families.json"
+        ],
+        "limit": 6291456
+      },
+      "version": "7.3.1"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "0e3d7f1f7449ca6424fbe52788dcfe69f65636a9641be1f7cc62bd6cc20f3fd8",
+        "size": 3340264,
+        "url": "https://deb.debian.org/debian/pool/main/f/fonts-ipaexfont/fonts-ipaexfont-gothic_00401-5_all.deb"
+      },
+      "class": "other",
+      "content": "IPAex Gothic Japanese TrueType font",
+      "family": "fonts-ipaexfont",
+      "license": "IPA Font License v1.0",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/fonts-ipaexfont-gothic/copyright"
+      ],
+      "output": {
+        "bytes": 6099900,
+        "index": "files/fonts-ipaexfont.json",
+        "index_sha256": "31fe11cc27fc9933b66fff5e73e4df0142e22e92baefcf8fd0c8d02f8e9ed464",
+        "members": 1,
+        "path": "raw/fonts-ipaexfont.bin",
+        "sha256": "3b9955a5e437ffb24c41548e79296fa724822da21ee75dc1b94f6ccdb8f400dd"
+      },
+      "package": "fonts-ipaexfont-gothic",
+      "project": "https://moji.or.jp/ipafont/",
+      "selection": {
+        "include": [
+          "*/ipaexg.ttf"
+        ],
+        "limit": 6291456
+      },
+      "version": "00401-5"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "0bd1c095d4646f51ce3e5c002df3cd322c0fbabf13c76a694a0360e1191221e8",
+        "size": 2780488,
+        "url": "https://deb.debian.org/debian/pool/main/f/fonts-lato/fonts-lato_2.015-1_all.deb"
+      },
+      "class": "other",
+      "content": "Lato TrueType fonts",
+      "family": "fonts-lato",
+      "license": "OFL-1.1",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/fonts-lato/copyright"
+      ],
+      "output": {
+        "bytes": 5925328,
+        "index": "files/fonts-lato.json",
+        "index_sha256": "f72892b951fec7c6603ada9f8463a41ff5d57256b6f5c21765727a8dd326f20a",
+        "members": 9,
+        "path": "raw/fonts-lato.bin",
+        "sha256": "85d24a856ad3ea8216ab5d4c03f9622d02995ac7259a7f0e92cfa5f7fc7c078c"
+      },
+      "package": "fonts-lato",
+      "project": "http://www.latofonts.com",
+      "selection": {
+        "include": [
+          "*/lato/*.ttf"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.015-1"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "3d5c47480067b9615f6bf9b0eda6eefcab9d837af609827015445e8e759b5b8c",
+        "size": 1475396,
+        "url": "https://deb.debian.org/debian/pool/main/f/fonts-liberation/fonts-liberation_2.1.5-3_all.deb"
+      },
+      "class": "other",
+      "content": "Liberation TrueType fonts",
+      "family": "fonts-liberation",
+      "license": "OFL-1.1",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/fonts-liberation/copyright"
+      ],
+      "output": {
+        "bytes": 4360440,
+        "index": "files/fonts-liberation.json",
+        "index_sha256": "ac07b7db4e113ad3223daa85902bd1297860abbe0468a9b46fec411694e065b7",
+        "members": 12,
+        "path": "raw/fonts-liberation.bin",
+        "sha256": "eb6719dd4af0ab4c25e9f14b17d4ea2456a4e83d296f4ec13e2bf21002e21ae3"
+      },
+      "package": "fonts-liberation",
+      "project": "https://github.com/liberationfonts",
+      "selection": {
+        "include": [
+          "*/liberation/*.ttf"
+        ],
+        "limit": 6291456
+      },
+      "version": "1:2.1.5-3"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "686ec73cbf6783b245dd068a09ce807b729ac0f8a46dd70f7867923c32fdf4de",
+        "size": 2201416,
+        "url": "https://deb.debian.org/debian/pool/main/f/freetype/freetype_2.13.3+dfsg.orig.tar.xz"
+      },
+      "class": "source",
+      "content": "Font engine C sources",
+      "debian_source_version": "2.13.3+dfsg-1+deb13u2",
+      "family": "freetype",
+      "license": "FTL OR GPL-2.0 and components",
+      "metadata": "trixie/main/source/Sources.xz",
+      "notice_members": [
+        "freetype-2.13.3/LICENSE.TXT",
+        "freetype-2.13.3/docs/FTL.TXT",
+        "freetype-2.13.3/docs/GPLv2.TXT"
+      ],
+      "output": {
+        "bytes": 4453019,
+        "index": "files/freetype.json",
+        "index_sha256": "fbe8d62d110f1460b0acd0e31eaa6acbab8d89d565973811ca08f96bb8d80571",
+        "members": 207,
+        "path": "raw/freetype.bin",
+        "sha256": "1b27ccea6e074ca09f6128d8e3f42df4b70548783b44ea1913920cd94867b0ee"
+      },
+      "package": "freetype",
+      "project": "https://freetype.org",
+      "selection": {
+        "exclude": [
+          "*/src/gzip/*",
+          "*/src/bzip2/*"
+        ],
+        "include": [
+          "*/src/*.c"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.13.3+dfsg"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "2337a0283b180ec1b9c727973a34781c6478b3ae9bcbdcca0a4dc49861d75a65",
+        "size": 2729896,
+        "url": "https://deb.debian.org/debian/pool/main/g/gawk/gawk_5.2.1.orig.tar.xz"
+      },
+      "class": "source",
+      "content": "GNU awk C sources",
+      "debian_source_version": "1:5.2.1-2",
+      "family": "gawk",
+      "license": "GPL-3.0-or-later and components",
+      "metadata": "trixie/main/source/Sources.xz",
+      "notice_members": [
+        "gawk-5.2.1/COPYING"
+      ],
+      "output": {
+        "bytes": 2559761,
+        "index": "files/gawk.json",
+        "index_sha256": "08e34a0308d9b83b37b58c4e1de643d9f7ee6e5bce4140ed5f70febbe1d20340",
+        "members": 137,
+        "path": "raw/gawk.bin",
+        "sha256": "b297a3dc790b4484860af477c72bc1d1376cc0756286172f0cd806abcd458bc4"
+      },
+      "package": "gawk",
+      "project": "http://www.gnu.org/software/gawk/",
+      "selection": {
+        "include": [
+          "*.c",
+          "*.h"
+        ],
+        "limit": 6291456
+      },
+      "version": "5.2.1"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "174b08f3092a8f10cf51d618d934d9703b88b4c51abf41d33535a12b7797e970",
+        "size": 970340,
+        "url": "https://deb.debian.org/debian/pool/main/g/geos/libgeos3.13.1_3.13.1-1_amd64.deb"
+      },
+      "class": "elf",
+      "content": "Geometry Engine",
+      "family": "geos",
+      "license": "LGPL-2.1-or-later and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/libgeos3.13.1/copyright"
+      ],
+      "output": {
+        "bytes": 3479776,
+        "index": "files/geos.json",
+        "index_sha256": "33caa691af554d71e871787ec669dcd3b886b82390e459d64bc2c2ed335053ec",
+        "members": 1,
+        "path": "raw/geos.bin",
+        "sha256": "6c45eaeaa14224a136814fde55a67de4d7ff030c77aa0dc147e9a34dcd0c9379"
+      },
+      "package": "libgeos3.13.1",
+      "project": "https://trac.osgeo.org/geos/",
+      "selection": {
+        "include": [
+          "*/libgeos.so.*"
+        ],
+        "limit": 6291456
+      },
+      "version": "3.13.1-1"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "5051bf2c067c96b7622632d82895f89720f70ec64c2bda10a1b8311b0538df48",
+        "size": 2306512,
+        "url": "https://deb.debian.org/debian/pool/main/g/git/git-doc_2.47.3-0+deb13u1_all.deb"
+      },
+      "class": "text",
+      "content": "Git manuals, AsciiDoc",
+      "family": "git",
+      "license": "GPL-2.0-only and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/git-doc/copyright"
+      ],
+      "output": {
+        "bytes": 3099589,
+        "index": "files/git.json",
+        "index_sha256": "e2a38437448a16f708a3aa46db7297616536ea798e8c21ab2da34d0d9a4603a0",
+        "members": 300,
+        "path": "raw/git.bin",
+        "sha256": "b248e7f66f7b62280e5c7d9cf305e2389d422e128141f1632dfd3c5ba7df486d"
+      },
+      "package": "git-doc",
+      "project": "https://git-scm.com/",
+      "selection": {
+        "include": [
+          "*/git-doc/*.txt"
+        ],
+        "limit": 6291456
+      },
+      "version": "1:2.47.3-0+deb13u1"
+    },
+    {
+      "artifact": {
+        "kind": "raw",
+        "sha256": "11542901e0e467c9949fd5cbda1902b1e47e3be3cf37d1d7369dc1e93f39e311",
+        "size": 3647457,
+        "url": "https://raw.githubusercontent.com/github/rest-api-description/95d9b6c6e5d39ccfcce677ecbe1b570a24ee00e2/descriptions/api.github.com/api.github.com.json"
+      },
+      "class": "json",
+      "content": "GitHub REST API schema",
+      "family": "github-rest",
+      "license": "MIT",
+      "license_record_sha256": "3243761cbac07e6d169a5a2f4e7c25cc544da85248e735df74c3672e055cc87b",
+      "license_url": "https://raw.githubusercontent.com/github/rest-api-description/95d9b6c6e5d39ccfcce677ecbe1b570a24ee00e2/LICENSE.md",
+      "notice_members": [],
+      "output": {
+        "bytes": 3647457,
+        "index": "files/github-rest.json",
+        "index_sha256": "9c4f0067eff66a02696ba824f054a14a93f5263bc457f7e8854aa2af8b506c94",
+        "members": 1,
+        "path": "raw/github-rest.bin",
+        "sha256": "11542901e0e467c9949fd5cbda1902b1e47e3be3cf37d1d7369dc1e93f39e311"
+      },
+      "package": "github/rest-api-description",
+      "project": "https://github.com/github/rest-api-description",
+      "selection": {
+        "include": [
+          "payload"
+        ],
+        "limit": 6291456
+      },
+      "version": "95d9b6c6e5d39ccfcce677ecbe1b570a24ee00e2"
+    },
+    {
+      "artifact": {
+        "kind": "raw",
+        "sha256": "1691ae548394fa8cda7bad905a4f7e99288cf009bf550f7cf7568cea836e05d1",
+        "size": 4844966,
+        "url": "https://raw.githubusercontent.com/googleapis/google-api-go-client/b9b7179368a79e9b9761e7dee2f86edb25d6fdc4/compute/v1/compute-api.json"
+      },
+      "class": "json",
+      "content": "Compute Engine discovery document",
+      "family": "google-compute",
+      "license": "BSD-3-Clause",
+      "license_record_sha256": "110244b02140866ee37d17fa7449436a377ec3b85a481fbb208f4c87964382de",
+      "license_url": "https://raw.githubusercontent.com/googleapis/google-api-go-client/b9b7179368a79e9b9761e7dee2f86edb25d6fdc4/LICENSE",
+      "notice_members": [],
+      "output": {
+        "bytes": 4844966,
+        "index": "files/google-compute.json",
+        "index_sha256": "584393dadb51a7e24ab0bcab8e3d62808f3bdb55ac5623d539360be10b2d7fd5",
+        "members": 1,
+        "path": "raw/google-compute.bin",
+        "sha256": "1691ae548394fa8cda7bad905a4f7e99288cf009bf550f7cf7568cea836e05d1"
+      },
+      "package": "googleapis/google-api-go-client",
+      "project": "https://github.com/googleapis/google-api-go-client",
+      "selection": {
+        "include": [
+          "payload"
+        ],
+        "limit": 6291456
+      },
+      "version": "b9b7179368a79e9b9761e7dee2f86edb25d6fdc4"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "969582afb02fd3f0833a666b2112931a999c4f6b23e7fe514f8051dfd7672a45",
+        "size": 3124584,
+        "url": "https://deb.debian.org/debian/pool/main/i/iso-codes/iso-codes_4.18.0-1_all.deb"
+      },
+      "class": "other",
+      "content": "ISO code translations, GNU message catalogs",
+      "family": "iso-codes",
+      "license": "LGPL-2.1-or-later",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/iso-codes/copyright"
+      ],
+      "output": {
+        "bytes": 5998950,
+        "index": "files/iso-codes.json",
+        "index_sha256": "381a3df6888997c39e4e21fdcc65b93792a19143332c436a041523e9e2886f5b",
+        "members": 244,
+        "path": "raw/iso-codes.bin",
+        "sha256": "fc7ce7fde80ac5e94359fe561b2e4288c0a6bfa3234fadc110b724c053040730"
+      },
+      "package": "iso-codes",
+      "project": "https://salsa.debian.org/iso-codes-team/iso-codes",
+      "selection": {
+        "include": [
+          "*/LC_MESSAGES/*.mo"
+        ],
+        "limit": 6291456
+      },
+      "version": "4.18.0-1"
+    },
+    {
+      "artifact": {
+        "kind": "raw",
+        "sha256": "94ca7544416a4f27d8cb3f8a332630d41325c5edeb2408a5aefe37ba3fd6af6d",
+        "size": 3251491,
+        "url": "https://raw.githubusercontent.com/kubernetes/kubernetes/7c48c2bd72b9bf5c44d21d7338cc7bea77d0ad2a/api/openapi-spec/swagger.json"
+      },
+      "class": "json",
+      "content": "Kubernetes OpenAPI v2 schema",
+      "family": "kubernetes",
+      "license": "Apache-2.0",
+      "license_record_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "license_url": "https://raw.githubusercontent.com/kubernetes/kubernetes/7c48c2bd72b9bf5c44d21d7338cc7bea77d0ad2a/LICENSE",
+      "notice_members": [],
+      "output": {
+        "bytes": 3251491,
+        "index": "files/kubernetes.json",
+        "index_sha256": "30ce6ca81b736093ef02f5ac6b091a6861e4b6eed22f2d1cd15857aed02a4c3b",
+        "members": 1,
+        "path": "raw/kubernetes.bin",
+        "sha256": "94ca7544416a4f27d8cb3f8a332630d41325c5edeb2408a5aefe37ba3fd6af6d"
+      },
+      "package": "kubernetes/kubernetes",
+      "project": "https://github.com/kubernetes/kubernetes",
+      "selection": {
+        "include": [
+          "payload"
+        ],
+        "limit": 6291456
+      },
+      "version": "7c48c2bd72b9bf5c44d21d7338cc7bea77d0ad2a"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "254f3642b04e309fee775123133c6464181addc150499561020312ec61c1bf7c",
+        "size": 2264471,
+        "url": "https://deb.debian.org/debian/pool/main/libj/libjpeg-turbo/libjpeg-turbo_2.1.5.orig.tar.gz"
+      },
+      "class": "source",
+      "content": "JPEG library C and assembly sources",
+      "debian_source_version": "1:2.1.5-4",
+      "family": "libjpeg-turbo",
+      "license": "IJG, BSD-3-Clause and Zlib",
+      "metadata": "trixie/main/source/Sources.xz",
+      "notice_members": [
+        "libjpeg-turbo-2.1.5/LICENSE.md",
+        "libjpeg-turbo-2.1.5/README.ijg"
+      ],
+      "output": {
+        "bytes": 4450916,
+        "index": "files/libjpeg-turbo.json",
+        "index_sha256": "df96ffbb7a97d973b2aeb37e602ddeb5de432d422fc6211b94ae0da276001e59",
+        "members": 275,
+        "path": "raw/libjpeg-turbo.bin",
+        "sha256": "86e00b189b78f60c0f84ff4b1e44310371d107bffd914029e48c1339447539d8"
+      },
+      "package": "libjpeg-turbo",
+      "project": "https://www.libjpeg-turbo.org/",
+      "selection": {
+        "include": [
+          "*.c",
+          "*.h",
+          "*.asm"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.1.5"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "5c2baac5c97a1fe01c4f0a2216743b901dc72437351e7451725a394c08037bcc",
+        "size": 1114728,
+        "url": "https://deb.debian.org/debian/pool/main/libv/libvpx/libvpx9_1.15.0-2.1+deb13u1_amd64.deb"
+      },
+      "class": "elf",
+      "content": "WebM video codec",
+      "family": "libvpx",
+      "license": "BSD-3-Clause and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/libvpx9/copyright"
+      ],
+      "output": {
+        "bytes": 3590216,
+        "index": "files/libvpx.json",
+        "index_sha256": "db5a0a4319203ecc9bb57b2948e57b72482413d9e1435a3be6166bf3a86dfe14",
+        "members": 1,
+        "path": "raw/libvpx.bin",
+        "sha256": "51f64c8e2780d957b8ddce74ec0e8a325eb493f8fa4004687cf520c8739deed0"
+      },
+      "package": "libvpx9",
+      "project": "https://www.webmproject.org",
+      "selection": {
+        "include": [
+          "*/libvpx.so.*"
+        ],
+        "limit": 6291456
+      },
+      "version": "1.15.0-2.1+deb13u1"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "0c092ef267edce57ba7f3f2645c861f72eaf5e76273c6c3632869423464b90a5",
+        "size": 1834780,
+        "url": "https://deb.debian.org/debian/pool/main/libz/libzstd/libzstd_1.5.7+dfsg.orig.tar.xz"
+      },
+      "class": "source",
+      "content": "Zstandard library C sources",
+      "debian_source_version": "1.5.7+dfsg-1",
+      "family": "libzstd",
+      "license": "BSD-3-Clause OR GPL-2.0-only and components",
+      "metadata": "trixie/main/source/Sources.xz",
+      "notice_members": [
+        "zstd-1.5.7/COPYING",
+        "zstd-1.5.7/LICENSE"
+      ],
+      "output": {
+        "bytes": 3185399,
+        "index": "files/libzstd.json",
+        "index_sha256": "5e0200d63f41f8df4ca782b2622c319f58cd0ce70125a34eaffb2104f31c94e8",
+        "members": 89,
+        "path": "raw/libzstd.bin",
+        "sha256": "284c10dc643d84093d4dfcb9ca97a60e62c40336a25a549dbdce241732ca143e"
+      },
+      "package": "libzstd",
+      "project": "https://github.com/facebook/zstd",
+      "selection": {
+        "include": [
+          "*/lib/*.c",
+          "*/lib/*.h"
+        ],
+        "limit": 6291456
+      },
+      "version": "1.5.7+dfsg"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "70b162a39037a831ab0c757a100d385fcc649943e8ad08df5e9d8fa0133c0b69",
+        "size": 1492064,
+        "url": "https://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/clang-19-doc_19.1.7-3_all.deb"
+      },
+      "class": "text",
+      "content": "Clang guides, reStructuredText",
+      "family": "llvm-toolchain-19",
+      "license": "Apache-2.0 WITH LLVM-exception and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/clang-19-doc/copyright"
+      ],
+      "output": {
+        "bytes": 2536228,
+        "index": "files/llvm-toolchain-19.json",
+        "index_sha256": "a4d6dff2575801a6512ac12785832c13565d61a255af0a16be943be3ee37f504",
+        "members": 105,
+        "path": "raw/llvm-toolchain-19.bin",
+        "sha256": "c281badba4d8f3ed43990bbd4d02e83b1290207d2f163701e795283805cb0f77"
+      },
+      "package": "clang-19-doc",
+      "project": "https://www.llvm.org/",
+      "selection": {
+        "include": [
+          "*/_sources/*.txt"
+        ],
+        "limit": 6291456
+      },
+      "version": "1:19.1.7-3"
+    },
+    {
+      "artifact": {
+        "integrity": "sha512-O3cLwbDOK7NNDf2ihaQOH5F9JglnulNDFV7WprU2dSoZu3h3cWH//h74uQAB87brHmvFVxIOkuBX2sZSzYhScg==",
+        "kind": "tar",
+        "sha256": "ddd817a7213f91de51147943915c0cda8c8b818a53c92b5c068cfa9883c6d7ac",
+        "size": 803764,
+        "url": "https://registry.npmjs.org/@iconify-json/mdi/-/mdi-1.2.3.tgz"
+      },
+      "class": "json",
+      "content": "Material Design Icons paths, Iconify format",
+      "family": "material-design-icons",
+      "license": "Apache-2.0",
+      "metadata": "https://registry.npmjs.org/@iconify-json/mdi/1.2.3",
+      "notice_members": [
+        "package/package.json",
+        "package/README.md",
+        "package/info.json"
+      ],
+      "output": {
+        "bytes": 3096165,
+        "index": "files/material-design-icons.json",
+        "index_sha256": "31b1b7794f6029e5e34723068316c339b08ee982ca60ed8a9ae3b5e2db6a0f6a",
+        "members": 1,
+        "path": "raw/material-design-icons.bin",
+        "sha256": "f38bcea6e945f01004384c1dbb66ddb2a538d81b7f6af3cf6b95fc603603833a"
+      },
+      "package": "@iconify-json/mdi",
+      "project": "https://icon-sets.iconify.design/mdi/",
+      "selection": {
+        "include": [
+          "package/icons.json"
+        ],
+        "limit": 6291456
+      },
+      "version": "1.2.3"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "2a621f7ae6563f607393154bcda86a22d54baab78e45e84ea0b261e9e2217afc",
+        "size": 2155496,
+        "url": "https://deb.debian.org/debian/pool/main/m/micropython/micropython-doc_1.25.0+ds-1_all.deb"
+      },
+      "class": "text",
+      "content": "MicroPython guides and reference, HTML",
+      "family": "micropython",
+      "license": "MIT and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/micropython-doc/copyright"
+      ],
+      "output": {
+        "bytes": 5513346,
+        "index": "files/micropython.json",
+        "index_sha256": "e01aee30a7ea0101ab2c3bdcdafe5f3e80275bd9d41d294a6f869cd6468a2a43",
+        "members": 233,
+        "path": "raw/micropython.bin",
+        "sha256": "8e0a2696f3d64e980859dbad61ab0e5b2d18544d759bbe078689488d886046fd"
+      },
+      "package": "micropython-doc",
+      "project": "https://micropython.org/",
+      "selection": {
+        "exclude": [
+          "*/_static/*",
+          "*/genindex*"
+        ],
+        "include": [
+          "*/html/*.html"
+        ],
+        "limit": 6291456
+      },
+      "version": "1.25.0+ds-1"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "307c3669428c5362aab27c8a1260aa8f47c4e91d3891f48be0141738d8d053e1",
+        "size": 2151368,
+        "url": "https://files.pythonhosted.org/packages/fd/1d/06475e1cd5264c0b870ea2cc6fdb3e37177c1e565c43f56ff17a10e3937f/networkx-3.4.2.tar.gz"
+      },
+      "class": "source",
+      "content": "Graph library Python modules",
+      "family": "networkx",
+      "license": "BSD-3-Clause",
+      "metadata": "https://pypi.org/pypi/networkx/3.4.2/json",
+      "notice_members": [
+        "networkx-3.4.2/LICENSE.txt"
+      ],
+      "output": {
+        "bytes": 3804738,
+        "index": "files/networkx.json",
+        "index_sha256": "4fbd2b94cff7eaba63a20962ffff2cfc81a71c9e141685a73ee81d021a297a32",
+        "members": 282,
+        "path": "raw/networkx.bin",
+        "sha256": "1cdea0b9bc3f1967c08de15b4efad09f8ca724ad64a4be09647c507f75504e48"
+      },
+      "package": "networkx",
+      "project": "https://networkx.org/",
+      "selection": {
+        "exclude": [
+          "*/tests/*"
+        ],
+        "include": [
+          "*/networkx/*.py"
+        ],
+        "limit": 6291456
+      },
+      "version": "3.4.2"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "69ee2b237744036e61d24b836668aad3040dda461fe6f570f1787eab570c75aa",
+        "size": 1260179,
+        "url": "https://deb.debian.org/debian/pool/main/n/nginx/nginx_1.26.3.orig.tar.gz"
+      },
+      "class": "source",
+      "content": "Web server C sources",
+      "debian_source_version": "1.26.3-3+deb13u10",
+      "family": "nginx",
+      "license": "BSD-2-Clause",
+      "metadata": "trixie/main/source/Sources.xz",
+      "notice_members": [
+        "nginx-1.26.3/LICENSE"
+      ],
+      "output": {
+        "bytes": 6089108,
+        "index": "files/nginx.json",
+        "index_sha256": "496d7bc16e826810214a4c488d055e3a1b677642989f49a9dff623cda631436b",
+        "members": 391,
+        "path": "raw/nginx.bin",
+        "sha256": "7a5278bf35f55250a11f55a5d771680a7b505c6b5580eaa302135633e51eb183"
+      },
+      "package": "nginx",
+      "project": "https://nginx.org",
+      "selection": {
+        "include": [
+          "*/src/*.c",
+          "*/src/*.h"
+        ],
+        "limit": 6291456
+      },
+      "version": "1.26.3"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "c995ee833e55da051faba4acc151a50f2c90a7ec6d7eafc868d294cbdea34952",
+        "size": 5813936,
+        "url": "https://deb.debian.org/debian/pool/main/n/numpy/python-numpy-doc_2.2.4+ds-1_all.deb"
+      },
+      "class": "text",
+      "content": "NumPy user guide, HTML",
+      "family": "numpy",
+      "license": "BSD-3-Clause and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/python-numpy-doc/copyright"
+      ],
+      "output": {
+        "bytes": 2268732,
+        "index": "files/numpy.json",
+        "index_sha256": "688ef8d544d620cfd347d98713cbb8dd8d8679aeb83bd3a73a837bf48dd66e7f",
+        "members": 35,
+        "path": "raw/numpy.bin",
+        "sha256": "5e189a68e05fa319d6d8e9d35c9597e0cce42a340fb764607f4312806f8984ad"
+      },
+      "package": "python-numpy-doc",
+      "project": "http://www.numpy.org/",
+      "selection": {
+        "include": [
+          "*/html/user/*.html"
+        ],
+        "limit": 6291456
+      },
+      "version": "1:2.2.4+ds-1"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "d9ef2f5cf1bebca7e30b4daf69dcd7a8fd71f25b7196f5dc489879ad7e3e8a37",
+        "size": 8717407,
+        "url": "https://files.pythonhosted.org/packages/a1/6a/ce6fe2de399a54e1fc4c4b60c61987854974b936bab6d0f6444bc76939db/nycflights13-0.0.3.tar.gz"
+      },
+      "class": "other",
+      "content": "New York hourly weather observations, CSV",
+      "family": "nycflights13",
+      "license": "CC0 per Python package metadata",
+      "metadata": "https://pypi.org/pypi/nycflights13/0.0.3/json",
+      "notice_members": [
+        "nycflights13-0.0.3/PKG-INFO"
+      ],
+      "output": {
+        "bytes": 2294215,
+        "index": "files/nycflights13.json",
+        "index_sha256": "3431bcd8d9eedb21b1be69b035881c707a4a900b0ecb372f2dda5020372ceb8e",
+        "members": 1,
+        "path": "raw/nycflights13.bin",
+        "sha256": "5d1ea2548a3941eac0b4a9ca70805daa9fa49bbb711a0c7557b2bba0bd7c3f64"
+      },
+      "package": "nycflights13",
+      "project": "https://github.com/machow/nycflights13",
+      "selection": {
+        "include": [
+          "*/data/weather.csv"
+        ],
+        "limit": 6291456
+      },
+      "version": "0.0.3"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "ddd73cfe62b22f44fa3448ee04433062fb8b84a3ffb86db2e0d691180667c1a3",
+        "size": 1161608,
+        "url": "https://deb.debian.org/debian/pool/main/o/opencv/libopencv-core410_4.10.0+dfsg-5_amd64.deb"
+      },
+      "class": "elf",
+      "content": "OpenCV core",
+      "family": "opencv",
+      "license": "Apache-2.0 and BSD-3-Clause and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/libopencv-core410/copyright"
+      ],
+      "output": {
+        "bytes": 3971840,
+        "index": "files/opencv.json",
+        "index_sha256": "c808a7e819a256c9846f58b4bc01d4bd55617be0fec1b3b77bb911d994885726",
+        "members": 1,
+        "path": "raw/opencv.bin",
+        "sha256": "f858246820b4cfa078c0c0776ac08d56d2e664c7be89fd214b3dfe777bfab2fe"
+      },
+      "package": "libopencv-core410",
+      "project": "https://opencv.org",
+      "selection": {
+        "include": [
+          "*/libopencv_core.so.*"
+        ],
+        "limit": 6291456
+      },
+      "version": "4.10.0+dfsg-5"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "2b8bab1901534aa632cb2da14c363975db29f3df57d6a7561366d085b5a4197e",
+        "size": 755136,
+        "url": "https://deb.debian.org/debian/pool/main/o/openthesaurus/openthesaurus-de-text_20160424-4_all.deb"
+      },
+      "class": "other",
+      "content": "German synonyms",
+      "family": "openthesaurus",
+      "license": "LGPL per package notice",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/openthesaurus-de-text/copyright"
+      ],
+      "output": {
+        "bytes": 2359283,
+        "index": "files/openthesaurus.json",
+        "index_sha256": "f4a950e1f7bee14f0d5aebc0ceb0098915b3018c86975bc3b7659cea7e35310b",
+        "members": 1,
+        "path": "raw/openthesaurus.bin",
+        "sha256": "1d6c3ca32a77256db91af375e31f38f927129d1ae552e6672602528d0ebe3920"
+      },
+      "package": "openthesaurus-de-text",
+      "project": "https://www.openthesaurus.de/",
+      "selection": {
+        "include": [
+          "*/openthesaurus.txt"
+        ],
+        "limit": 6291456
+      },
+      "version": "20160424-4"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "8d28d7f2c3b970c3a4bf3776bcbb5adfc923183ce74bc8df1ebaad8c1985bd07",
+        "size": 2718545,
+        "url": "https://deb.debian.org/debian/pool/main/p/pcre2/pcre2_10.46.orig.tar.gz"
+      },
+      "class": "source",
+      "content": "Pattern matching library C sources",
+      "debian_source_version": "10.46-1~deb13u3",
+      "family": "pcre2",
+      "license": "BSD-3-Clause WITH PCRE2-exception and components",
+      "metadata": "trixie/main/source/Sources.xz",
+      "notice_members": [
+        "pcre2-10.46/LICENCE.md",
+        "pcre2-10.46/COPYING"
+      ],
+      "output": {
+        "bytes": 3080603,
+        "index": "files/pcre2.json",
+        "index_sha256": "1db1c035f4f1723242d888f7ac8931a4b318e38bbf5a6439ebb64fedb52bc7c5",
+        "members": 49,
+        "path": "raw/pcre2.bin",
+        "sha256": "40a1b26ce27bb27f6c724f94db6324b4abbe3aff2802eed9e5a804fc24da87b4"
+      },
+      "package": "pcre2",
+      "project": "https://github.com/PCRE2Project/pcre2",
+      "selection": {
+        "include": [
+          "*/src/*.c",
+          "*/src/*.h"
+        ],
+        "limit": 6291456
+      },
+      "version": "10.46"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "2466115f6d92266415f53c5fb88348d980710880bae888d96d6e3cc3a0a1ed3b",
+        "size": 2036064,
+        "url": "https://deb.debian.org/debian/pool/main/p/poppler/libpoppler147_25.03.0-5+deb13u4_amd64.deb"
+      },
+      "class": "elf",
+      "content": "Poppler PDF library",
+      "family": "poppler",
+      "license": "GPL-2.0 OR GPL-3.0 and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/libpoppler147/copyright"
+      ],
+      "output": {
+        "bytes": 3969912,
+        "index": "files/poppler.json",
+        "index_sha256": "c4ba43351ef4561b4d48eeb983499a180c68ca8bac91b6a2a751c4564e24229b",
+        "members": 1,
+        "path": "raw/poppler.bin",
+        "sha256": "8f199d8f320d485c8a0051676b8a0d6c6019900e5643b685afd7e304250ef340"
+      },
+      "package": "libpoppler147",
+      "project": "https://poppler.freedesktop.org/",
+      "selection": {
+        "include": [
+          "*/libpoppler.so.*"
+        ],
+        "limit": 6291456
+      },
+      "version": "25.03.0-5+deb13u4"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "75dd6c110679aa8620e893d0eb7d320683810c31801dc6486cc56370b4f9c56e",
+        "size": 3079136,
+        "url": "https://deb.debian.org/debian/pool/main/p/postgis/postgis-doc_3.5.2+dfsg-1_all.deb"
+      },
+      "class": "text",
+      "content": "PostGIS English manual, HTML",
+      "family": "postgis",
+      "license": "CC-BY-SA-3.0 for docs",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/postgis-doc/copyright"
+      ],
+      "output": {
+        "bytes": 4088644,
+        "index": "files/postgis.json",
+        "index_sha256": "81950051aa7d449d147a03f90f39ae2322e6c2d13bd4b4aab55267b17a58af7b",
+        "members": 1,
+        "path": "raw/postgis.bin",
+        "sha256": "612c57d8e60bb097a7b73bf637c68fe764bdbdc9b07d2d1d32646b1257d4d922"
+      },
+      "package": "postgis-doc",
+      "project": "https://postgis.net/",
+      "selection": {
+        "include": [
+          "*/postgis-en.html"
+        ],
+        "limit": 6291456
+      },
+      "version": "3.5.2+dfsg-1"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "c6fafb82c6f55c091b54c19ef652eb695fbdd2bfac508e291d132276eefac143",
+        "size": 1452508,
+        "url": "https://deb.debian.org/debian/pool/main/p/proj/libproj25_9.6.0-1_amd64.deb"
+      },
+      "class": "elf",
+      "content": "PROJ coordinate transformations",
+      "family": "proj",
+      "license": "MIT and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/libproj25/copyright"
+      ],
+      "output": {
+        "bytes": 4490552,
+        "index": "files/proj.json",
+        "index_sha256": "1f64da4496641a7c9a2607a9568bc6ba658f7e0e60f50f402bbe5db9abcabb44",
+        "members": 1,
+        "path": "raw/proj.bin",
+        "sha256": "8290d3e1116139cea04d2e74336aa077d8974f3e3c285e1a2420c1f210973fa4"
+      },
+      "package": "libproj25",
+      "project": "https://proj.org/",
+      "selection": {
+        "include": [
+          "*/libproj.so.*"
+        ],
+        "limit": 6291456
+      },
+      "version": "9.6.0-1"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "38c43ec79a043d2b2659fed321725049a7e457096a66691cf6eb0d3a1a8f0e85",
+        "size": 981280,
+        "url": "https://deb.debian.org/debian/pool/main/p/protobuf/libprotobuf32t64_3.21.12-11+deb13u1_amd64.deb"
+      },
+      "class": "elf",
+      "content": "Protocol Buffers runtime",
+      "family": "protobuf",
+      "license": "BSD-3-Clause and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/libprotobuf32t64/copyright"
+      ],
+      "output": {
+        "bytes": 3524496,
+        "index": "files/protobuf.json",
+        "index_sha256": "3b34763b8b07caf5c6cb48614bd39a437fcf3f46488f82f50315e4db30430339",
+        "members": 1,
+        "path": "raw/protobuf.bin",
+        "sha256": "993fe6c3aa495bf8efac8a0b73f14a1a12a4d028816eb4f55c704ddbf1403e3a"
+      },
+      "package": "libprotobuf32t64",
+      "project": "https://github.com/google/protobuf/",
+      "selection": {
+        "include": [
+          "*/libprotobuf.so.*"
+        ],
+        "limit": 6291456
+      },
+      "version": "3.21.12-11+deb13u1"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "61c16d2a8576dc0649d9f39e089b5f02bcd27fba10d8fb4dcc28173f7a45151f",
+        "size": 4968581,
+        "url": "https://files.pythonhosted.org/packages/7c/2d/c3338d48ea6cc0feb8446d8e6937e1408088a72a39937982cc6111d17f84/pygments-2.19.1.tar.gz"
+      },
+      "class": "source",
+      "content": "Syntax highlighting Python modules",
+      "family": "pygments",
+      "license": "BSD-2-Clause and components",
+      "metadata": "https://pypi.org/pypi/pygments/2.19.1/json",
+      "notice_members": [
+        "pygments-2.19.1/LICENSE"
+      ],
+      "output": {
+        "bytes": 4452599,
+        "index": "files/pygments.json",
+        "index_sha256": "2f14a3422dfc38a84fa5115f978677c668dcf54ef3a60d48156c568d846ab051",
+        "members": 337,
+        "path": "raw/pygments.bin",
+        "sha256": "321603e57b79405b8d08a8ff64a9f312a3d4144bc2f9e03f92471f511494a9eb"
+      },
+      "package": "pygments",
+      "project": "https://pygments.org",
+      "selection": {
+        "include": [
+          "*/pygments/*.py"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.19.1"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "e213b5558617e3e6fb03e43fd91e74d363aeffd8fb366a03e74d3e148f54dca2",
+        "size": 1246700,
+        "url": "https://deb.debian.org/debian/pool/main/p/pytest/python-pytest-doc_8.3.5-2_all.deb"
+      },
+      "class": "text",
+      "content": "Pytest documentation, reStructuredText",
+      "family": "pytest",
+      "license": "MIT",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/python-pytest-doc/copyright"
+      ],
+      "output": {
+        "bytes": 2259818,
+        "index": "files/pytest.json",
+        "index_sha256": "d0ce629592b471affb013dbaeee2534d4a60688388ab665ff9aa26a3a2976ecb",
+        "members": 246,
+        "path": "raw/pytest.bin",
+        "sha256": "1dbb1da87d6bdb23beb0df27673d238cdeb9f632a4320ba8a769ea0ce49a6bc0"
+      },
+      "package": "python-pytest-doc",
+      "project": "https://pytest.org/",
+      "selection": {
+        "include": [
+          "*/_sources/*.txt"
+        ],
+        "limit": 6291456
+      },
+      "version": "8.3.5-2"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "76a48c3cfcfabbb44dca02cbe37b15920879252824bf990feb9d4ab820671a34",
+        "size": 3615136,
+        "url": "https://deb.debian.org/debian/pool/main/p/python-django/python-django-doc_4.2.28-0+deb13u2_all.deb"
+      },
+      "class": "text",
+      "content": "Django topical guides, HTML",
+      "family": "python-django",
+      "license": "BSD-3-Clause and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/python-django-doc/copyright"
+      ],
+      "output": {
+        "bytes": 4279524,
+        "index": "files/python-django.json",
+        "index_sha256": "f4b4be8fe6012f43245a9cb9de9e16470169ea51e19204af42cb48ec1fed5028",
+        "members": 66,
+        "path": "raw/python-django.bin",
+        "sha256": "ebe0475a851c1c5cf78f5f3150f5640c0a08c7a366820aa1933596351d22a324"
+      },
+      "package": "python-django-doc",
+      "project": "http://www.djangoproject.com/",
+      "selection": {
+        "include": [
+          "*/html/topics/*.html"
+        ],
+        "limit": 6291456
+      },
+      "version": "3:4.2.28-0+deb13u2"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "724ed4a57bccb544621dd83fd7b51f2d7168ed490d357ef51413c760248dd48b",
+        "size": 872696,
+        "url": "https://deb.debian.org/debian/pool/main/p/python-scrapy/python-scrapy-doc_2.12.0-2_all.deb"
+      },
+      "class": "text",
+      "content": "Scrapy documentation, HTML",
+      "family": "python-scrapy",
+      "license": "BSD-3-Clause",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/python-scrapy-doc/copyright"
+      ],
+      "output": {
+        "bytes": 3898466,
+        "index": "files/python-scrapy.json",
+        "index_sha256": "09fe0445f329b2241b20edf480b04f322a2eaed1fedaef9fd2e647a03206a13e",
+        "members": 55,
+        "path": "raw/python-scrapy.bin",
+        "sha256": "77ed0cf4b3006b24bf287f345876110d16e2523d248c44c1b471825ec6a0f6b7"
+      },
+      "package": "python-scrapy-doc",
+      "project": "https://scrapy.org/",
+      "selection": {
+        "exclude": [
+          "*/_modules/*",
+          "*/_static/*",
+          "*/genindex*"
+        ],
+        "include": [
+          "*/html/*.html"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.12.0-2"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "7e0c32510c264c31335fe3b9ae37ab76dcd22f7d1627a0a08518a5bf28b17ac2",
+        "size": 1433568,
+        "url": "https://deb.debian.org/debian/pool/main/r/rust-ripgrep/ripgrep_14.1.1-1+b4_amd64.deb"
+      },
+      "class": "elf",
+      "content": "ripgrep search tool",
+      "family": "rust-ripgrep",
+      "license": "MIT OR Unlicense and dependencies",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/ripgrep/copyright"
+      ],
+      "output": {
+        "bytes": 5266104,
+        "index": "files/rust-ripgrep.json",
+        "index_sha256": "00f38701f922fac2f6c826418553d3b5b847323894b1a30373ea7929bf06869d",
+        "members": 1,
+        "path": "raw/rust-ripgrep.bin",
+        "sha256": "55f963c480771ef14d4400664433f63e36e16d41c56ab44410c9521f2736763a"
+      },
+      "package": "ripgrep",
+      "project": "https://github.com/BurntSushi/ripgrep",
+      "selection": {
+        "include": [
+          "usr/bin/rg"
+        ],
+        "limit": 6291456
+      },
+      "version": "14.1.1-1+b4"
+    },
+    {
+      "artifact": {
+        "kind": "raw",
+        "sha256": "a044ebf82df746312808684460bdaca5c3705b1ad3596ba82f5bce1bfcf57c0a",
+        "size": 2379166,
+        "url": "https://raw.githubusercontent.com/schemaorg/schemaorg/c302e440e62f159efed38987b74f716de77ec078/data/releases/29.0/schemaorg-current-https-types.csv"
+      },
+      "class": "other",
+      "content": "Schema.org types and descriptions, CSV",
+      "family": "schemaorg",
+      "license": "CC-BY-SA-3.0",
+      "license_record_sha256": "94271e39e1d3cb5500f3279f21b28931a235a3baaa9044cf9acbb9090fcd12ce",
+      "license_url": "https://raw.githubusercontent.com/schemaorg/schemaorg/c302e440e62f159efed38987b74f716de77ec078/docs/terms.html",
+      "notice_members": [],
+      "output": {
+        "bytes": 2379166,
+        "index": "files/schemaorg.json",
+        "index_sha256": "4073283c99c50f8c6ab4b9ac98dbe894833f0c69b51fa2972afcde384a7e736e",
+        "members": 1,
+        "path": "raw/schemaorg.bin",
+        "sha256": "a044ebf82df746312808684460bdaca5c3705b1ad3596ba82f5bce1bfcf57c0a"
+      },
+      "package": "schemaorg/schemaorg",
+      "project": "https://github.com/schemaorg/schemaorg",
+      "selection": {
+        "include": [
+          "payload"
+        ],
+        "limit": 6291456
+      },
+      "version": "c302e440e62f159efed38987b74f716de77ec078"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "d7d061df29326b0ca6b273ac9332168659ff1562659f0a33609657a143dd7881",
+        "size": 759952,
+        "url": "https://deb.debian.org/debian/pool/main/s/shared-mime-info/shared-mime-info_2.4-5+b2_amd64.deb"
+      },
+      "class": "other",
+      "content": "Desktop MIME type definitions, XML",
+      "family": "shared-mime-info",
+      "license": "GPL-2.0-or-later",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/shared-mime-info/copyright"
+      ],
+      "output": {
+        "bytes": 2488673,
+        "index": "files/shared-mime-info.json",
+        "index_sha256": "58d842f2d3a829399f2de8ee9d20c547a367808569c78e15144803aef75dcb86",
+        "members": 1,
+        "path": "raw/shared-mime-info.bin",
+        "sha256": "dacfd65f815c094da7a23ebb8b00d26501e32c7c885dfe0cb2dd685c94ae9f57"
+      },
+      "package": "shared-mime-info",
+      "project": "https://freedesktop.org/wiki/Software/shared-mime-info",
+      "selection": {
+        "include": [
+          "*/mime/packages/freedesktop.org.xml"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.4-5+b2"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "715be7ca412315bb53375697152eec4a41830b11a16369bd1894bb048795057a",
+        "size": 3987460,
+        "url": "https://deb.debian.org/debian/pool/main/s/sqlalchemy/python-sqlalchemy-doc_2.0.40+ds1-1_all.deb"
+      },
+      "class": "text",
+      "content": "SQLAlchemy guides and reference, reStructuredText",
+      "family": "sqlalchemy",
+      "license": "MIT",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/python-sqlalchemy-doc/copyright"
+      ],
+      "output": {
+        "bytes": 2098112,
+        "index": "files/sqlalchemy.json",
+        "index_sha256": "3cab1dffaf014470270eb567ae33ca78b5490d0197ccf601a7b7916cf94e8642",
+        "members": 153,
+        "path": "raw/sqlalchemy.bin",
+        "sha256": "beb36f7d667be6d0538c200e1184b22009fcd60755370ca84c649b5ba43258e0"
+      },
+      "package": "python-sqlalchemy-doc",
+      "project": "https://www.sqlalchemy.org/",
+      "selection": {
+        "exclude": [
+          "*/rst/changelog/*"
+        ],
+        "include": [
+          "*/rst/*.rst"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.0.40+ds1-1"
+    },
+    {
+      "artifact": {
+        "kind": "tar",
+        "sha256": "982d4727f1cbdda6a045ec7b934bc3fd547013955306af49d49ab5788eba9fb2",
+        "size": 7080677,
+        "url": "https://codeload.github.com/standardebooks/leo-tolstoy_war-and-peace_louise-maude_aylmer-maude/tar.gz/3d6df478b3f34bb376e6b65c54e9e997b47c91fa"
+      },
+      "class": "text",
+      "content": "War and Peace, Maude translation, XHTML chapters",
+      "family": "standard-ebooks",
+      "license": "CC0-1.0 contributions, underlying US public domain per edition",
+      "license_record_sha256": "d43a48ec63e94be9703699b5725bf301d8890c72f3b2038142a55b834837fb19",
+      "license_url": "https://raw.githubusercontent.com/standardebooks/leo-tolstoy_war-and-peace_louise-maude_aylmer-maude/3d6df478b3f34bb376e6b65c54e9e997b47c91fa/LICENSE.md",
+      "notice_members": [
+        "leo-tolstoy_war-and-peace_louise-maude_aylmer-maude-3d6df478b3f34bb376e6b65c54e9e997b47c91fa/LICENSE.md"
+      ],
+      "output": {
+        "bytes": 3699427,
+        "index": "files/standard-ebooks.json",
+        "index_sha256": "2ea4d10dd118180aedf467a89369cce58d01664244c1d829e6ad1bc0089426ec",
+        "members": 393,
+        "path": "raw/standard-ebooks.bin",
+        "sha256": "2b7fe302edce007b35eaab0dc9e2000a56f45500521a1a20ffba32ef408c007a"
+      },
+      "package": "standardebooks/leo-tolstoy_war-and-peace_louise-maude_aylmer-maude",
+      "project": "https://github.com/standardebooks/leo-tolstoy_war-and-peace_louise-maude_aylmer-maude",
+      "selection": {
+        "include": [
+          "*/src/epub/text/*.xhtml"
+        ],
+        "limit": 6291456
+      },
+      "version": "3d6df478b3f34bb376e6b65c54e9e997b47c91fa"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "2d349824e57f88507e2a33360610d8afc143a4ad5e80ee4bf8f37b826d6f37f9",
+        "size": 2154616,
+        "url": "https://deb.debian.org/debian/pool/main/s/systemd/libsystemd-shared_257.13-1~deb13u1_amd64.deb"
+      },
+      "class": "elf",
+      "content": "systemd shared library",
+      "family": "systemd",
+      "license": "LGPL-2.1-or-later and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/libsystemd-shared/copyright"
+      ],
+      "output": {
+        "bytes": 4451744,
+        "index": "files/systemd.json",
+        "index_sha256": "5432ad1542b6f5d689e670044ea582bde4b3be25dc1dfd34c58ade397f8bf790",
+        "members": 1,
+        "path": "raw/systemd.bin",
+        "sha256": "9f6f06ff4883d23eee5e628c625878e8bc7f60613e945e04ead7793ae969f37c"
+      },
+      "package": "libsystemd-shared",
+      "project": "https://systemd.io",
+      "selection": {
+        "include": [
+          "*/libsystemd-shared-*.so"
+        ],
+        "limit": 6291456
+      },
+      "version": "257.13-1~deb13u1"
+    },
+    {
+      "artifact": {
+        "kind": "raw",
+        "sha256": "1ac1c2c2dc8fc1df3d5db9a576b3486bf776b77adb968902a3acbffa1b4314b7",
+        "size": 2318734,
+        "url": "https://raw.githubusercontent.com/UniversalDependencies/UD_French-GSD/39e617bd61923fc66839946766f896928433228e/fr_gsd-ud-dev.conllu"
+      },
+      "class": "other",
+      "content": "French GSD treebank, CoNLL-U",
+      "family": "ud-french-gsd",
+      "license": "CC-BY-SA-4.0",
+      "license_record_sha256": "899b1804a12ebc090b96339614eede1b64b686721b650a71430b55b5235f7f79",
+      "license_url": "https://raw.githubusercontent.com/UniversalDependencies/UD_French-GSD/39e617bd61923fc66839946766f896928433228e/LICENSE.txt",
+      "notice_members": [],
+      "output": {
+        "bytes": 2318734,
+        "index": "files/ud-french-gsd.json",
+        "index_sha256": "349311256f91abf326578b993269e2c990b98af4ed522f393253017f27b4d401",
+        "members": 1,
+        "path": "raw/ud-french-gsd.bin",
+        "sha256": "1ac1c2c2dc8fc1df3d5db9a576b3486bf776b77adb968902a3acbffa1b4314b7"
+      },
+      "package": "UniversalDependencies/UD_French-GSD",
+      "project": "https://github.com/UniversalDependencies/UD_French-GSD",
+      "selection": {
+        "include": [
+          "payload"
+        ],
+        "limit": 6291456
+      },
+      "version": "39e617bd61923fc66839946766f896928433228e"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "7006f4cd6588296c05ab25191ff2ea34495558b42f2b4b3f82ca66d7c727b131",
+        "size": 1857332,
+        "url": "https://deb.debian.org/debian/pool/main/v/vim/vim-nox_9.1.1230-2+deb13u2_amd64.deb"
+      },
+      "class": "elf",
+      "content": "Vim editor",
+      "family": "vim",
+      "license": "Vim and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/vim-nox/copyright"
+      ],
+      "output": {
+        "bytes": 4463296,
+        "index": "files/vim.json",
+        "index_sha256": "02480d6aa1721ada0df0eba29d180cbbeabc3f900b801e8280eb1513e6c1075a",
+        "members": 1,
+        "path": "raw/vim.bin",
+        "sha256": "27db1b2060a90e7711c6b8d29505270d4e52d80a4bd2d5db280e2705640c69f5"
+      },
+      "package": "vim-nox",
+      "project": "https://www.vim.org/",
+      "selection": {
+        "include": [
+          "usr/bin/vim.nox"
+        ],
+        "limit": 6291456
+      },
+      "version": "2:9.1.1230-2+deb13u2"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "c9af4f9405ca5f20f4258e1daf2c99cdef9f9d09d0909c3b4285cf2f1ce40ef2",
+        "size": 664724,
+        "url": "https://deb.debian.org/debian/pool/main/w/wfrench/wfrench_1.2.9-1_all.deb"
+      },
+      "class": "other",
+      "content": "French word list",
+      "family": "wfrench",
+      "license": "GPL-3.0-or-later",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/wfrench/copyright"
+      ],
+      "output": {
+        "bytes": 4006945,
+        "index": "files/wfrench.json",
+        "index_sha256": "cb0efa0f6a7f8875d278506ee9a84620aae42031f2cbda7ab2c719f95ea7b376",
+        "members": 1,
+        "path": "raw/wfrench.bin",
+        "sha256": "76a83fb00e3257e3e5e2cd3643f43fa6cd79b94c9b334af495ca726088d66be9"
+      },
+      "package": "wfrench",
+      "project": "https://gitlab.com/gpernot/wfrench",
+      "selection": {
+        "include": [
+          "usr/share/dict/french"
+        ],
+        "limit": 6291456
+      },
+      "version": "1.2.9-1"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "f4f96d4d5d19061916c66cbb889a0119e6a46f9655051f5fd42b7317e46ce4db",
+        "size": 6455596,
+        "url": "https://deb.debian.org/debian/pool/main/w/wordnet/wordnet-base_3.0-39_all.deb"
+      },
+      "class": "other",
+      "content": "Princeton WordNet verb synsets",
+      "family": "wordnet",
+      "license": "WordNet-3.0",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/wordnet-base/copyright"
+      ],
+      "output": {
+        "bytes": 2772517,
+        "index": "files/wordnet.json",
+        "index_sha256": "5297e1dd90d8665160b177d7df4eac8a9e8e66615b3ec34b211154cbb4283f48",
+        "members": 1,
+        "path": "raw/wordnet.bin",
+        "sha256": "adcf43e35b581e8036d8b5a52d63d9cd3d3b4870b2720d3c03c799df44777bc2"
+      },
+      "package": "wordnet-base",
+      "project": "http://wordnet.princeton.edu/",
+      "selection": {
+        "include": [
+          "*/wordnet/data.verb"
+        ],
+        "limit": 6291456
+      },
+      "version": "1:3.0-39"
+    },
+    {
+      "artifact": {
+        "integrity": "sha512-IXfV0qwlKXpckz1FhwXVwKRjiIhOnWttOskm5CtxMsjgE/MXAYRHWJqgXOpM8IkcPBoXnyTU5lFHcYa5ChG0LQ==",
+        "kind": "tar",
+        "sha256": "032e7765f2ce00edaeafec23ff22bc3b77e42987c257da944cc585b452c05b97",
+        "size": 2277546,
+        "url": "https://registry.npmjs.org/world-atlas/-/world-atlas-2.0.2.tgz"
+      },
+      "class": "json",
+      "content": "World Atlas countries, TopoJSON",
+      "family": "world-atlas",
+      "license": "ISC package, Natural Earth public domain data",
+      "metadata": "https://registry.npmjs.org/world-atlas/2.0.2",
+      "notice_members": [
+        "package/LICENSE"
+      ],
+      "output": {
+        "bytes": 3661071,
+        "index": "files/world-atlas.json",
+        "index_sha256": "2d99f76b372c361a08b6a34c7cc47eb8cae4bde1245ef9e84e74e605f80b5a73",
+        "members": 1,
+        "path": "raw/world-atlas.bin",
+        "sha256": "3bc6f1d367a9bcec479841bae0e76092f512838411d0cef124e92eec4db45f79"
+      },
+      "package": "world-atlas",
+      "project": "https://github.com/topojson/world-atlas#readme",
+      "selection": {
+        "include": [
+          "package/countries-10m.json"
+        ],
+        "limit": 6291456
+      },
+      "version": "2.0.2"
+    },
+    {
+      "artifact": {
+        "kind": "deb",
+        "sha256": "3dd7d060f116d9396f087d6c4e26d0f8a549e596e5e0845e10ed686a900e2033",
+        "size": 898032,
+        "url": "https://deb.debian.org/debian/pool/main/x/xerces-c/libxerces-c3.2t64_3.2.4+debian-1.3+b2_amd64.deb"
+      },
+      "class": "elf",
+      "content": "Xerces XML parser",
+      "family": "xerces-c",
+      "license": "Apache-2.0 and components",
+      "metadata": "trixie/main/binary-amd64/Packages.xz",
+      "notice_members": [
+        "usr/share/doc/libxerces-c3.2t64/copyright",
+        "usr/share/doc/libxerces-c3.2t64/NOTICE"
+      ],
+      "output": {
+        "bytes": 3906656,
+        "index": "files/xerces-c.json",
+        "index_sha256": "40bcdae23f9316c839c9aba86638fcc6a82a0545e2c196a4af08affe9c410e43",
+        "members": 1,
+        "path": "raw/xerces-c.bin",
+        "sha256": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6"
+      },
+      "package": "libxerces-c3.2t64",
+      "project": "https://xerces.apache.org/xerces-c/",
+      "selection": {
+        "include": [
+          "*/libxerces-c-*.so"
+        ],
+        "limit": 6291456
+      },
+      "version": "3.2.4+debian-1.3+b2"
+    }
+  ],
+  "release": {
+    "InRelease_sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+    "binary-amd64/Packages.xz": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+    "debian": "13.8 trixie main",
+    "source/Sources.xz": "b449439c113900c8607c1005f7a1ec0704d0f3b7376ba312b2150c79e4e4e06c"
+  },
+  "version": 1
+}

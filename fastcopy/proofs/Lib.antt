@@ -1,0 +1,35 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.wide.crate.needs {𝓁} as needs
+from Rattle.lanes.types use WIDTH
+from native.List use take, drop, replicate, length-replicate
+from Prim.Native.Nat use ◌-◌, ◌+◌
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.copies.specs use forward, size
+from Rattle.chunks.specs use prefix, suffix, resume, multiple, self
+from Rattle.wide.specs use part, grow, more_ones, snapshot, snapshot_suffix
+from native.List use get_or-take, length-take_of_le, take-add, take-length, take-append-drop, drop-drop
+from native.Nat use zero-mod
+from std.List use append_assoc, append-nil
+pub ruleset default_tactic = (with_elements, forward, size, prefix, suffix, part, resume, multiple, self,
+    zero-mod, grow, more_ones, length-take_of_le, get_or-take, take-add, take-length, append_assoc,
+    append-nil, take-append-drop, snapshot, snapshot_suffix, drop-drop)
+
+pub ones-blocks-preserved : needs.ones-blocks-preserved-goal
+ones-blocks-preserved k =
+    let a = k.args in
+    let s = k.blocks in
+    let same = more_ones a.out.old a.t s.k WIDTH omega omega in
+    let chunk = replicate WIDTH k.element-out.value in
+    let written = prefix s.out (a.t + s.k) chunk WIDTH omega (omega (length-replicate WIDTH k.element-out.value)) in
+    grind (with_elements, written, same, suffix, take-length)
+
+pub repeat-returns-then-m-step-clause-written : needs.repeat-returns-then-m-step-clause-written-goal
+repeat-returns-then-m-step-clause-written k =
+    let a = k.args in
+    let s = k.blocks in
+    let p = k.source.result - (a.t - a.d) in
+    let eq = grow s.out (take a.t a.out.old) a.t s.k a.d p (a.m - s.k)
+                    (length-take_of_le _ _ omega) omega omega omega s.invariant.5
+                    grind_qf grind_qf in
+    grind_qf eq

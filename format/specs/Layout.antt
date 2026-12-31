@@ -1,0 +1,98 @@
+-- The suffix starts at absolute position p. All sizes below are natural numbers.
+from Prim.Native.Nat use ℕ, ◌+◌, ◌*◌, ◌-◌, ◌≤◌, ◌<◌
+from Rattle.wire.types use Reason, Frame, Fields
+from Rattle.format.types use BlockKind
+from RattleGenerated.Prelude use Err, Ok, Result, None, Some, Option, ⊤
+from RattleIntegers.Integer use pos
+from native.Bool use eqb, ltb
+from native.List use length, get_or
+from std.Bool use cond
+from std.List use List
+from std.Logic use ◌⊎◌
+from std.Path use ◌≡◌, refl
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+abbrev pub Failure : Type 0
+Failure = Reason × ℕ
+
+abbrev pub Parsed : Type 0
+Parsed = Result Frame Failure
+
+abbrev pub word : Bytes → ℕ → ℕ
+word x i = get_or x i 0 + 256 * get_or x (i + 1) 0
+         + 65536 * get_or x (i + 2) 0 + 16777216 * get_or x (i + 3) 0
+
+abbrev pub read : Bytes → ℕ → Option ℕ
+read x i = cond (ltb (length x) (i + 4)) None (Some (word x i))
+
+abbrev pub kind : ℕ → BlockKind
+kind w = cond (eqb w 762869346) BlockKind.Uncompressed
+        (cond (eqb w 829978210) BlockKind.LzfseV1
+        (cond (eqb w 846755426) BlockKind.LzfseV2
+        (cond (eqb w 1853388386) BlockKind.Lzvn
+        (cond (eqb w 611874402) BlockKind.EndOfStream BlockKind.Invalid))))
+
+abbrev pub max_output : ℕ
+max_output = 9223372036854775807
+
+abbrev pub budget : ℕ → ℕ → ℕ → ℕ → Result ℕ Failure
+budget b written raw p =
+    let n = written + raw in
+    cond (ltb max_output n) (Err (Reason.OutputOverflow, p))
+      (cond (ltb b n) (Err (Reason.Limit, p)) (Ok n))
+
+abbrev pub empty : Fields
+empty = record {
+    n_literals = 0; n_matches = 0; lit_bits = pos 0; lmd_bits = pos 0;
+    s0 = 0; s1 = 0; s2 = 0; s3 = 0; l_state = 0; m_state = 0; d_state = 0;
+  }
+
+abbrev pub simple : ℕ → ℕ → ℕ → ℕ → ℕ → Frame
+simple tag p h n raw = record {
+    tag = tag; start = p; header_end = p + h; payload_end = p + h + n; raw = raw;
+    freq_start = 0; freq_end = 0; split = 0; fields = empty;
+  }
+
+abbrev pub raw : ℕ → Bytes → Parsed
+raw p x =
+    let n = word x 4 in
+    cond (ltb (length x) 8) (Err (Reason.ShortHeader, p))
+      (cond (ltb (length x) (8 + n)) (Err (Reason.ShortPayload, p))
+        (Ok (simple 45 p 8 n n)))
+
+abbrev pub lzvn : ℕ → Bytes → Parsed
+lzvn p x =
+    let n = word x 8 in
+    let r = word x 4 in
+    cond (ltb (length x) 12) (Err (Reason.ShortHeader, p))
+      (cond (ltb (length x) (12 + n)) (Err (Reason.ShortPayload, p))
+      (cond (eqb r 0) (Err (Reason.EmptyLzvn, p))
+      (cond (ltb n 8) (Err (Reason.LzvnSize, p)) (Ok (simple 110 p 12 n r)))))
+
+abbrev pub Ranges : Frame → Type 0
+Ranges f = (f.start ≤ f.freq_start) × (f.freq_start ≤ f.freq_end) × (f.freq_end ≤ f.header_end)
+    × (f.header_end ≤ f.split) × (f.split ≤ f.payload_end)
+    × (f.split - f.header_end ≤ 4294967295) × (f.payload_end - f.split ≤ 4294967295)
+    × (f.tag ≡ 49 → f.freq_end ≡ f.freq_start + 720)
+
+abbrev pub Ordered : ℕ → Bytes → Parsed → Type 0
+Ordered p x (Err _) = ⊤
+Ordered p x (Ok f) =
+    (f.start ≡ p) × (p < f.header_end) × (f.header_end ≤ f.payload_end)
+    × (f.payload_end ≤ p + length x)
+    × (f.tag ≡ 45 → f.payload_end ≡ f.header_end + f.raw)
+    × (f.tag ≡ 49 → Ranges f) × (f.tag ≡ 50 → Ranges f)
+    × ((f.tag ≡ 36) ⊎ (f.tag ≡ 45) ⊎ (f.tag ≡ 110) ⊎ (f.tag ≡ 49) ⊎ (f.tag ≡ 50))
+
+pub last_byte : budget max_output 9223372036854775806 1 0 ≡ Ok max_output
+last_byte = refl
+pub beyond : budget 18446744073709551615 9223372036854775806 2 0 ≡ Err (Reason.OutputOverflow, 0)
+beyond = refl
+pub first_failure : budget max_output 9223372036854775806 2 0 ≡ Err (Reason.OutputOverflow, 0)
+first_failure = refl
+pub low : budget 11 10 2 0 ≡ Err (Reason.Limit, 0)
+low = refl
+pub fits : budget 12 10 2 0 ≡ Ok 12
+fits = refl

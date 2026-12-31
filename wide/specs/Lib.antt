@@ -1,0 +1,27 @@
+-- The caller owns a fixed slice. Only its first t bytes are history.
+pub from Rattle.copies.specs use Bytes, copy, extend
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌
+from native.List use take, drop, length, lengths, length-take_of_le, drop-drop,
+    take_left, drop_left, drop-append, drop_of_length-le
+from std.List use ◌++◌, append_assoc
+from std.Path use ◌≡◌
+
+abbrev pub splice : Bytes → ℕ → Bytes → Bytes
+splice z t xs = take t z ++ (xs ++ drop (length xs) (drop t z))
+
+pub prefix : (z : Bytes) (t : ℕ) (xs : Bytes) → t ≤ length z →
+    take (t + length xs) (splice z t xs) ≡ take t z ++ xs
+prefix z t xs fits =
+    let front = take t z ++ xs in
+    let tail = drop (length xs) (drop t z) in
+    grind (lengths, length-take_of_le t z fits, append_assoc (take t z) xs tail, take_left front tail)
+
+pub suffix : (z : Bytes) (t : ℕ) (xs : Bytes) (end : ℕ) →
+    t ≤ length z → t + length xs ≤ end → drop end (splice z t xs) ≡ drop end z
+suffix z t xs end fits room =
+    let front = take t z ++ xs in
+    let tail = drop (length xs) (drop t z) in
+    let count : length front ≡ t + length xs = grind (lengths, length-take_of_le t z fits) in
+    grind (append_assoc (take t z) xs tail, drop-append end front tail,
+           drop_of_length-le front {i = end} (omega count), drop-drop (length xs) t z,
+           drop-drop (end - length front) (t + length xs) z)

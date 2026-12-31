@@ -1,0 +1,173 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Loop {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.lmd.crate.assembly as assembly
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    length, ℕ, eqb, ◌+◌, ◌-◌, ◌*◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌, true, false
+from Rattle.lmd.specs use
+    Words, Ready, slot, prefix, packet, advance, walk, write, stop, close, usable, continued, declined
+from Rattle.lmd.crate.proofs.Call {𝓁} use
+    Call, At, Start, Fixed, Holds, Tail, answer, arguments, body
+from Rattle.lmd.crate.proofs.Extract {𝓁} use load_rows
+from Rattle.lmd.crate.proofs.Copy {𝓁} use choose
+from Rattle.lmd.crate.proofs.Move {𝓁} use Finish
+from Rattle.lmd.crate.proofs.Exit {𝓁} use end
+from Rattle.lmd.crate.proofs.Laws use next, stays, decoded, state_bound, paused
+from Rattle.lmd.crate.proofs.Memory use Bytes
+from RattleAssembly.Body use AreValid, Implements
+from RattleAssembly.Proofs.Running use Contents, begin, run, within
+from RattleAssembly.State use Registers, lane, size64, r12, r13, r14, r15, rbx, rbp
+from native.List use get_or-eq_default
+from std.Option use none
+from std.Path use refl, ◌∙◌
+
+mod _ (it : Call) where
+  abbrev Good : Words → Words → Type 0
+  Good out state =
+      (length out ≡ length it.out) × Bytes out × Ready it.rows it.span out it.xs state
+      × (answer it ≡ prefix it.rows it.span out it.xs state)
+
+  done : (out state : Words) (s : Registers) (c : Contents) →
+      Good out state → slot state 7 ≡ 0 →
+      Holds it out c → Tail state c → Start it state s → At it 9 s c
+  done out state s c ok empty holds tail start =
+      let cursor = ok.2.6 in
+      let fits = state_bound it.span state _ _ cursor ok.2.1 ok.2.3 ok.2.5 in
+      end it out state s c fits
+          (ok.3 ∙ (rw empty (close it.rows it.span it.xs out state))) holds tail start
+
+  skip : (out state : Words) (s : Registers) (c : Contents) →
+      Good out state → usable it.rows (length it.xs) state ≡ false →
+      Holds it out c → Tail state c → Start it state s → At it 9 s c
+  skip out state s c ok blocked holds tail start =
+      let fits = state_bound it.span state _ _ ok.2.6 ok.2.1 ok.2.3 ok.2.5 in
+      end it out state s c fits
+          (ok.3 ∙ stop it.rows it.span it.xs (slot state 7) out state blocked) holds tail start
+
+  completed : (out state : Words) (s : Registers) (c : Contents) →
+      Good out state → Holds it out c → Tail state c → Finish it state s →
+      ((t : Registers) → 0 < slot state 7 → Start it state t → At it 1 t c) →
+      At it 10 s c
+  unfolding lane
+  completed out state s c ok holds tail finish later =
+      let fixed = finish.0 in
+      let cursor = ok.2.6 in
+      let fits = it.fits in
+      run (
+        λ more. later _ (grind_qf (finish.8,cursor.9))
+                   ((fixed,finish.5,omega,omega,omega),finish.1,finish.2,finish.3,finish.4),
+        λ final. done out state _ c ok (grind_qf (finish.8,cursor.9)) holds tail
+                   ((fixed,finish.5,omega,omega,omega),finish.1,finish.2,finish.3,finish.4))
+
+  turn : (out state : Words) (s : Registers) (c : Contents) →
+      Good out state → 0 < slot state 7 →
+      Holds it out c → Tail state c → Start it state s →
+      ((z v : Words) (t : Registers) (after : Contents) →
+         Good z v → 0 < slot v 7 → slot v 7 < slot state 7 →
+         Holds it z after → Tail v after → Start it v t → At it 1 t after) →
+      At it 1 s c
+  turn out state s c ok left holds tail start later =
+      let fits = it.fits in
+      let ready = ok.2 in
+      let cursor = ready.6 in
+      let core = start.0 in
+      let fixed = core.0 in
+      let full = ok.0 in
+      let clean = ok.1 in
+      let x = packet it.rows it.span state in
+      let v = advance state x in
+      let z = write out it.xs state x in
+      run (
+        λ short. skip out state _ c ok (grind_qf start.1) holds tail start,
+        λ enough. (
+          λ last. skip out state _ c ok (grind_qf (core.1,fixed.11,fits)) holds tail start,
+          λ room.
+           let p : 128 ≤ slot state 0 = grind_qf start.1 in
+           let u : slot state 4 + 16 ≤ length it.xs = grind_qf (core.1,fixed.11,fits) in
+           let fields = decoded it.rows it.span state _ _ ready.0 cursor p in
+           load_rows it out state _ c (rw (← full) cursor) p holds start
+             (λ empty s1 first. skip out state s1 c ok (grind_qf) holds tail first)
+             λ positive s1 loaded.
+               let wanted : usable it.rows (length it.xs) state ≡ true = grind_qf in
+               choose it out state x s1 c (full,clean,rw (← full) cursor,left,u,fields)
+                   holds tail loaded
+                   (λ failed.
+                     (paused it.span state _ _ x cursor ready.1 ready.3 ready.5 fields,
+                      ok.3 ∙ declined it.rows it.span it.xs (slot state 7) out state left wanted
+                              (rw full failed)),
+                    λ admitted after mem valid cleared next_regs.
+                      let hit = next it.rows it.span out it.xs state ready clean it.literals
+                                      wanted (rw full admitted) in
+                      let eq : answer it ≡ prefix it.rows it.span z it.xs v =
+                          ok.3 ∙ continued it.rows it.span it.xs (slot state 7) out state left
+                                           wanted (rw full admitted) in
+                      let kept : Good z v = (hit.0 ∙ full,hit.1,hit.2,eq) in
+                      completed z v after mem kept valid cleared next_regs λ t more now.
+                         later z v t mem kept more omega valid cleared now)))
+
+  turns : (fuel : ℕ) (out state : Words) (s : Registers) (c : Contents) →
+      Good out state → 0 < slot state 7 → slot state 7 ≤ fuel →
+      Holds it out c → Tail state c → Start it state s → At it 1 s c
+  turns zero out state s c ok left enough holds tail start = absurd omega
+  turns (suc n) out state s c ok left enough holds tail start =
+      turn out state s c ok left holds tail start λ z v t after good more progress.
+          turns n z v t after good more omega
+
+  initial_step : (s : Registers) (c : Contents) → Good it.out it.state →
+      Holds it it.out c → Tail it.state c → Start it it.state s →
+      (eqb (slot it.state 7) 0 ≡ true → At it 9 s c) × (eqb (slot it.state 7) 0 ≡ false → At it 1 s c)
+  initial_step s c ok holds tail start =
+      (λ empty. done it.out it.state s c ok (grind_qf) holds tail start,
+       λ more. turns (slot it.state 7) it.out it.state s c ok (grind_qf) omega holds tail start)
+
+pub implements : (rows span out xs state : Words) →
+    AreValid (arguments rows span out xs state) → Ready rows span out xs state →
+    Implements body (arguments rows span out xs state) none
+        λ _ left. (left.0, left.1.0) ≡ prefix rows span out xs state
+unfolding lane
+implements rows span out xs state valid ready =
+    let initial : Bytes out = λ j. grind_qf (valid.1.1.0.1 j, get_or-eq_default out 0 {n = j}) in
+    let literals : Bytes xs = λ j. grind_qf (valid.1.1.1.0.1 j, get_or-eq_default xs 0 {n = j}) in
+    let last = stays rows span xs (slot state 7) out state ready initial literals refl in
+    let value = prefix rows span out xs state in
+    record {
+      result = tt;
+      left = (value.0, (value.1, tt));
+      is_valid = (tt, ((last.0, λ j _. last.1 j), (last.2, tt)));
+      is_allowed = refl;
+      is_only = λ _ _ _ same. (refl, λ i. ((same i).0, ((same i).1, tt)));
+      computes = begin omega λ entry known.
+          let passes = known.passes in
+          let it : Call = record {
+              rows = rows; span = span; out = out; xs = xs; state = state; entry = entry;
+              table = ready.0; literals = literals;
+              row = λ j h. valid.0.1 j (omega ready.0.0);
+              fits = omega (passes,ready.1,ready.2,ready.3,ready.4,ready.5);
+          } in
+          let cursor = ready.6 in
+          let bounds = it.fits in
+          within 6 1 omega (
+           within 6 0 omega (
+            within 6 2 omega (
+             within 4 0 omega (
+              within 4 1 omega (
+               within 4 2 omega (
+                within 4 3 omega (
+                 within 4 4 omega (
+                  within 6 0 omega (
+                   within 4 5 omega (
+                    within 4 6 omega (
+                     within 4 7 omega (
+                       initial_step it _ _ (refl,initial,ready,refl)
+                         (λ j. refl,λ j. refl,λ j. refl,λ j. refl,refl,refl,refl)
+                         (λ j lo hi. refl)
+                         (((refl,refl,refl,refl,omega (known.are_words rbx),
+                            omega (known.are_words rbp),omega (known.are_words r12),
+                            omega (known.are_words r13),omega (known.are_words r14),
+                            omega (known.are_words r15),omega,omega),omega,refl,omega,omega),
+                          refl,refl,refl,refl)))))))))))));
+    }
+
+pub driver-prefix-asm-by_hand : assembly.driver-prefix {𝓁}
+driver-prefix-asm-by_hand _ rows span out xs state =
+    implements rows.now span.now out.old xs.now state.old

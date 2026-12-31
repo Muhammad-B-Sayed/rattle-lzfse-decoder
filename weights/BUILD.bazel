@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "weights",
+    deps = ["//wire", "@rattle//library/std"],
+    visibility = ["//visibility:public"],
+)
+
+rattle_test(
+    name = "weights_test",
+    size = "small",
+    crate = ":weights",
+)

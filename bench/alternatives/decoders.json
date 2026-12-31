@@ -1,0 +1,3492 @@
+{
+  "as_of_utc": "2026-12-29",
+  "scope": "Linux x86-64 CPU, source review only. No builds, executions, measurements or rankings. All candidate qualifications remain open.",
+  "columns": {
+    "revision": "Git commit, including crate VCS metadata. Archive bytes take precedence for releases.",
+    "sha256": "SHA-256 of the exact linked compressed archive. Per-file hashes refer to unmodified extracted bytes.",
+    "source_tags": "Implemented branches or inherited dispatch, not a conformance verdict. Unknown runtime coverage on every pin. For wrappers, verify backend before inheriting coverage.",
+    "mode": "Output API model. Buffer can include internal allocations. Growable needs capacity verification. Stream needs an in-memory adapter.",
+    "lines": "1-based inclusive line reference within the stated file. For Go proxy files use the module zip and path.",
+    "family": "Engine or source lineage, not guaranteed binary identity.",
+    "role": "Required and candidate rows need qualification. Variant and related rows need separate review of changes. Components and wrappers are accounted for separately."
+  },
+  "search": [
+    {
+      "url": "https://api.github.com/search/repositories?q=lzfse+in:name,description&per_page=100",
+      "matches": 72
+    },
+    {
+      "url": "https://api.github.com/search/repositories?q=lzfse+in:name+fork:true+pushed:%3E2025-01-01&per_page=100",
+      "matches": 47
+    },
+    {
+      "url": "https://api.github.com/search/repositories?q=bvx2+in:readme+lzfse&per_page=100",
+      "matches": 31
+    },
+    {
+      "url": "https://api.github.com/search/repositories?q=lzvn+in:name,description&per_page=100",
+      "matches": 23
+    },
+    {
+      "url": "https://crates.io/api/v1/crates?page=1&per_page=100&q=lzfse",
+      "matches": 66
+    }
+  ],
+  "records": [
+    {
+      "id": "apple",
+      "repo": "https://github.com/lzfse/lzfse",
+      "revision": "e634ca58b4821d9f3d560cdc6df5dec02ffc93fd",
+      "metadata": "https://api.github.com/repos/lzfse/lzfse/commits/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd",
+      "archive": "https://codeload.github.com/lzfse/lzfse/tar.gz/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd",
+      "sha256": "ca98aa6644d44500e3315858daa747ce15bd06d49e3edb12a5458e5525e8ebdb",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "required",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer(dst, cap, src, len, scratch)",
+      "memory": "Allocate lzfse_decode_scratch_size() bytes suitably aligned once. Each call zeroes the state. NULL scratch allocates.",
+      "qualification": "Spare capacity required to distinguish full from success. Zero also means error. Stops at EOS. Verify count and bytes, use nonempty cases for timing.",
+      "source": [
+        {
+          "path": "src/lzfse.h",
+          "lines": null,
+          "url": "https://github.com/lzfse/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/src/lzfse.h",
+          "sha256": "a71a29096c022ac4b42af79a8b014538b93cc00bd30295f51ad8b49f3f65a304"
+        },
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": "L27-L71",
+          "url": "https://github.com/lzfse/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/src/lzfse_decode.c#L27-L71",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": "L342-L400",
+          "url": "https://github.com/lzfse/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/src/lzfse_decode_base.c#L342-L400",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/lzfse/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "rust",
+      "package": "lzfse_rust",
+      "version": "0.2.1",
+      "metadata": "https://index.crates.io/lz/fs/lzfse_rust",
+      "archive": "https://static.crates.io/crates/lzfse_rust/lzfse_rust-0.2.1.crate",
+      "sha256": "5edeac3ec657925dececc672bdd58fa2212291886ddcb3e08aa46924c78340c6",
+      "license": "MIT OR Apache-2.0",
+      "repo": "https://github.com/shampoofactory/lzfse_rust",
+      "revision": "9919a0bf3cec5c16a784422b002b22ee830efd50",
+      "subdir": "",
+      "dirty": false,
+      "language": "Rust",
+      "role": "required",
+      "family": "lzfse_rust",
+      "mode": "growable",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LzfseDecoder::default() once, then decoder.decode_bytes(src, &mut dst)",
+      "memory": "Clear the Vec before each decode. Reserve for wide stores and match reserve requests. Measure actual capacity before and after. Ring decode_bytes forwards to this core.",
+      "qualification": "Verify returned delta, final length and bytes. Reject trailing data. Check allocation stability, never include old output as history.",
+      "source": [
+        {
+          "path": "src/decode/mod.rs",
+          "lines": "L14-L20",
+          "url": "https://docs.rs/crate/lzfse_rust/0.2.1/source/src/decode/mod.rs",
+          "sha256": "6eceb4aa0d4dc3ac3936e7c65e3986250090b9f984b62b6e0741291db11c0646"
+        },
+        {
+          "path": "src/decode/decoder.rs",
+          "lines": "L61-L99",
+          "url": "https://docs.rs/crate/lzfse_rust/0.2.1/source/src/decode/decoder.rs",
+          "sha256": "6b93b9ee21a6d77de889235249d165c7729742ccd3addfaed1dc095c5add6db2"
+        },
+        {
+          "path": "src/decode/ring_decoder.rs",
+          "lines": "L69-L74",
+          "url": "https://docs.rs/crate/lzfse_rust/0.2.1/source/src/decode/ring_decoder.rs",
+          "sha256": "4f68df4a74f3f15a87c833d39df7f60c35fdac1c2dfaa3caff9438ec1ce39733"
+        },
+        {
+          "path": "src/lz/writer.rs",
+          "lines": "L97-L165",
+          "url": "https://docs.rs/crate/lzfse_rust/0.2.1/source/src/lz/writer.rs",
+          "sha256": "77ac8da667c53e838e6d2a4917985a189b9d51b557996d199c5ec420cca3d1de"
+        },
+        {
+          "path": "src/kit/wide.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse_rust/0.2.1/source/src/kit/wide.rs",
+          "sha256": "3ce588366fefca90636a6cc3dec8fd36797b59d52b9fec602d4a2ec5a16c195b"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE-APACHE",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse_rust/0.2.1/source/LICENSE-APACHE",
+          "sha256": "65c4315bc9f8a9a2ec6b55b14dbe8bdb8fcec977174b4c4e5cf756af67de9bae"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse_rust/0.2.1/source/LICENSE-MIT",
+          "sha256": "f2e24c28f980fe2e6db17159a86d01fe60638fb5821e02587ecd70f0a652921e"
+        }
+      ]
+    },
+    {
+      "id": "zazz",
+      "repo": "https://github.com/david-brandt-the-icelander/lzfse-compression",
+      "revision": "ffc2935f07c7ae363fbb3457cc358ee22051fc90",
+      "metadata": "https://api.github.com/repos/david-brandt-the-icelander/lzfse-compression/commits/ffc2935f07c7ae363fbb3457cc358ee22051fc90",
+      "archive": "https://codeload.github.com/david-brandt-the-icelander/lzfse-compression/tar.gz/ffc2935f07c7ae363fbb3457cc358ee22051fc90",
+      "sha256": "de97bae07f8c82fb45b4a76ffd8c77e1b90d996b16b33cf612b94ea9a44722e6",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "candidate",
+      "family": "Zazzcat",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_zazzcat_decoder_create then lzfse_zazzcat_decoder_decode",
+      "memory": "One decoder per worker. Reuses tables and grows literal storage on demand. Caller destination can change after logical end within capacity.",
+      "qualification": "Require status OK and decoded_length. Check warm vs cold literal allocation, suffix policy, multi-block history and v1 offset -8, outside its -7..0 check.",
+      "source": [
+        {
+          "path": "include/lzfse_zazzcat.h",
+          "lines": "L101-L126",
+          "url": "https://github.com/david-brandt-the-icelander/lzfse-compression/blob/ffc2935f07c7ae363fbb3457cc358ee22051fc90/include/lzfse_zazzcat.h#L101-L126",
+          "sha256": "6ce92e2831f3dbd07199c0a0f5e22e1201c39b35000002eb250290c92269eac0"
+        },
+        {
+          "path": "src/decode.c",
+          "lines": "L80-L95",
+          "url": "https://github.com/david-brandt-the-icelander/lzfse-compression/blob/ffc2935f07c7ae363fbb3457cc358ee22051fc90/src/decode.c#L80-L95",
+          "sha256": "9676d93bb06b27647c25a482dab9279569e29551fcb9024826b5e8e0ae06be96"
+        },
+        {
+          "path": "src/decode.c",
+          "lines": "L202-L256",
+          "url": "https://github.com/david-brandt-the-icelander/lzfse-compression/blob/ffc2935f07c7ae363fbb3457cc358ee22051fc90/src/decode.c#L202-L256",
+          "sha256": "9676d93bb06b27647c25a482dab9279569e29551fcb9024826b5e8e0ae06be96"
+        },
+        {
+          "path": "src/format.c",
+          "lines": "L49-L86",
+          "url": "https://github.com/david-brandt-the-icelander/lzfse-compression/blob/ffc2935f07c7ae363fbb3457cc358ee22051fc90/src/format.c#L49-L86",
+          "sha256": "229505caf197ab9c4befeb7e14529d7d21c956631755d91e0507b8352cfe6921"
+        },
+        {
+          "path": "src/format.h",
+          "lines": null,
+          "url": "https://github.com/david-brandt-the-icelander/lzfse-compression/blob/ffc2935f07c7ae363fbb3457cc358ee22051fc90/src/format.h",
+          "sha256": "0875a9f660b385ca62245cb5190adbf2e8fc56f24b36aad486ec8036130e91a3"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/david-brandt-the-icelander/lzfse-compression/blob/ffc2935f07c7ae363fbb3457cc358ee22051fc90/LICENSE",
+          "sha256": "69343b2ffc56d7220ff09cc34d915ea63e318ad585067986f5e34d0b8c23dfb1"
+        }
+      ]
+    },
+    {
+      "id": "ex",
+      "repo": "https://github.com/YadeWira/lzfse-ex",
+      "revision": "c351933249368916003b48b97bff9062993ce280",
+      "metadata": "https://api.github.com/repos/YadeWira/lzfse-ex/commits/c351933249368916003b48b97bff9062993ce280",
+      "archive": "https://codeload.github.com/YadeWira/lzfse-ex/tar.gz/c351933249368916003b48b97bff9062993ce280",
+      "sha256": "73ee17901da2718ffbfab7c14acbbc9d90919b7e25b7a628b2fa9f4832c04777",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "candidate",
+      "family": "Apple C fork, lzfse-ex",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer_with_status or lzfse_decode_buffer with reusable scratch",
+      "memory": "Caller output and scratch. Same memset. Size-only call delegates to status call.",
+      "qualification": "Compare public entry points on development data. Retain status mapping. Changes include signed distance check, explicit match pointer, zero-shift table case and bounded backward refill. LZVN source matches Apple.",
+      "source": [
+        {
+          "path": "src/lzfse.h",
+          "lines": "L142-L190",
+          "url": "https://github.com/YadeWira/lzfse-ex/blob/c351933249368916003b48b97bff9062993ce280/src/lzfse.h#L142-L190",
+          "sha256": "8c49d836c7633d7cc5ece9e6e2af1f16ce9f869888e880742ba00bd60b678c81"
+        },
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/YadeWira/lzfse-ex/blob/c351933249368916003b48b97bff9062993ce280/src/lzfse_decode.c",
+          "sha256": "52e8baf2f119b2b64cb8954bfe22f758bb9b40ec9c66a78229f48ad0cb12bd64"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/YadeWira/lzfse-ex/blob/c351933249368916003b48b97bff9062993ce280/src/lzfse_decode_base.c",
+          "sha256": "f4e5a4224d37a5d17f8f418792d6bd6fbf7b219a73abad2426415fee4f23c49f"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/YadeWira/lzfse-ex/blob/c351933249368916003b48b97bff9062993ce280/src/lzfse_fse.h",
+          "sha256": "06ba23a47b928899bea00fbe067bb0556511593d6617abe6e323ab0a8c17355c"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/YadeWira/lzfse-ex/blob/c351933249368916003b48b97bff9062993ce280/src/lzfse_fse.c",
+          "sha256": "9dac322ff4b1fe113c913171b1ee761f5a46711383af1a164f21c6453025a62f"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/YadeWira/lzfse-ex/blob/c351933249368916003b48b97bff9062993ce280/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/YadeWira/lzfse-ex/blob/c351933249368916003b48b97bff9062993ce280/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "ferro1",
+      "package": "ferrosys-lzfse",
+      "version": "0.10.1",
+      "metadata": "https://index.crates.io/fe/rr/ferrosys-lzfse",
+      "archive": "https://static.crates.io/crates/ferrosys-lzfse/ferrosys-lzfse-0.10.1.crate",
+      "sha256": "b4e1039d58b4ca756ee226feb277f696451250f679c9d99c7823a38b2bfa128a",
+      "license": "BSD-3-Clause",
+      "repo": "https://github.com/gregordinary/ferrosys",
+      "revision": "65183ffd0dca24aff7d476456095d87870f3f7bf",
+      "subdir": "crates/ferrosys-lzfse",
+      "dirty": false,
+      "language": "Rust",
+      "role": "candidate",
+      "family": "Ferrosys",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "decompress_lzfse(input, out)",
+      "memory": "Caller slice. Allocates a literal vector per entropy block. Output suffix unspecified.",
+      "qualification": "Check Decoded.consumed and .produced. Overrun is an error. V1 explicitly unsupported. Compare package pins as one decoder family.",
+      "source": [
+        {
+          "path": "src/lib.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.1/source/src/lib.rs",
+          "sha256": "0a58fc0c7c4335a8a109805b47aabdbf039f79b5b2976122e92243b6b64e41b2"
+        },
+        {
+          "path": "src/lzfse.rs",
+          "lines": "L150-L188",
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.1/source/src/lzfse.rs",
+          "sha256": "66096508eb412637abe00fe0d8baa23523d63f28906391077ede77f31efb344c"
+        },
+        {
+          "path": "src/lzfse.rs",
+          "lines": "L346-L362",
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.1/source/src/lzfse.rs",
+          "sha256": "66096508eb412637abe00fe0d8baa23523d63f28906391077ede77f31efb344c"
+        },
+        {
+          "path": "src/lzvn.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.1/source/src/lzvn.rs",
+          "sha256": "019960f92fef5d53406711912615898eb7672f546de540bd1ff84b4ecb69129c"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.1/source/LICENSE",
+          "sha256": "a85c116a4fef9ea80965e9136febfa85b1edcccbd5f38cc6ffc7a4dc93f8c2b0"
+        }
+      ]
+    },
+    {
+      "id": "ferro2",
+      "package": "ferrosys-lzfse",
+      "version": "0.10.2",
+      "metadata": "https://index.crates.io/fe/rr/ferrosys-lzfse",
+      "archive": "https://static.crates.io/crates/ferrosys-lzfse/ferrosys-lzfse-0.10.2.crate",
+      "sha256": "124600505053ce2a5a42c7cc6ffa3933da5eb7af7d56028cd5753ef97ff2e5dd",
+      "license": "BSD-3-Clause",
+      "repo": "https://github.com/gregordinary/ferrosys",
+      "revision": "1aef79245838efaa55d8ba9ea19805e41d728a99",
+      "subdir": "crates/ferrosys-lzfse",
+      "dirty": false,
+      "language": "Rust",
+      "role": "candidate",
+      "family": "Ferrosys",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "decompress_lzfse(input, out)",
+      "memory": "Caller slice. Allocates a literal vector per entropy block. Output suffix unspecified.",
+      "qualification": "Check Decoded.consumed and .produced. Overrun is an error. V1 explicitly unsupported. Compare package pins as one decoder family.",
+      "source": [
+        {
+          "path": "src/lib.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.2/source/src/lib.rs",
+          "sha256": "5dbe5cdb1106497b8f88f9d26c0d1b3bedd70d54c38a7e01c3311d92be599d13"
+        },
+        {
+          "path": "src/lzfse.rs",
+          "lines": "L150-L188",
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.2/source/src/lzfse.rs",
+          "sha256": "66096508eb412637abe00fe0d8baa23523d63f28906391077ede77f31efb344c"
+        },
+        {
+          "path": "src/lzfse.rs",
+          "lines": "L346-L362",
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.2/source/src/lzfse.rs",
+          "sha256": "66096508eb412637abe00fe0d8baa23523d63f28906391077ede77f31efb344c"
+        },
+        {
+          "path": "src/lzvn.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.2/source/src/lzvn.rs",
+          "sha256": "019960f92fef5d53406711912615898eb7672f546de540bd1ff84b4ecb69129c"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://docs.rs/crate/ferrosys-lzfse/0.10.2/source/LICENSE",
+          "sha256": "a85c116a4fef9ea80965e9136febfa85b1edcccbd5f38cc6ffc7a4dc93f8c2b0"
+        }
+      ]
+    },
+    {
+      "id": "crush",
+      "package": "crushlzfse",
+      "version": "0.1.0",
+      "metadata": "https://index.crates.io/cr/us/crushlzfse",
+      "archive": "https://static.crates.io/crates/crushlzfse/crushlzfse-0.1.0.crate",
+      "sha256": "b7cefc39538be1a350dd0d9ee3afb859ab56f1d39308fbf8b4d38f634f4589be",
+      "license": "MPL-2.0 AND BSD-3-Clause",
+      "repo": "https://github.com/ecc521/crush-lz",
+      "revision": "4f349bab1556db96b20b65eaf16f5e8cc0e9f3c3",
+      "subdir": "crates/crushlzfse",
+      "dirty": false,
+      "language": "C with Rust FFI",
+      "role": "candidate",
+      "family": "Crush C, modified Apple",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "crushlzfse::decompress_into(dst, src) -> crushlzfse_decode_buffer. Also qualify public csrc/lzfse.h lzfse_decode_buffer with caller scratch.",
+      "memory": "Rust status path mallocs state, zeroes a prefix and frees each call. Compatibility C API accepts reused scratch and clears the full state. Both drive lzfse_decode.",
+      "qualification": "Keep both ABIs distinct within one family. Verify C object flags, symbol resolution, BMI2 dispatch, consumed stream, truncation status and output. Compare repository tip with package. Never link stock Apple by accident.",
+      "source": [
+        {
+          "path": "rust/decode.rs",
+          "lines": "L39-L58",
+          "url": "https://docs.rs/crate/crushlzfse/0.1.0/source/rust/decode.rs",
+          "sha256": "3fff1734d8bd7ce125e024767afffcfdc141ffab2d7b015b670fa4581d9357f2"
+        },
+        {
+          "path": "build.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/crushlzfse/0.1.0/source/build.rs",
+          "sha256": "7215f8bc6acb693eafe5c05b1d80447493e8c881feb4554f1f7bd19ac3b2ea10"
+        },
+        {
+          "path": "csrc/crushlzfse.c",
+          "lines": null,
+          "url": "https://docs.rs/crate/crushlzfse/0.1.0/source/csrc/crushlzfse.c",
+          "sha256": "050a1b2e1170ed671d8929e48494635a2c69998a2341f60735981d646b666a1b"
+        },
+        {
+          "path": "csrc/lzfse.h",
+          "lines": null,
+          "url": "https://docs.rs/crate/crushlzfse/0.1.0/source/csrc/lzfse.h",
+          "sha256": "4e3f35ad9f5f9c902b46accaadd78691cc1612d75bd52384b3409833d21da777"
+        },
+        {
+          "path": "csrc/lzfse_decode.c",
+          "lines": null,
+          "url": "https://docs.rs/crate/crushlzfse/0.1.0/source/csrc/lzfse_decode.c",
+          "sha256": "9fd57d99d755279e5a4935afe0fad8023bfcba24c26ccf615332ca9dfea3e01c"
+        },
+        {
+          "path": "csrc/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://docs.rs/crate/crushlzfse/0.1.0/source/csrc/lzfse_decode_base.c",
+          "sha256": "5bbe1b76918e5603b6b1e354d05d436699b3004e5e026b35ae9bd4ffba6125d7"
+        },
+        {
+          "path": "csrc/lzfse_decode_hot.h",
+          "lines": null,
+          "url": "https://docs.rs/crate/crushlzfse/0.1.0/source/csrc/lzfse_decode_hot.h",
+          "sha256": "04d1600f0dc94d786ab3be625dd2cc187304a46232652f9965b12c58e68dec1d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://docs.rs/crate/crushlzfse/0.1.0/source/LICENSE",
+          "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+        },
+        {
+          "path": "LICENSE-BSD-3-CLAUSE",
+          "lines": null,
+          "url": "https://docs.rs/crate/crushlzfse/0.1.0/source/LICENSE-BSD-3-CLAUSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "crushhead",
+      "repo": "https://github.com/ecc521/crush-lz",
+      "revision": "bca07419f3ecbacbd43197f67a3332b621842bba",
+      "metadata": "https://api.github.com/repos/ecc521/crush-lz/commits/bca07419f3ecbacbd43197f67a3332b621842bba",
+      "archive": "https://codeload.github.com/ecc521/crush-lz/tar.gz/bca07419f3ecbacbd43197f67a3332b621842bba",
+      "sha256": "f083c53a75d915cb80e00eb4ba2f3dd63339d165f51aa521e3017ac8792576ae",
+      "license": "MPL-2.0 AND BSD-3-Clause",
+      "language": "C with Rust FFI",
+      "role": "candidate",
+      "family": "Crush C, modified Apple",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "crushlzfse::decompress_into(dst, src) -> crushlzfse_decode_buffer. Also qualify public csrc/lzfse.h lzfse_decode_buffer with caller scratch.",
+      "memory": "Rust status path mallocs state, zeroes a prefix and frees each call. Compatibility C API accepts reused scratch and clears the full state. Both drive lzfse_decode.",
+      "qualification": "Keep both ABIs distinct within one family. Verify C object flags, symbol resolution, BMI2 dispatch, consumed stream, truncation status and output. Compare repository tip with package. Never link stock Apple by accident.",
+      "source": [
+        {
+          "path": "crates/crushlzfse/rust/decode.rs",
+          "lines": "L39-L58",
+          "url": "https://github.com/ecc521/crush-lz/blob/bca07419f3ecbacbd43197f67a3332b621842bba/crates/crushlzfse/rust/decode.rs#L39-L58",
+          "sha256": "3fff1734d8bd7ce125e024767afffcfdc141ffab2d7b015b670fa4581d9357f2"
+        },
+        {
+          "path": "crates/crushlzfse/build.rs",
+          "lines": null,
+          "url": "https://github.com/ecc521/crush-lz/blob/bca07419f3ecbacbd43197f67a3332b621842bba/crates/crushlzfse/build.rs",
+          "sha256": "7215f8bc6acb693eafe5c05b1d80447493e8c881feb4554f1f7bd19ac3b2ea10"
+        },
+        {
+          "path": "crates/crushlzfse/csrc/crushlzfse.c",
+          "lines": null,
+          "url": "https://github.com/ecc521/crush-lz/blob/bca07419f3ecbacbd43197f67a3332b621842bba/crates/crushlzfse/csrc/crushlzfse.c",
+          "sha256": "737237f9b9537e265c744c3e417a2b1b13869c048d78cc1e86ca6f96b7decec4"
+        },
+        {
+          "path": "crates/crushlzfse/csrc/lzfse.h",
+          "lines": null,
+          "url": "https://github.com/ecc521/crush-lz/blob/bca07419f3ecbacbd43197f67a3332b621842bba/crates/crushlzfse/csrc/lzfse.h",
+          "sha256": "4e3f35ad9f5f9c902b46accaadd78691cc1612d75bd52384b3409833d21da777"
+        },
+        {
+          "path": "crates/crushlzfse/csrc/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/ecc521/crush-lz/blob/bca07419f3ecbacbd43197f67a3332b621842bba/crates/crushlzfse/csrc/lzfse_decode.c",
+          "sha256": "6992d4790b6c30f4e770429484df2e4981cb68eafc30c7b2cc624c25a7b7efda"
+        },
+        {
+          "path": "crates/crushlzfse/csrc/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/ecc521/crush-lz/blob/bca07419f3ecbacbd43197f67a3332b621842bba/crates/crushlzfse/csrc/lzfse_decode_base.c",
+          "sha256": "5477f076a08cb58984ddfdfe605a165b6dfa58b2ef34ff3ef774968660820fe9"
+        },
+        {
+          "path": "crates/crushlzfse/csrc/lzfse_decode_hot.h",
+          "lines": null,
+          "url": "https://github.com/ecc521/crush-lz/blob/bca07419f3ecbacbd43197f67a3332b621842bba/crates/crushlzfse/csrc/lzfse_decode_hot.h",
+          "sha256": "04d1600f0dc94d786ab3be625dd2cc187304a46232652f9965b12c58e68dec1d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "crates/crushlzfse/LICENSE",
+          "lines": null,
+          "url": "https://github.com/ecc521/crush-lz/blob/bca07419f3ecbacbd43197f67a3332b621842bba/crates/crushlzfse/LICENSE",
+          "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+        },
+        {
+          "path": "crates/crushlzfse/LICENSE-BSD-3-CLAUSE",
+          "lines": null,
+          "url": "https://github.com/ecc521/crush-lz/blob/bca07419f3ecbacbd43197f67a3332b621842bba/crates/crushlzfse/LICENSE-BSD-3-CLAUSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ],
+      "version": "0.1.0 workspace, later Git revision"
+    },
+    {
+      "id": "compcol",
+      "package": "compcol",
+      "version": "0.8.3",
+      "metadata": "https://index.crates.io/co/mp/compcol",
+      "archive": "https://static.crates.io/crates/compcol/compcol-0.8.3.crate",
+      "sha256": "bbbbf6bd3532a52d89b1247fce23780714c161dbd6adbaca6760517e1d61bafc",
+      "license": "MIT",
+      "repo": "https://github.com/KarpelesLab/compcol",
+      "revision": "4c6d887b1b59bfa33ed1f5c4ccddad6094cddbee",
+      "subdir": "",
+      "dirty": false,
+      "language": "Rust",
+      "role": "candidate",
+      "family": "compcol",
+      "mode": "stream",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse::Decoder::new() with Decoder::decode, finish and reset, feature lzfse",
+      "memory": "Caller output chunks. Decoder buffers input, output and history. Reset clears vectors.",
+      "qualification": "Use the public checked interface. Drain every byte to Done, record progress and avoid zero-progress loops. V1 returns Unsupported. Test cross-block history.",
+      "source": [
+        {
+          "path": "src/lzfse/decoder.rs",
+          "lines": "L324-L335",
+          "url": "https://docs.rs/crate/compcol/0.8.3/source/src/lzfse/decoder.rs",
+          "sha256": "7a60f817003bb7c9a09898920b9acbe5b35f87efc8767e324426f7debee7aca5"
+        },
+        {
+          "path": "src/lzfse/decoder.rs",
+          "lines": "L450-L498",
+          "url": "https://docs.rs/crate/compcol/0.8.3/source/src/lzfse/decoder.rs",
+          "sha256": "7a60f817003bb7c9a09898920b9acbe5b35f87efc8767e324426f7debee7aca5"
+        },
+        {
+          "path": "src/lzfse/mod.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/compcol/0.8.3/source/src/lzfse/mod.rs",
+          "sha256": "3a71a870c834a15aed9e283c174b0e8ff95b823ee20de788bd15b5dd44d34e51"
+        },
+        {
+          "path": "tests/lzfse.rs",
+          "lines": "L82-L110",
+          "url": "https://docs.rs/crate/compcol/0.8.3/source/tests/lzfse.rs",
+          "sha256": "1ba8d14893dd46fb593cc3af5afff5a002de6c64caaa6d97a4a5762bb7a4f0b0"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://docs.rs/crate/compcol/0.8.3/source/LICENSE",
+          "sha256": "a7009ce74b33a2afcf9ab38007bf3c8f5020d9b816dc5fc7296bf17e6d7dc796"
+        }
+      ]
+    },
+    {
+      "id": "go",
+      "repo": "https://github.com/go-compressions/lzfse",
+      "revision": "3ec23573833e7423384dc886d0a1d87112534080",
+      "metadata": "https://api.github.com/repos/go-compressions/lzfse/commits/3ec23573833e7423384dc886d0a1d87112534080",
+      "archive": "https://codeload.github.com/go-compressions/lzfse/tar.gz/3ec23573833e7423384dc886d0a1d87112534080",
+      "sha256": "83a18d7c24e826c5978b75ad8386034146c2333ef2ad3e21b323737c8b5da50f",
+      "license": "BSD-3-Clause",
+      "language": "Go",
+      "role": "candidate",
+      "family": "go-compressions",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse.DecompressLimit(src, cap). Decompress passes the default 1 GiB limit.",
+      "memory": "Fresh output slice, growing by capacity. FSE scratch created lazily and shared within the call. LZVN uses a temporary block.",
+      "qualification": "Check Go 1.27.1 support, nil error, actual count and bytes. Verify pure Go path, maximum output checks, cross-block LZVN and v1 padding.",
+      "source": [
+        {
+          "path": "go.mod",
+          "lines": null,
+          "url": "https://github.com/go-compressions/lzfse/blob/3ec23573833e7423384dc886d0a1d87112534080/go.mod",
+          "sha256": "a4d01a204b870559392a90423207874f00cc812f0d768870f776e8313fe8e860"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/go-compressions/lzfse/blob/3ec23573833e7423384dc886d0a1d87112534080/README.md",
+          "sha256": "37669cbb3ab366af9a73327cd9e4cd37384c2eb7e0bfa13110731d9b671a674c"
+        },
+        {
+          "path": "lzfse.go",
+          "lines": "L461-L493",
+          "url": "https://github.com/go-compressions/lzfse/blob/3ec23573833e7423384dc886d0a1d87112534080/lzfse.go#L461-L493",
+          "sha256": "6325e65c145dfbf5067f34e31603a8755dfabb24dea65c415caff014693c5557"
+        },
+        {
+          "path": "lzfse.go",
+          "lines": "L760-L901",
+          "url": "https://github.com/go-compressions/lzfse/blob/3ec23573833e7423384dc886d0a1d87112534080/lzfse.go#L760-L901",
+          "sha256": "6325e65c145dfbf5067f34e31603a8755dfabb24dea65c415caff014693c5557"
+        },
+        {
+          "path": "lzfse.go",
+          "lines": "L727-L732",
+          "url": "https://github.com/go-compressions/lzfse/blob/3ec23573833e7423384dc886d0a1d87112534080/lzfse.go#L727-L732",
+          "sha256": "6325e65c145dfbf5067f34e31603a8755dfabb24dea65c415caff014693c5557"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/go-compressions/lzfse/blob/3ec23573833e7423384dc886d0a1d87112534080/LICENSE",
+          "sha256": "86413e7c2cc576e36327513c377af7d31cfd127433ce9b0bfeace11b1466f81c"
+        }
+      ]
+    },
+    {
+      "id": "swift",
+      "repo": "https://github.com/raliclo/lzfse2",
+      "revision": "a0ce6dccb1bcfdadc2f2a4906ad3e756d726f4b8",
+      "metadata": "https://api.github.com/repos/raliclo/lzfse2/commits/a0ce6dccb1bcfdadc2f2a4906ad3e756d726f4b8",
+      "archive": "https://codeload.github.com/raliclo/lzfse2/tar.gz/a0ce6dccb1bcfdadc2f2a4906ad3e756d726f4b8",
+      "sha256": "29e145de7e6b242c68dc6ffe0ae52980b34d287b8d8c97b7a8ccc412c2b5a75b",
+      "license": "BSD-3-Clause",
+      "language": "Swift",
+      "role": "candidate",
+      "family": "lzfse2 built-in",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LZFSEv1.decompress(Data) calls decodeStream(parallel: false)",
+      "memory": "Converts input to a byte array, scans headers, allocates aligned output and returns Data. Include scanning and conversions.",
+      "qualification": "Compile optimized Linux Swift. Isolate the public method from top-level CLI code without changing it. Check serial mode and cross-group history. No bvx3 or Apple Compression.",
+      "source": [
+        {
+          "path": "lzfse-cli.swift",
+          "lines": "L2991-L3029",
+          "url": "https://github.com/raliclo/lzfse2/blob/a0ce6dccb1bcfdadc2f2a4906ad3e756d726f4b8/lzfse-cli.swift#L2991-L3029",
+          "sha256": "12677380221175259dea9ee385cb8de18144eb45f5048921451c4713b7f1728f"
+        },
+        {
+          "path": "lzfse-cli.swift",
+          "lines": "L3385-L3469",
+          "url": "https://github.com/raliclo/lzfse2/blob/a0ce6dccb1bcfdadc2f2a4906ad3e756d726f4b8/lzfse-cli.swift#L3385-L3469",
+          "sha256": "12677380221175259dea9ee385cb8de18144eb45f5048921451c4713b7f1728f"
+        },
+        {
+          "path": "lzfse-cli.swift",
+          "lines": "L3471-L3527",
+          "url": "https://github.com/raliclo/lzfse2/blob/a0ce6dccb1bcfdadc2f2a4906ad3e756d726f4b8/lzfse-cli.swift#L3471-L3527",
+          "sha256": "12677380221175259dea9ee385cb8de18144eb45f5048921451c4713b7f1728f"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/raliclo/lzfse2/blob/a0ce6dccb1bcfdadc2f2a4906ad3e756d726f4b8/README.md",
+          "sha256": "aa08cf731c6ddfde5cc005529a957f39c641587618c0dbadcf073561d1ec618b"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/raliclo/lzfse2/blob/a0ce6dccb1bcfdadc2f2a4906ad3e756d726f4b8/LICENSE",
+          "sha256": "1a254eb93d2b33dc213e989448f0598db57a1c4d5342a090c28ee47ae8c404ce"
+        }
+      ]
+    },
+    {
+      "id": "seven",
+      "repo": "https://github.com/ip7z/7zip",
+      "revision": "d3296e39e1f1f92c7b41c0c3848e65640428d42d",
+      "metadata": "https://api.github.com/repos/ip7z/7zip/commits/d3296e39e1f1f92c7b41c0c3848e65640428d42d",
+      "archive": "https://codeload.github.com/ip7z/7zip/tar.gz/d3296e39e1f1f92c7b41c0c3848e65640428d42d",
+      "sha256": "adef737a73a2668d26c0733e496e1600662af2a8779e084e6475a0162e012576",
+      "license": "BSD-3-Clause for LzfseDecoder.cpp. Inspect DOC/License.txt for linked 7-Zip components.",
+      "language": "C++",
+      "role": "candidate",
+      "family": "7-Zip, Apple-derived",
+      "mode": "stream",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "NCompress::NLzfse::CDecoder::Code with memory ISequentialInStream / ISequentialOutStream, LzvnMode=false",
+      "memory": "Reuse decoder, 256 KiB input and history windows, growing literal and payload buffers. Bounded output sink.",
+      "qualification": "26.06. V1 immediately returns E_NOTIMPL. Require S_OK. Pass exact inSize and null outSize for standard streams. Bound the sink by capacity. Check actual sink count and stream-flush overhead.",
+      "source": [
+        {
+          "path": "CPP/7zip/Compress/LzfseDecoder.h",
+          "lines": null,
+          "url": "https://github.com/ip7z/7zip/blob/d3296e39e1f1f92c7b41c0c3848e65640428d42d/CPP/7zip/Compress/LzfseDecoder.h",
+          "sha256": "6234f11b5854f2e616b2ead6cff08eddbe3e0cdab3abe7971a691bddd0381fe9"
+        },
+        {
+          "path": "CPP/7zip/Compress/LzfseDecoder.cpp",
+          "lines": "L547-L552",
+          "url": "https://github.com/ip7z/7zip/blob/d3296e39e1f1f92c7b41c0c3848e65640428d42d/CPP/7zip/Compress/LzfseDecoder.cpp#L547-L552",
+          "sha256": "f36f1eeb892053a8083d2f2fbfe3d045d959890dc69828b2c89a968101a51f8f"
+        },
+        {
+          "path": "CPP/7zip/Compress/LzfseDecoder.cpp",
+          "lines": "L842-L941",
+          "url": "https://github.com/ip7z/7zip/blob/d3296e39e1f1f92c7b41c0c3848e65640428d42d/CPP/7zip/Compress/LzfseDecoder.cpp#L842-L941",
+          "sha256": "f36f1eeb892053a8083d2f2fbfe3d045d959890dc69828b2c89a968101a51f8f"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "CPP/7zip/Compress/LzfseDecoder.cpp",
+          "lines": null,
+          "url": "https://github.com/ip7z/7zip/blob/d3296e39e1f1f92c7b41c0c3848e65640428d42d/CPP/7zip/Compress/LzfseDecoder.cpp",
+          "sha256": "f36f1eeb892053a8083d2f2fbfe3d045d959890dc69828b2c89a968101a51f8f"
+        },
+        {
+          "path": "DOC/License.txt",
+          "lines": null,
+          "url": "https://github.com/ip7z/7zip/blob/d3296e39e1f1f92c7b41c0c3848e65640428d42d/DOC/License.txt",
+          "sha256": "dac8389b6bc39339537bc351772106afe7951cb242cdf03e855b67c3a683deb1"
+        }
+      ],
+      "version": "26.06"
+    },
+    {
+      "id": "fmos",
+      "repo": "https://github.com/libyal/libfmos",
+      "revision": "016617273462c49ad9593a6064c219f50bf1e251",
+      "metadata": "https://api.github.com/repos/libyal/libfmos/commits/016617273462c49ad9593a6064c219f50bf1e251",
+      "archive": "https://codeload.github.com/libyal/libfmos/tar.gz/016617273462c49ad9593a6064c219f50bf1e251",
+      "sha256": "31b4e23b70f0fe7039b678982e28d43bf2e93845bfe38f7240c9ffed176b9127",
+      "license": "LGPL-3.0-or-later",
+      "language": "C",
+      "role": "candidate",
+      "family": "libfmos",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "libfmos_lzfse_decompress(src, len, dst, &size, &error)",
+      "memory": "Set size to capacity on every call, read produced length back. Decoder setup and free per FSE block.",
+      "qualification": "Check public export and dependencies, non-debug build, success code 1 and exact size. Use spare capacity as loop can exit at full destination. Check cross-block distances.",
+      "source": [
+        {
+          "path": "libfmos/libfmos_lzfse.h",
+          "lines": null,
+          "url": "https://github.com/libyal/libfmos/blob/016617273462c49ad9593a6064c219f50bf1e251/libfmos/libfmos_lzfse.h",
+          "sha256": "715e584ee8bf229e6c619b03da9ba25738a9ef0d95e96a29757f931ca8675e85"
+        },
+        {
+          "path": "libfmos/libfmos_lzfse.c",
+          "lines": "L1826-L1924",
+          "url": "https://github.com/libyal/libfmos/blob/016617273462c49ad9593a6064c219f50bf1e251/libfmos/libfmos_lzfse.c#L1826-L1924",
+          "sha256": "3c06035e84ed62412388eb3aea5d79b084e30d687c8c247a08b9e1a332a1151a"
+        },
+        {
+          "path": "libfmos/libfmos_lzfse.c",
+          "lines": "L2002-L2352",
+          "url": "https://github.com/libyal/libfmos/blob/016617273462c49ad9593a6064c219f50bf1e251/libfmos/libfmos_lzfse.c#L2002-L2352",
+          "sha256": "3c06035e84ed62412388eb3aea5d79b084e30d687c8c247a08b9e1a332a1151a"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "libfmos/libfmos_lzfse.c",
+          "lines": null,
+          "url": "https://github.com/libyal/libfmos/blob/016617273462c49ad9593a6064c219f50bf1e251/libfmos/libfmos_lzfse.c",
+          "sha256": "3c06035e84ed62412388eb3aea5d79b084e30d687c8c247a08b9e1a332a1151a"
+        },
+        {
+          "path": "COPYING.LESSER",
+          "lines": null,
+          "url": "https://github.com/libyal/libfmos/blob/016617273462c49ad9593a6064c219f50bf1e251/COPYING.LESSER",
+          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+        }
+      ]
+    },
+    {
+      "id": "ote",
+      "repo": "https://github.com/trufae/otezip",
+      "revision": "58d2fc928a611f2385e6ec5e80c87c0d6f2735e1",
+      "metadata": "https://api.github.com/repos/trufae/otezip/commits/58d2fc928a611f2385e6ec5e80c87c0d6f2735e1",
+      "archive": "https://codeload.github.com/trufae/otezip/tar.gz/58d2fc928a611f2385e6ec5e80c87c0d6f2735e1",
+      "sha256": "6a55e3ef17642351b947004f4597b45c84a6daa523099fd9bf75958d3f2896bb",
+      "license": "BSD-3-Clause for Apple method. Project README states MIT / 0-BSD.",
+      "language": "C",
+      "role": "adapter-review",
+      "family": "OTEZIP method 99, Apple-derived",
+      "mode": "internal",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "Static otezip_lzfse_decode_init, otezip_lzfse_decode, otezip_lzfse_decode_end with z_stream",
+      "memory": "Init allocates state. Block storage grows. Sliding history and caller output. Include init and teardown.",
+      "qualification": "No standalone public buffer entry confirmed. Review same-translation-unit adapter, require Z_STREAM_END. Keep ZIP container work out. Private method 100 is unrelated.",
+      "source": [
+        {
+          "path": "src/lib/lzfse.inc.c",
+          "lines": "L300-L361",
+          "url": "https://github.com/trufae/otezip/blob/58d2fc928a611f2385e6ec5e80c87c0d6f2735e1/src/lib/lzfse.inc.c#L300-L361",
+          "sha256": "b10f2203ba7dceb05b2792f1977e68cd26d44d6152d0018b18dca6ca46f9c217"
+        },
+        {
+          "path": "src/lib/lzfse.inc.c",
+          "lines": "L466-L548",
+          "url": "https://github.com/trufae/otezip/blob/58d2fc928a611f2385e6ec5e80c87c0d6f2735e1/src/lib/lzfse.inc.c#L466-L548",
+          "sha256": "b10f2203ba7dceb05b2792f1977e68cd26d44d6152d0018b18dca6ca46f9c217"
+        },
+        {
+          "path": "src/lib/otezip.c",
+          "lines": "L664-L669",
+          "url": "https://github.com/trufae/otezip/blob/58d2fc928a611f2385e6ec5e80c87c0d6f2735e1/src/lib/otezip.c#L664-L669",
+          "sha256": "16d97e780708cf63c78aee80a8f127f49591d3b97f8cfc62d078c9f7ff173ea5"
+        },
+        {
+          "path": "test/unit/test_apple_lzfse.c",
+          "lines": null,
+          "url": "https://github.com/trufae/otezip/blob/58d2fc928a611f2385e6ec5e80c87c0d6f2735e1/test/unit/test_apple_lzfse.c",
+          "sha256": "e8f65e5ff13a2f69be7cd1425b18a1b5bf5eda0001ac6dea3b31b3de35af3f8c"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "src/lib/lzfse/LICENSE",
+          "lines": null,
+          "url": "https://github.com/trufae/otezip/blob/58d2fc928a611f2385e6ec5e80c87c0d6f2735e1/src/lib/lzfse/LICENSE",
+          "sha256": "d7ca50feb21e9cae41dc2b24db5efaa06c59d345b432de7bab533e2b659fa4f4"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/trufae/otezip/blob/58d2fc928a611f2385e6ec5e80c87c0d6f2735e1/README.md",
+          "sha256": "ce59dab9eb0e97b3627e47b5b037dce64d8ef5e3a03c8cf538c77e3f1dda654a"
+        }
+      ]
+    },
+    {
+      "id": "keramics",
+      "package": "keramics-compression",
+      "version": "0.0.1",
+      "metadata": "https://index.crates.io/ke/ra/keramics-compression",
+      "archive": "https://static.crates.io/crates/keramics-compression/keramics-compression-0.0.1.crate",
+      "sha256": "9c7fcbdc57cab4f078a868147c0f4ced91d7e856199bf940ef37a79565fc62e5",
+      "license": "Apache-2.0",
+      "repo": "https://github.com/keramics/keramics",
+      "revision": "222599c24c9dcd3c91ea0bd7e535e8234f1b77b2",
+      "subdir": "keramics-compression",
+      "dirty": false,
+      "language": "Rust",
+      "role": "candidate",
+      "family": "Keramics",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LzfseContext::new then decompress(src, dst) and read uncompressed_data_size",
+      "memory": "Caller slice, decoder tables backed by vectors. Verify scratch allocation during each decode.",
+      "qualification": "Check Ok and reported field independently. Loop can stop on output full or input exhaustion. Check v1 alignment, multiple FSE blocks and disabled debug tracing. Compare package with tip.",
+      "source": [
+        {
+          "path": "src/lzfse.rs",
+          "lines": "L420-L460",
+          "url": "https://docs.rs/crate/keramics-compression/0.0.1/source/src/lzfse.rs",
+          "sha256": "236677429a8c913689bcf832a7fa11639434702f691ad3ae8b1f280f116fc458"
+        },
+        {
+          "path": "src/lzfse.rs",
+          "lines": "L578-L822",
+          "url": "https://docs.rs/crate/keramics-compression/0.0.1/source/src/lzfse.rs",
+          "sha256": "236677429a8c913689bcf832a7fa11639434702f691ad3ae8b1f280f116fc458"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://docs.rs/crate/keramics-compression/0.0.1/source/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "id": "kerhead",
+      "repo": "https://github.com/keramics/keramics",
+      "revision": "b920ff315359d30a539ab8b92be4006a05d1ba79",
+      "metadata": "https://api.github.com/repos/keramics/keramics/commits/b920ff315359d30a539ab8b92be4006a05d1ba79",
+      "archive": "https://codeload.github.com/keramics/keramics/tar.gz/b920ff315359d30a539ab8b92be4006a05d1ba79",
+      "sha256": "5d63136c3efbe6f836902be2d9afd67f7598a28aef1da75289b1316403c9af48",
+      "license": "Apache-2.0",
+      "language": "Rust",
+      "role": "candidate",
+      "family": "Keramics",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LzfseContext::new then decompress(src, dst) and read uncompressed_data_size",
+      "memory": "Caller slice, decoder tables backed by vectors. Verify scratch allocation during each decode.",
+      "qualification": "Check Ok and reported field independently. Loop can stop on output full or input exhaustion. Check v1 alignment, multiple FSE blocks and disabled debug tracing. Compare package with tip.",
+      "source": [
+        {
+          "path": "keramics-compression/src/lzfse.rs",
+          "lines": "L420-L460",
+          "url": "https://github.com/keramics/keramics/blob/b920ff315359d30a539ab8b92be4006a05d1ba79/keramics-compression/src/lzfse.rs#L420-L460",
+          "sha256": "82e6b4aed0afa2d00993b2d2e43a345b0f5a438a36086e9af301fc27c31e3c1a"
+        },
+        {
+          "path": "keramics-compression/src/lzfse.rs",
+          "lines": "L578-L822",
+          "url": "https://github.com/keramics/keramics/blob/b920ff315359d30a539ab8b92be4006a05d1ba79/keramics-compression/src/lzfse.rs#L578-L822",
+          "sha256": "82e6b4aed0afa2d00993b2d2e43a345b0f5a438a36086e9af301fc27c31e3c1a"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/keramics/keramics/blob/b920ff315359d30a539ab8b92be4006a05d1ba79/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "id": "apfs",
+      "repo": "https://github.com/deploymenttheory/go-apfs-v2",
+      "metadata": "https://proxy.golang.org/github.com/deploymenttheory/go-apfs-v2/@v/v0.18.0.info",
+      "archive": "https://proxy.golang.org/github.com/deploymenttheory/go-apfs-v2/@v/v0.18.0.zip",
+      "sha256": "1a3d4db30807d56689cf209e335f2eabbf5de342d80511f8ab06aa8e0a11700d",
+      "revision": "f9b546ab72f388f26c2fcfd86d0a952f387fdbef",
+      "version": "v0.18.0",
+      "license": "BSD-3-Clause for package, MIT repository",
+      "language": "Go",
+      "role": "candidate",
+      "family": "deploymenttheory Go",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse.DecompressInto(dst, src)",
+      "memory": "Caller slice, local decoder, literals allocated once per call when needed. Avoid DecodedSize scan used by allocating Decompress.",
+      "qualification": "Go 1.27.1. Check exact return and ErrOutputFull, EOS, mixed history. GitHub lookup unavailable. Public Go proxy zip is authoritative, paths relative to module root.",
+      "source": [
+        {
+          "path": "pkg/compression/lzfse/lzfse.go",
+          "lines": "L123-L151",
+          "url": "https://pkg.go.dev/github.com/deploymenttheory/go-apfs-v2@v0.18.0/pkg/compression/lzfse#DecompressInto",
+          "sha256": "290971bf74326e6e49e2f0fdeac453e42440fce4dc1ac73a42c215c948df9f35"
+        },
+        {
+          "path": "pkg/compression/lzfse/decode.go",
+          "lines": "L193-L315",
+          "url": "https://pkg.go.dev/github.com/deploymenttheory/go-apfs-v2@v0.18.0/pkg/compression/lzfse#section-sourcefiles",
+          "sha256": "e62ac662ca0ae968b3e67d87d7acd73d572a5d33ceccba0842a7e48e4c77d38c"
+        },
+        {
+          "path": "go.mod",
+          "lines": null,
+          "url": "https://proxy.golang.org/github.com/deploymenttheory/go-apfs-v2/@v/v0.18.0.mod",
+          "sha256": "76795672275ac3d60ba3de19ee78905412c498d1986f1cdf90822fe17f7ef6a7"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "pkg/compression/lzfse/LICENSE",
+          "lines": null,
+          "url": "https://proxy.golang.org/github.com/deploymenttheory/go-apfs-v2/@v/v0.18.0.zip",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        },
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://proxy.golang.org/github.com/deploymenttheory/go-apfs-v2/@v/v0.18.0.zip",
+          "sha256": "95648575c5eaf04f7ce2556b6731851baeb66bf6096037c192f328a66f11a19b"
+        }
+      ]
+    },
+    {
+      "id": "car",
+      "repo": "https://github.com/devcxm/carfile-go",
+      "revision": "fd018181f5efda6ef6fdd4f2d26c8085451e143c",
+      "metadata": "https://api.github.com/repos/devcxm/carfile-go/commits/fd018181f5efda6ef6fdd4f2d26c8085451e143c",
+      "archive": "https://codeload.github.com/devcxm/carfile-go/tar.gz/fd018181f5efda6ef6fdd4f2d26c8085451e143c",
+      "sha256": "74cd463a66648d55bbf7c68c197e515b19b88cd1cea37cee5cbc8b4ca262c55d",
+      "license": "MIT",
+      "language": "Go",
+      "role": "candidate",
+      "family": "carfile-go",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "codec/lzfse.Decode(src)",
+      "memory": "Grows destination, creates tables and literal slices, uses separate LZVN decoder.",
+      "qualification": "Code accepts bvxn beyond introductory comment. Rejects V1 and trailing bytes. Verify multi-block Apple files, not only asset catalogs.",
+      "source": [
+        {
+          "path": "codec/lzfse/lzfse.go",
+          "lines": "L40-L98",
+          "url": "https://github.com/devcxm/carfile-go/blob/fd018181f5efda6ef6fdd4f2d26c8085451e143c/codec/lzfse/lzfse.go#L40-L98",
+          "sha256": "cd032e60569c4017052d93a47879e38954a50fbfa2b1b8e6876e9ea623fb0e4f"
+        },
+        {
+          "path": "codec/lzfse/lzfse.go",
+          "lines": "L151-L192",
+          "url": "https://github.com/devcxm/carfile-go/blob/fd018181f5efda6ef6fdd4f2d26c8085451e143c/codec/lzfse/lzfse.go#L151-L192",
+          "sha256": "cd032e60569c4017052d93a47879e38954a50fbfa2b1b8e6876e9ea623fb0e4f"
+        },
+        {
+          "path": "go.mod",
+          "lines": null,
+          "url": "https://github.com/devcxm/carfile-go/blob/fd018181f5efda6ef6fdd4f2d26c8085451e143c/go.mod",
+          "sha256": "cf0cd145cade09efc04416d1f7b9e0b2089cb9628fd56b7d1afc2dd32557b85b"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/devcxm/carfile-go/blob/fd018181f5efda6ef6fdd4f2d26c8085451e143c/LICENSE",
+          "sha256": "32a997ecbfe69118928bd1574fec0d3b8fd36902b83c18a6158ef61b841c6ac4"
+        }
+      ]
+    },
+    {
+      "id": "aix",
+      "repo": "https://github.com/aixiansheng/lzfse",
+      "revision": "e5b63cd872cf9c2176dd285d4d7104b79d365670",
+      "metadata": "https://api.github.com/repos/aixiansheng/lzfse/commits/e5b63cd872cf9c2176dd285d4d7104b79d365670",
+      "archive": "https://codeload.github.com/aixiansheng/lzfse/tar.gz/e5b63cd872cf9c2176dd285d4d7104b79d365670",
+      "sha256": "1dced0062395479c3e6267a9ce9af2f6f7a20cbe55e05317ce2e55ae1651d487",
+      "license": "Unlicense",
+      "language": "Go",
+      "role": "candidate",
+      "family": "aixiansheng",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "NewReader(bytes.NewReader(src)) then bulk Read to EOF",
+      "memory": "Buffers the whole result on first read. Recreate the reader each iteration, otherwise it reuses decoded output.",
+      "qualification": "Check exact output and termination separately. EOF handling can conflate completion and exhaustion. Verify V1 binary.Read with unexported fields and missing explicit tail padding. Isolate potential panic during qualification.",
+      "source": [
+        {
+          "path": "decompressor.go",
+          "lines": "L53-L108",
+          "url": "https://github.com/aixiansheng/lzfse/blob/e5b63cd872cf9c2176dd285d4d7104b79d365670/decompressor.go#L53-L108",
+          "sha256": "ae960801c930358fec7dedf2389e0cfcff9edf282c439571cb846de177bfa330"
+        },
+        {
+          "path": "lzfse.go",
+          "lines": "L79-L96",
+          "url": "https://github.com/aixiansheng/lzfse/blob/e5b63cd872cf9c2176dd285d4d7104b79d365670/lzfse.go#L79-L96",
+          "sha256": "f24ea3a5aed657f1c471125e2f7037be12772ff3828cd8433977b1a3d2b6cae7"
+        },
+        {
+          "path": "lzfse.go",
+          "lines": "L338-L362",
+          "url": "https://github.com/aixiansheng/lzfse/blob/e5b63cd872cf9c2176dd285d4d7104b79d365670/lzfse.go#L338-L362",
+          "sha256": "f24ea3a5aed657f1c471125e2f7037be12772ff3828cd8433977b1a3d2b6cae7"
+        },
+        {
+          "path": "lzvn.go",
+          "lines": null,
+          "url": "https://github.com/aixiansheng/lzfse/blob/e5b63cd872cf9c2176dd285d4d7104b79d365670/lzvn.go",
+          "sha256": "816485d572445f5d1d81038b44995fcb7e9b2ca5b9bcaa715728fc4eb16f3357"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/aixiansheng/lzfse/blob/e5b63cd872cf9c2176dd285d4d7104b79d365670/LICENSE",
+          "sha256": "f0510d3b9d1223c45e8fdd2b49270ec8734fff491c7f7d1b948ee70162e1ceff"
+        }
+      ]
+    },
+    {
+      "id": "ipsw",
+      "repo": "https://github.com/blacktop/ipsw",
+      "revision": "95d98384672b8c44edfebf4d9ed9dcdde0743efa",
+      "metadata": "https://api.github.com/repos/blacktop/ipsw/commits/95d98384672b8c44edfebf4d9ed9dcdde0743efa",
+      "archive": "https://codeload.github.com/blacktop/ipsw/tar.gz/95d98384672b8c44edfebf4d9ed9dcdde0743efa",
+      "sha256": "2fe247a95e76f742cbed4ecf91112f66b3e7f5e463822236ace90da5f7be36cd",
+      "license": "MIT",
+      "language": "Go",
+      "role": "candidate",
+      "family": "blacktop Go ports",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "NewDecoder(src).DecodeBuffer()",
+      "memory": "New decoder and growable output per stream.",
+      "qualification": "Rejects raw and LZVN. Test actual V1 alignment and cross-block matches. Go 1.27. Pin subpackage only. Check short final payloads.",
+      "source": [
+        {
+          "path": "pkg/lzfse/lzfse.go",
+          "lines": null,
+          "url": "https://github.com/blacktop/ipsw/blob/95d98384672b8c44edfebf4d9ed9dcdde0743efa/pkg/lzfse/lzfse.go",
+          "sha256": "904bfad9e409be73f19d7a03f4cad9155916b0113f87b4a04a102dacb5ea1221"
+        },
+        {
+          "path": "pkg/lzfse/types.go",
+          "lines": null,
+          "url": "https://github.com/blacktop/ipsw/blob/95d98384672b8c44edfebf4d9ed9dcdde0743efa/pkg/lzfse/types.go",
+          "sha256": "1883eeb3e813efddadf303077eac0f946398793181808aa7cb4aef56b810591b"
+        },
+        {
+          "path": "go.mod",
+          "lines": null,
+          "url": "https://github.com/blacktop/ipsw/blob/95d98384672b8c44edfebf4d9ed9dcdde0743efa/go.mod",
+          "sha256": "79c0c9bd8901d5da60a0c886c6df56bd5b1080b9e6311ae4e0488c0f6f4a845f"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/blacktop/ipsw/blob/95d98384672b8c44edfebf4d9ed9dcdde0743efa/LICENSE",
+          "sha256": "1be9aa3150025004e57f170ce29dab4825b41dc0f05414eb7751411517a6ef6e"
+        }
+      ]
+    },
+    {
+      "id": "black",
+      "repo": "https://github.com/blacktop/go-lzfse",
+      "revision": "4796b62af2fa16da35cdbd050a49b84fde189043",
+      "metadata": "https://api.github.com/repos/blacktop/go-lzfse/commits/4796b62af2fa16da35cdbd050a49b84fde189043",
+      "archive": "https://codeload.github.com/blacktop/go-lzfse/tar.gz/4796b62af2fa16da35cdbd050a49b84fde189043",
+      "sha256": "173d8b0db019e838c5a590deb6f03849deb847bef345233029acf0c62961d26a",
+      "license": "MIT",
+      "language": "Go",
+      "role": "candidate",
+      "family": "blacktop Go ports",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "NewDecoder(src).DecodeBuffer()",
+      "memory": "New decoder and growable output per stream.",
+      "qualification": "Rejects raw and LZVN. Test actual V1 alignment and cross-block matches. Separate legacy Go source from bundled C files. Confirm standalone build and V1 offsets before judging eligibility.",
+      "source": [
+        {
+          "path": "lzfse.go",
+          "lines": null,
+          "url": "https://github.com/blacktop/go-lzfse/blob/4796b62af2fa16da35cdbd050a49b84fde189043/lzfse.go",
+          "sha256": "d434725cba532aadea8d4abc8af93019573ef3143b85e871e16219ac659b2fe7"
+        },
+        {
+          "path": "types.go",
+          "lines": null,
+          "url": "https://github.com/blacktop/go-lzfse/blob/4796b62af2fa16da35cdbd050a49b84fde189043/types.go",
+          "sha256": "5696caa86a5dd5b69488046ddf8a3be9b085faebb04f4fbab55f04ca46ddc76c"
+        },
+        {
+          "path": "go.mod",
+          "lines": null,
+          "url": "https://github.com/blacktop/go-lzfse/blob/4796b62af2fa16da35cdbd050a49b84fde189043/go.mod",
+          "sha256": "44805f11305d7d7bc4074c3941bc688947772a8b9983fd6b463e8bdfa6545c14"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/blacktop/go-lzfse/blob/4796b62af2fa16da35cdbd050a49b84fde189043/LICENSE",
+          "sha256": "c40bee63f5fb9a48f28f72d55b324b5602557a0b3242de6e7b3ef8eaaa983f56"
+        }
+      ]
+    },
+    {
+      "id": "cgo",
+      "repo": "https://github.com/blacktop/lzfse-cgo",
+      "revision": "c4b7df80343e5eb36e839a6947fcd39f6bc57b7e",
+      "metadata": "https://api.github.com/repos/blacktop/lzfse-cgo/commits/c4b7df80343e5eb36e839a6947fcd39f6bc57b7e",
+      "archive": "https://codeload.github.com/blacktop/lzfse-cgo/tar.gz/c4b7df80343e5eb36e839a6947fcd39f6bc57b7e",
+      "sha256": "f6f59fc7e56f7deadeb0ffb85cb58ddb031a0e481af639374d70351f443f8c79",
+      "license": "MIT Go binding, BSD-3-Clause Apple C sources",
+      "language": "Go and C",
+      "role": "candidate",
+      "family": "blacktop modified Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "DecodeInto(src, dst) or DecodeBufferWithScratch with explicit aligned scratch",
+      "memory": "Caller output and pooled scratch on status path. Explicit scratch avoids pool on size-only path.",
+      "qualification": "Compare status handling and size-only path on development cases. C decode source differs from Apple. Identify effective flags and C symbols. Group ABI results.",
+      "source": [
+        {
+          "path": "lzfse.go",
+          "lines": "L240-L305",
+          "url": "https://github.com/blacktop/lzfse-cgo/blob/c4b7df80343e5eb36e839a6947fcd39f6bc57b7e/lzfse.go#L240-L305",
+          "sha256": "1a2118b9bc3281b942283ff000250d97e44e10bc2b5f5466fa295ec1f2bc5f5e"
+        },
+        {
+          "path": "lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/blacktop/lzfse-cgo/blob/c4b7df80343e5eb36e839a6947fcd39f6bc57b7e/lzfse_decode.c",
+          "sha256": "dafbfbcbdccb31da6dc0c02a8b5e3408f01bd209a7bcfebb5672c19a542464a6"
+        },
+        {
+          "path": "lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/blacktop/lzfse-cgo/blob/c4b7df80343e5eb36e839a6947fcd39f6bc57b7e/lzfse_decode_base.c",
+          "sha256": "fa44103be2e163e973bd111ccf8d23c5f3fef918cba24a4767ba7dd2073cfe9e"
+        },
+        {
+          "path": "lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/blacktop/lzfse-cgo/blob/c4b7df80343e5eb36e839a6947fcd39f6bc57b7e/lzfse_fse.h",
+          "sha256": "f7039a32b0748655c9207e6b6edae26841ca73deb9b3618186e47d78489f156a"
+        },
+        {
+          "path": "lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/blacktop/lzfse-cgo/blob/c4b7df80343e5eb36e839a6947fcd39f6bc57b7e/lzvn_decode_base.c",
+          "sha256": "86b875a89cb2a45781694df11816ee4c7e6396a851c3d5869acd85db1b97609a"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/blacktop/lzfse-cgo/blob/c4b7df80343e5eb36e839a6947fcd39f6bc57b7e/LICENSE",
+          "sha256": "3a0172e05fbd70d0ffa1f7722038c21586624801449518579d61d2a5ac94451d"
+        },
+        {
+          "path": "lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/blacktop/lzfse-cgo/blob/c4b7df80343e5eb36e839a6947fcd39f6bc57b7e/lzfse_decode_base.c",
+          "sha256": "fa44103be2e163e973bd111ccf8d23c5f3fef918cba24a4767ba7dd2073cfe9e"
+        }
+      ]
+    },
+    {
+      "id": "cs",
+      "repo": "https://github.com/Erik-White/LzfseSharp",
+      "revision": "b9dad4e19249edc3a2b0271af1ea34b4e71b4390",
+      "metadata": "https://api.github.com/repos/Erik-White/LzfseSharp/commits/b9dad4e19249edc3a2b0271af1ea34b4e71b4390",
+      "archive": "https://codeload.github.com/Erik-White/LzfseSharp/tar.gz/b9dad4e19249edc3a2b0271af1ea34b4e71b4390",
+      "sha256": "8c26e568cf93372060d0ad949977188b4aa0a927170e150317fcfe9e85016768",
+      "license": "BSD-3-Clause",
+      "language": "C#",
+      "role": "candidate",
+      "family": "LzfseSharp, Apple port",
+      "mode": "stream",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LzfseDecoder.Decompress(source, destination)",
+      "memory": "Synchronous in-memory streams, source buffer and sliding window, rented state. Reset positions and truncate destination between calls.",
+      "qualification": "Verify target runtime on Linux and check destination length after full completion, source refill boundaries and multi-block history. No async I/O.",
+      "source": [
+        {
+          "path": "LzfseSharp/LzfseDecoder.cs",
+          "lines": "L17-L83",
+          "url": "https://github.com/Erik-White/LzfseSharp/blob/b9dad4e19249edc3a2b0271af1ea34b4e71b4390/LzfseSharp/LzfseDecoder.cs#L17-L83",
+          "sha256": "8edb8130544fe2c10f6ac0ac97712d6bfb8fa00689ce00c496ad8c3d3c93a297"
+        },
+        {
+          "path": "LzfseSharp/LzfseDecoder.cs",
+          "lines": "L181-L245",
+          "url": "https://github.com/Erik-White/LzfseSharp/blob/b9dad4e19249edc3a2b0271af1ea34b4e71b4390/LzfseSharp/LzfseDecoder.cs#L181-L245",
+          "sha256": "8edb8130544fe2c10f6ac0ac97712d6bfb8fa00689ce00c496ad8c3d3c93a297"
+        },
+        {
+          "path": "LzfseSharp/LzfseSharp.csproj",
+          "lines": null,
+          "url": "https://github.com/Erik-White/LzfseSharp/blob/b9dad4e19249edc3a2b0271af1ea34b4e71b4390/LzfseSharp/LzfseSharp.csproj",
+          "sha256": "fa259d41e1865c487039fb04f9dfe264a8d62017d398f7e4052df9dd4186adc1"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/Erik-White/LzfseSharp/blob/b9dad4e19249edc3a2b0271af1ea34b4e71b4390/LICENSE",
+          "sha256": "09eebd6c1fd00d6220002a19b26564be9d8a167c34b25e3cb7ee3ccbc6c4ab2f"
+        }
+      ]
+    },
+    {
+      "id": "moose",
+      "repo": "https://github.com/horrorho/RagingMoose",
+      "revision": "c92dba11561cb1423dd81e3bb9dea8ae92a392d3",
+      "metadata": "https://api.github.com/repos/horrorho/RagingMoose/commits/c92dba11561cb1423dd81e3bb9dea8ae92a392d3",
+      "archive": "https://codeload.github.com/horrorho/RagingMoose/tar.gz/c92dba11561cb1423dd81e3bb9dea8ae92a392d3",
+      "sha256": "d431c34cf8f32e36b7f323ad3feb16d2e1749ddc675a5c2bb005cca3d04d463d",
+      "license": "MIT",
+      "language": "Java",
+      "role": "candidate",
+      "family": "RagingMoose and Kotlin port",
+      "mode": "stream",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LZFSEInputStream over a fresh in-memory stream or channel, bulk read to EOF",
+      "memory": "Caller read buffer, stream state and internal match history. Keep stream construction and final EOF read.",
+      "qualification": "Check JDK and dependency versions, JIT warmup, IOException, raw and V1 header sizes, match history. Kotlin is an adapted implementation. Report separately within family.",
+      "source": [
+        {
+          "path": "src/main/java/com/github/horrorho/ragingmoose/LZFSEInputStream.java",
+          "lines": null,
+          "url": "https://github.com/horrorho/RagingMoose/blob/c92dba11561cb1423dd81e3bb9dea8ae92a392d3/src/main/java/com/github/horrorho/ragingmoose/LZFSEInputStream.java",
+          "sha256": "b90ebee99dab9d12a9bbae72c4d559249e816e02216254fdc219efb35a8f8e4f"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/horrorho/RagingMoose/blob/c92dba11561cb1423dd81e3bb9dea8ae92a392d3/README.md",
+          "sha256": "8f95b114d6a8aa042eaa1931f0db58e30dbba5e2a3370951af9a06341c119398"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/horrorho/RagingMoose/blob/c92dba11561cb1423dd81e3bb9dea8ae92a392d3/LICENSE",
+          "sha256": "afb11426e09da40a1ae4f8fa17ddcc6b6a52d14df04c29bc5bcd06eb8730624d"
+        }
+      ]
+    },
+    {
+      "id": "kotlin",
+      "repo": "https://github.com/RADAR-base/kotlin-lzfse-decode",
+      "revision": "08036702a2066d353e08d441c7bf25beab05f3bc",
+      "metadata": "https://api.github.com/repos/RADAR-base/kotlin-lzfse-decode/commits/08036702a2066d353e08d441c7bf25beab05f3bc",
+      "archive": "https://codeload.github.com/RADAR-base/kotlin-lzfse-decode/tar.gz/08036702a2066d353e08d441c7bf25beab05f3bc",
+      "sha256": "35a150fa7bb11286339cc33e6b541b3dda242c6268d558a16f9327b3c986a7cc",
+      "license": "Apache-2.0",
+      "language": "Kotlin",
+      "role": "candidate",
+      "family": "RagingMoose and Kotlin port",
+      "mode": "stream",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LZFSEInputStream over a fresh in-memory stream or channel, bulk read to EOF",
+      "memory": "Caller read buffer, stream state and internal match history. Keep stream construction and final EOF read.",
+      "qualification": "Check JDK and dependency versions, JIT warmup, IOException, raw and V1 header sizes, match history. Kotlin is an adapted implementation. Report separately within family.",
+      "source": [
+        {
+          "path": "src/main/java/org/radarbase/io/lzfse/LZFSEInputStream.kt",
+          "lines": null,
+          "url": "https://github.com/RADAR-base/kotlin-lzfse-decode/blob/08036702a2066d353e08d441c7bf25beab05f3bc/src/main/java/org/radarbase/io/lzfse/LZFSEInputStream.kt",
+          "sha256": "3a9f52d8febb230a115e441349231b4374a3904f4d2a55d167ae52e033c2bc0a"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/RADAR-base/kotlin-lzfse-decode/blob/08036702a2066d353e08d441c7bf25beab05f3bc/README.md",
+          "sha256": "154876258a71d51b3c934c0e6d2a13b6e7858e442204612f7cfb7eff47cb2af5"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/RADAR-base/kotlin-lzfse-decode/blob/08036702a2066d353e08d441c7bf25beab05f3bc/LICENSE",
+          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        }
+      ]
+    },
+    {
+      "id": "java",
+      "repo": "https://github.com/blackbeard334/lzfse4j",
+      "revision": "cb1218d7e459d46643800a25bb6f6981c8b314f5",
+      "metadata": "https://api.github.com/repos/blackbeard334/lzfse4j/commits/cb1218d7e459d46643800a25bb6f6981c8b314f5",
+      "archive": "https://codeload.github.com/blackbeard334/lzfse4j/tar.gz/cb1218d7e459d46643800a25bb6f6981c8b314f5",
+      "sha256": "b2346a60c7ae8f3292e2d782338c9a6f79de6ba552356210923a58e892f7b156",
+      "license": "BSD-3-Clause",
+      "language": "Java",
+      "role": "candidate",
+      "family": "lzfse4j, Apple port",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "Decode.lzfse_decode_buffer(dst, cap, src, len)",
+      "memory": "Caller ByteBuffers, duplicate views, new scratch object per public call. Int-sized limits.",
+      "qualification": "LZVN setup and call are commented out. Check V1 padding, capacities, positions, little-endian order, full-size ambiguity and JDK requirements.",
+      "source": [
+        {
+          "path": "src/main/java/lzfse/Decode.java",
+          "lines": null,
+          "url": "https://github.com/blackbeard334/lzfse4j/blob/cb1218d7e459d46643800a25bb6f6981c8b314f5/src/main/java/lzfse/Decode.java",
+          "sha256": "d1e74568bbdde566599758616bdf8a141243db80550a51670099c2728e65a817"
+        },
+        {
+          "path": "src/main/java/lzfse/DecodeBase.java",
+          "lines": "L387-L467",
+          "url": "https://github.com/blackbeard334/lzfse4j/blob/cb1218d7e459d46643800a25bb6f6981c8b314f5/src/main/java/lzfse/DecodeBase.java#L387-L467",
+          "sha256": "dd1ac9ab030e13e5c9bd6690e0dbcfe43df0cf8b0e1958d8b1e916046be10d9d"
+        },
+        {
+          "path": "src/main/java/lzfse/DecodeBase.java",
+          "lines": "L620-L647",
+          "url": "https://github.com/blackbeard334/lzfse4j/blob/cb1218d7e459d46643800a25bb6f6981c8b314f5/src/main/java/lzfse/DecodeBase.java#L620-L647",
+          "sha256": "dd1ac9ab030e13e5c9bd6690e0dbcfe43df0cf8b0e1958d8b1e916046be10d9d"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/blackbeard334/lzfse4j/blob/cb1218d7e459d46643800a25bb6f6981c8b314f5/README.md",
+          "sha256": "8c0a345648c0f636244e34d14c087c8fb19e92c5b9e2682e6178115da871ac54"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/blackbeard334/lzfse4j/blob/cb1218d7e459d46643800a25bb6f6981c8b314f5/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "py",
+      "repo": "https://github.com/KnugiHK/lzfse-py",
+      "revision": "930f693281acb6bcbdc5f476e2e04a56ced7274f",
+      "metadata": "https://api.github.com/repos/KnugiHK/lzfse-py/commits/930f693281acb6bcbdc5f476e2e04a56ced7274f",
+      "archive": "https://codeload.github.com/KnugiHK/lzfse-py/tar.gz/930f693281acb6bcbdc5f476e2e04a56ced7274f",
+      "sha256": "a2cda04293e33a6c72857aa88ad2173045528c9633944b9897a1edb91c4847b4",
+      "license": "BSD-3-Clause",
+      "language": "Python",
+      "role": "candidate",
+      "family": "KnugiHK pure Python",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse.decompress(data) without max_length",
+      "memory": "Returns newly allocated bytes. Do not use max_length, which permits early return without EOS.",
+      "qualification": "Confirm module identity against same-named Python bindings. Verify count and full output for all block types.",
+      "source": [
+        {
+          "path": "lzfse/__init__.py",
+          "lines": null,
+          "url": "https://github.com/KnugiHK/lzfse-py/blob/930f693281acb6bcbdc5f476e2e04a56ced7274f/lzfse/__init__.py",
+          "sha256": "c92ff8c60ae200198a1f19bf281946c81159698645afb79b95ade6e2f58b4eea"
+        },
+        {
+          "path": "lzfse/_decode.py",
+          "lines": "L545-L570",
+          "url": "https://github.com/KnugiHK/lzfse-py/blob/930f693281acb6bcbdc5f476e2e04a56ced7274f/lzfse/_decode.py#L545-L570",
+          "sha256": "76e66709791fb52b6e71a2628b5cb5dd2316dcd9fd6163e54412638fd916ef3b"
+        },
+        {
+          "path": "lzfse/_decode.py",
+          "lines": null,
+          "url": "https://github.com/KnugiHK/lzfse-py/blob/930f693281acb6bcbdc5f476e2e04a56ced7274f/lzfse/_decode.py",
+          "sha256": "76e66709791fb52b6e71a2628b5cb5dd2316dcd9fd6163e54412638fd916ef3b"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/KnugiHK/lzfse-py/blob/930f693281acb6bcbdc5f476e2e04a56ced7274f/LICENSE",
+          "sha256": "aacbf58e4b4c84f74b50119e2c37042c8c1e56932ff577a20edfc27fc82f49da"
+        }
+      ],
+      "version": "0.1.0"
+    },
+    {
+      "id": "refinery",
+      "repo": "https://github.com/binref/refinery",
+      "revision": "6393013d6777087cdae7fea7c26320add9b93261",
+      "metadata": "https://api.github.com/repos/binref/refinery/commits/6393013d6777087cdae7fea7c26320add9b93261",
+      "archive": "https://codeload.github.com/binref/refinery/tar.gz/6393013d6777087cdae7fea7c26320add9b93261",
+      "sha256": "622c234bf33f5109bac06532abff31df888b477e551ff285a3d1563e27dd1b1c",
+      "license": "BSD-3-Clause",
+      "language": "Cython and Python",
+      "role": "candidate",
+      "family": "Binary Refinery",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "refinery.lib.fast.lzfse.lzfse_decompress(data)",
+      "memory": "Cython allocates growing output and literals then returns bytearray. Python implementation is a separate execution path.",
+      "qualification": "Confirm compiled extension was imported. Count Python fallback separately. Reject RefineryPartialResult and verify end, count and bytes.",
+      "source": [
+        {
+          "path": "refinery/lib/fast/lzfse.pyx",
+          "lines": "L672-L714",
+          "url": "https://github.com/binref/refinery/blob/6393013d6777087cdae7fea7c26320add9b93261/refinery/lib/fast/lzfse.pyx#L672-L714",
+          "sha256": "dab8ffff7786a9bb7325bdb6a50d62514cfae08e2a06e23c304c1c6cc26d155e"
+        },
+        {
+          "path": "refinery/lib/fast/lzfse_header.py",
+          "lines": null,
+          "url": "https://github.com/binref/refinery/blob/6393013d6777087cdae7fea7c26320add9b93261/refinery/lib/fast/lzfse_header.py",
+          "sha256": "be3d3df79d316a769d978b61c314731027486849ddb3fb9d60aa7dcbce21247c"
+        },
+        {
+          "path": "refinery/lib/fast/lzfse.py",
+          "lines": null,
+          "url": "https://github.com/binref/refinery/blob/6393013d6777087cdae7fea7c26320add9b93261/refinery/lib/fast/lzfse.py",
+          "sha256": "87bac73758e4d4fa112c95256497e6c021c7ee8e74500af2eff4afad3231ff6b"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE.md",
+          "lines": null,
+          "url": "https://github.com/binref/refinery/blob/6393013d6777087cdae7fea7c26320add9b93261/LICENSE.md",
+          "sha256": "6f90e87cd2d47d8dbd30a2b927b89d3362c14cef30ed39fbe2362ca988f183e9"
+        }
+      ]
+    },
+    {
+      "id": "moon",
+      "repo": "https://github.com/cstoooo/lzfsescope",
+      "revision": "342505f1d14eb3b235d3b5534c6af9d502be2343",
+      "metadata": "https://api.github.com/repos/cstoooo/lzfsescope/commits/342505f1d14eb3b235d3b5534c6af9d502be2343",
+      "archive": "https://codeload.github.com/cstoooo/lzfsescope/tar.gz/342505f1d14eb3b235d3b5534c6af9d502be2343",
+      "sha256": "9a052b1eb4fc5d4c2433e197019d8903670983ce9df6db4de7d23646c412f3a2",
+      "license": "Apache-2.0",
+      "language": "MoonBit",
+      "role": "candidate",
+      "family": "lzfsescope",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "decode(src: Bytes) -> Bytes",
+      "memory": "Fresh Buffer, block results and history conversion. No caller destination.",
+      "qualification": "Require native Linux backend and test references to previous blocks. Includes read_v1_header.",
+      "source": [
+        {
+          "path": "lzfse.mbt",
+          "lines": null,
+          "url": "https://github.com/cstoooo/lzfsescope/blob/342505f1d14eb3b235d3b5534c6af9d502be2343/lzfse.mbt",
+          "sha256": "bc0c26f3475271cf1a170c0b3e18b73c1a38321a9ce578763387a78deea6f657"
+        },
+        {
+          "path": "fse.mbt",
+          "lines": null,
+          "url": "https://github.com/cstoooo/lzfsescope/blob/342505f1d14eb3b235d3b5534c6af9d502be2343/fse.mbt",
+          "sha256": "c8b8110f0d9402806bb7f25bcb1bf170c5d199c6803c161823cbed96a3beaefb"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/cstoooo/lzfsescope/blob/342505f1d14eb3b235d3b5534c6af9d502be2343/README.md",
+          "sha256": "61168198adc51ffa0f318d92f6bcfda582b0d2003954c78b877eaa15c1d7730c"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/cstoooo/lzfsescope/blob/342505f1d14eb3b235d3b5534c6af9d502be2343/LICENSE",
+          "sha256": "e49f52397885f0e597a867b9761e38e8d4b5bedf4968f4d332b40e982b551040"
+        }
+      ]
+    },
+    {
+      "id": "moon2",
+      "repo": "https://github.com/caassien/lzfsescope",
+      "revision": "92d2c14f68c26759b135403108fdf9f8433a6038",
+      "metadata": "https://api.github.com/repos/caassien/lzfsescope/commits/92d2c14f68c26759b135403108fdf9f8433a6038",
+      "archive": "https://codeload.github.com/caassien/lzfsescope/tar.gz/92d2c14f68c26759b135403108fdf9f8433a6038",
+      "sha256": "920067b62b271f26f28be5df56ec6c80930a2838a45647045e9a818f5a9e04c1",
+      "license": "Apache-2.0",
+      "language": "MoonBit",
+      "role": "candidate",
+      "family": "lzfsescope",
+      "mode": "allocating",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "decode(src: Bytes) -> Bytes",
+      "memory": "Fresh Buffer, block results and history conversion. No caller destination.",
+      "qualification": "Require native Linux backend and test references to previous blocks. Explicit Unsupported for V1.",
+      "source": [
+        {
+          "path": "lzfse.mbt",
+          "lines": null,
+          "url": "https://github.com/caassien/lzfsescope/blob/92d2c14f68c26759b135403108fdf9f8433a6038/lzfse.mbt",
+          "sha256": "023135358320c9c2b3e3574174ee9483b5335f973910efdf3ce954f8f37aa19e"
+        },
+        {
+          "path": "fse.mbt",
+          "lines": null,
+          "url": "https://github.com/caassien/lzfsescope/blob/92d2c14f68c26759b135403108fdf9f8433a6038/fse.mbt",
+          "sha256": "26748f026d89a6e5ecb9dfb044ee43d5f87bbbf78f9700281255271e4ff3d9aa"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/caassien/lzfsescope/blob/92d2c14f68c26759b135403108fdf9f8433a6038/README.md",
+          "sha256": "f9e0988c655b8cc1afcf7a641b0f1afc7f1f444badd84a72d45b8abfc77a0937"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/caassien/lzfsescope/blob/92d2c14f68c26759b135403108fdf9f8433a6038/LICENSE",
+          "sha256": "694b8aaf0dee402354d8f8ac2ebfe9774f6d2f823c765d71c80c191f646aa147"
+        }
+      ]
+    },
+    {
+      "id": "anay",
+      "repo": "https://github.com/anayw2001/lzfse_rust",
+      "revision": "7ec5e262e53f4c64a17bbac586a2a23595ea1a9e",
+      "metadata": "https://api.github.com/repos/anayw2001/lzfse_rust/commits/7ec5e262e53f4c64a17bbac586a2a23595ea1a9e",
+      "archive": "https://codeload.github.com/anayw2001/lzfse_rust/tar.gz/7ec5e262e53f4c64a17bbac586a2a23595ea1a9e",
+      "sha256": "7194241521527999ca2a5bb1903b1840d13ff2e09f38e33149f9c4e20ca76f34",
+      "license": "MIT OR Apache-2.0",
+      "language": "Rust",
+      "role": "variant",
+      "family": "lzfse_rust",
+      "mode": "growable",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LzfseDecoder::decode_bytes",
+      "memory": "Reusable decoder and growable Vec. Check capacity like the required crate.",
+      "qualification": "Fork declares 0.2.0. Table construction differs from required 0.2.1. Qualify separately as variant, not a substitute.",
+      "source": [
+        {
+          "path": "src/decode/decoder.rs",
+          "lines": null,
+          "url": "https://github.com/anayw2001/lzfse_rust/blob/7ec5e262e53f4c64a17bbac586a2a23595ea1a9e/src/decode/decoder.rs",
+          "sha256": "6b93b9ee21a6d77de889235249d165c7729742ccd3addfaed1dc095c5add6db2"
+        },
+        {
+          "path": "src/fse/decoder.rs",
+          "lines": null,
+          "url": "https://github.com/anayw2001/lzfse_rust/blob/7ec5e262e53f4c64a17bbac586a2a23595ea1a9e/src/fse/decoder.rs",
+          "sha256": "cd1d57f56e74a612e7d1cb670e6428c2a06fc26711fddc96a14b9f04c47680b2"
+        },
+        {
+          "path": "Cargo.toml",
+          "lines": null,
+          "url": "https://github.com/anayw2001/lzfse_rust/blob/7ec5e262e53f4c64a17bbac586a2a23595ea1a9e/Cargo.toml",
+          "sha256": "227e8f0440039949cd1eb058216bf2dc50405335ddb3a79a4563bd194cd9e62d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE-MIT",
+          "lines": null,
+          "url": "https://github.com/anayw2001/lzfse_rust/blob/7ec5e262e53f4c64a17bbac586a2a23595ea1a9e/LICENSE-MIT",
+          "sha256": "f2e24c28f980fe2e6db17159a86d01fe60638fb5821e02587ecd70f0a652921e"
+        },
+        {
+          "path": "LICENSE-APACHE",
+          "lines": null,
+          "url": "https://github.com/anayw2001/lzfse_rust/blob/7ec5e262e53f4c64a17bbac586a2a23595ea1a9e/LICENSE-APACHE",
+          "sha256": "65c4315bc9f8a9a2ec6b55b14dbe8bdb8fcec977174b4c4e5cf756af67de9bae"
+        }
+      ]
+    },
+    {
+      "id": "verg",
+      "repo": "https://github.com/vergenzt/lzfse_rust",
+      "revision": "991a317c8aedcc8ca95b882aec72486b4d484253",
+      "metadata": "https://api.github.com/repos/vergenzt/lzfse_rust/commits/991a317c8aedcc8ca95b882aec72486b4d484253",
+      "archive": "https://codeload.github.com/vergenzt/lzfse_rust/tar.gz/991a317c8aedcc8ca95b882aec72486b4d484253",
+      "sha256": "1bc883eab9cb8aa7772c78514e60af0c4481161406e2df0ad15c7ff2c0a4c358",
+      "license": "MIT OR Apache-2.0",
+      "language": "Rust",
+      "role": "related",
+      "family": "lzfse_rust",
+      "mode": "growable",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LzfseDecoder::decode_bytes",
+      "memory": "Same Vec interface.",
+      "qualification": "Compared decoder and FSE files to 0.2.1. Check other helpers and build settings before asserting identical binaries.",
+      "source": [
+        {
+          "path": "src/decode/decoder.rs",
+          "lines": null,
+          "url": "https://github.com/vergenzt/lzfse_rust/blob/991a317c8aedcc8ca95b882aec72486b4d484253/src/decode/decoder.rs",
+          "sha256": "6b93b9ee21a6d77de889235249d165c7729742ccd3addfaed1dc095c5add6db2"
+        },
+        {
+          "path": "src/fse/decoder.rs",
+          "lines": null,
+          "url": "https://github.com/vergenzt/lzfse_rust/blob/991a317c8aedcc8ca95b882aec72486b4d484253/src/fse/decoder.rs",
+          "sha256": "401c99803511ba63c93f05a188671910c86158b657c7227cc1dee1095adb0ddb"
+        },
+        {
+          "path": "Cargo.toml",
+          "lines": null,
+          "url": "https://github.com/vergenzt/lzfse_rust/blob/991a317c8aedcc8ca95b882aec72486b4d484253/Cargo.toml",
+          "sha256": "227e8f0440039949cd1eb058216bf2dc50405335ddb3a79a4563bd194cd9e62d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE-APACHE",
+          "lines": null,
+          "url": "https://github.com/vergenzt/lzfse_rust/blob/991a317c8aedcc8ca95b882aec72486b4d484253/LICENSE-APACHE",
+          "sha256": "65c4315bc9f8a9a2ec6b55b14dbe8bdb8fcec977174b4c4e5cf756af67de9bae"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "lines": null,
+          "url": "https://github.com/vergenzt/lzfse_rust/blob/991a317c8aedcc8ca95b882aec72486b4d484253/LICENSE-MIT",
+          "sha256": "f2e24c28f980fe2e6db17159a86d01fe60638fb5821e02587ecd70f0a652921e"
+        }
+      ]
+    },
+    {
+      "id": "nabil",
+      "repo": "https://github.com/nabilwadih/lzfse_rust",
+      "revision": "cd9212ed318dab218c6d973ae28c2e28998ce342",
+      "metadata": "https://api.github.com/repos/nabilwadih/lzfse_rust/commits/cd9212ed318dab218c6d973ae28c2e28998ce342",
+      "archive": "https://codeload.github.com/nabilwadih/lzfse_rust/tar.gz/cd9212ed318dab218c6d973ae28c2e28998ce342",
+      "sha256": "128b25e3f00226ba44a8f53499cc32230bbbd8f427ef65c6bde9f02d46486c28",
+      "license": "MIT OR Apache-2.0",
+      "language": "Rust",
+      "role": "related",
+      "family": "lzfse_rust",
+      "mode": "growable",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "LzfseDecoder::decode_bytes",
+      "memory": "Same Vec interface.",
+      "qualification": "Compared decoder and FSE files to 0.2.1. Check other helpers and build settings before asserting identical binaries.",
+      "source": [
+        {
+          "path": "src/decode/decoder.rs",
+          "lines": null,
+          "url": "https://github.com/nabilwadih/lzfse_rust/blob/cd9212ed318dab218c6d973ae28c2e28998ce342/src/decode/decoder.rs",
+          "sha256": "6b93b9ee21a6d77de889235249d165c7729742ccd3addfaed1dc095c5add6db2"
+        },
+        {
+          "path": "src/fse/decoder.rs",
+          "lines": null,
+          "url": "https://github.com/nabilwadih/lzfse_rust/blob/cd9212ed318dab218c6d973ae28c2e28998ce342/src/fse/decoder.rs",
+          "sha256": "401c99803511ba63c93f05a188671910c86158b657c7227cc1dee1095adb0ddb"
+        },
+        {
+          "path": "Cargo.toml",
+          "lines": null,
+          "url": "https://github.com/nabilwadih/lzfse_rust/blob/cd9212ed318dab218c6d973ae28c2e28998ce342/Cargo.toml",
+          "sha256": "227e8f0440039949cd1eb058216bf2dc50405335ddb3a79a4563bd194cd9e62d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE-APACHE",
+          "lines": null,
+          "url": "https://github.com/nabilwadih/lzfse_rust/blob/cd9212ed318dab218c6d973ae28c2e28998ce342/LICENSE-APACHE",
+          "sha256": "65c4315bc9f8a9a2ec6b55b14dbe8bdb8fcec977174b4c4e5cf756af67de9bae"
+        },
+        {
+          "path": "LICENSE-MIT",
+          "lines": null,
+          "url": "https://github.com/nabilwadih/lzfse_rust/blob/cd9212ed318dab218c6d973ae28c2e28998ce342/LICENSE-MIT",
+          "sha256": "f2e24c28f980fe2e6db17159a86d01fe60638fb5821e02587ecd70f0a652921e"
+        }
+      ]
+    },
+    {
+      "id": "alt",
+      "repo": "https://github.com/14-Tak-24/lzfse",
+      "revision": "dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88",
+      "metadata": "https://api.github.com/repos/14-Tak-24/lzfse/commits/dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88",
+      "archive": "https://codeload.github.com/14-Tak-24/lzfse/tar.gz/dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88",
+      "sha256": "2863d667c2e1b08e0929bc2eaa563ec2d2874270a41d6674dd8a00f701d0aaf7",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "C decoder, table, LZVN and header files match Apple. Check any build differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/14-Tak-24/lzfse/blob/dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/14-Tak-24/lzfse/blob/dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/14-Tak-24/lzfse/blob/dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/14-Tak-24/lzfse/blob/dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/14-Tak-24/lzfse/blob/dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88/src/lzfse_internal.h",
+          "sha256": "d08dc29d5440775de279d36783729131329df10cffd43ec6eff7dcfceef9f570"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/14-Tak-24/lzfse/blob/dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/14-Tak-24/lzfse/blob/dd7361485fb31bff1ac0ef8d5c8ca8199c9a9f88/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "frida",
+      "repo": "https://github.com/frida-forks/lzfse",
+      "revision": "5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "metadata": "https://api.github.com/repos/frida-forks/lzfse/commits/5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "archive": "https://codeload.github.com/frida-forks/lzfse/tar.gz/5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "sha256": "5574b75c0e567582f5d138bfc13865a408516f1b932a4c241c2878c89cb7c006",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "C decoder, table, LZVN and header files match Apple. Check any build differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/frida-forks/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/frida-forks/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/frida-forks/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/frida-forks/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/frida-forks/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_internal.h",
+          "sha256": "d08dc29d5440775de279d36783729131329df10cffd43ec6eff7dcfceef9f570"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/frida-forks/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/frida-forks/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "dive",
+      "repo": "https://github.com/Diveo-Media/lzfse",
+      "revision": "a1ebe982fa58695734e1163558a17ff3ad8a28c6",
+      "metadata": "https://api.github.com/repos/Diveo-Media/lzfse/commits/a1ebe982fa58695734e1163558a17ff3ad8a28c6",
+      "archive": "https://codeload.github.com/Diveo-Media/lzfse/tar.gz/a1ebe982fa58695734e1163558a17ff3ad8a28c6",
+      "sha256": "d034f5dfef3a6ce0029b35ef1190ff2ba6e2791649c8646be422671836a5fbb2",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "C decoder, table, LZVN and header files match Apple. Check any build differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/Diveo-Media/lzfse/blob/a1ebe982fa58695734e1163558a17ff3ad8a28c6/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/Diveo-Media/lzfse/blob/a1ebe982fa58695734e1163558a17ff3ad8a28c6/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/Diveo-Media/lzfse/blob/a1ebe982fa58695734e1163558a17ff3ad8a28c6/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/Diveo-Media/lzfse/blob/a1ebe982fa58695734e1163558a17ff3ad8a28c6/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/Diveo-Media/lzfse/blob/a1ebe982fa58695734e1163558a17ff3ad8a28c6/src/lzfse_internal.h",
+          "sha256": "d08dc29d5440775de279d36783729131329df10cffd43ec6eff7dcfceef9f570"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/Diveo-Media/lzfse/blob/a1ebe982fa58695734e1163558a17ff3ad8a28c6/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/Diveo-Media/lzfse/blob/a1ebe982fa58695734e1163558a17ff3ad8a28c6/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "action",
+      "repo": "https://github.com/Actionizer/lzfse",
+      "revision": "d33cc3256f932dd413d55fb210c2e4bc6248ff16",
+      "metadata": "https://api.github.com/repos/Actionizer/lzfse/commits/d33cc3256f932dd413d55fb210c2e4bc6248ff16",
+      "archive": "https://codeload.github.com/Actionizer/lzfse/tar.gz/d33cc3256f932dd413d55fb210c2e4bc6248ff16",
+      "sha256": "11a7a07fc40b9d9ca9690186b0e02b4d53c9e6dd134b7e4e55821173d44b811b",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "C decoder, table, LZVN and header files match Apple. Check any build differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/Actionizer/lzfse/blob/d33cc3256f932dd413d55fb210c2e4bc6248ff16/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/Actionizer/lzfse/blob/d33cc3256f932dd413d55fb210c2e4bc6248ff16/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/Actionizer/lzfse/blob/d33cc3256f932dd413d55fb210c2e4bc6248ff16/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/Actionizer/lzfse/blob/d33cc3256f932dd413d55fb210c2e4bc6248ff16/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/Actionizer/lzfse/blob/d33cc3256f932dd413d55fb210c2e4bc6248ff16/src/lzfse_internal.h",
+          "sha256": "d08dc29d5440775de279d36783729131329df10cffd43ec6eff7dcfceef9f570"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/Actionizer/lzfse/blob/d33cc3256f932dd413d55fb210c2e4bc6248ff16/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/Actionizer/lzfse/blob/d33cc3256f932dd413d55fb210c2e4bc6248ff16/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "contrib",
+      "repo": "https://github.com/lzfse-contrib/lzfse",
+      "revision": "28520f287a966e484ef44a2a7b57631a466e0606",
+      "metadata": "https://api.github.com/repos/lzfse-contrib/lzfse/commits/28520f287a966e484ef44a2a7b57631a466e0606",
+      "archive": "https://codeload.github.com/lzfse-contrib/lzfse/tar.gz/28520f287a966e484ef44a2a7b57631a466e0606",
+      "sha256": "0c55994d1eefb49afea858be77d1fbaffbc2679bc30386aee2c054920993fecd",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "C decoder, table, LZVN and header files match Apple. Check any build differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/lzfse-contrib/lzfse/blob/28520f287a966e484ef44a2a7b57631a466e0606/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/lzfse-contrib/lzfse/blob/28520f287a966e484ef44a2a7b57631a466e0606/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/lzfse-contrib/lzfse/blob/28520f287a966e484ef44a2a7b57631a466e0606/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/lzfse-contrib/lzfse/blob/28520f287a966e484ef44a2a7b57631a466e0606/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/lzfse-contrib/lzfse/blob/28520f287a966e484ef44a2a7b57631a466e0606/src/lzfse_internal.h",
+          "sha256": "d08dc29d5440775de279d36783729131329df10cffd43ec6eff7dcfceef9f570"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/lzfse-contrib/lzfse/blob/28520f287a966e484ef44a2a7b57631a466e0606/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/lzfse-contrib/lzfse/blob/28520f287a966e484ef44a2a7b57631a466e0606/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "flar",
+      "repo": "https://github.com/flarwon/lzfse",
+      "revision": "5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "metadata": "https://api.github.com/repos/flarwon/lzfse/commits/5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "archive": "https://codeload.github.com/flarwon/lzfse/tar.gz/5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "sha256": "5574b75c0e567582f5d138bfc13865a408516f1b932a4c241c2878c89cb7c006",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "C decoder, table, LZVN and header files match Apple. Check any build differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/flarwon/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/flarwon/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/flarwon/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/flarwon/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/flarwon/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_internal.h",
+          "sha256": "d08dc29d5440775de279d36783729131329df10cffd43ec6eff7dcfceef9f570"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/flarwon/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/flarwon/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "plaw",
+      "repo": "https://github.com/plawnekjx/lzfse",
+      "revision": "5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "metadata": "https://api.github.com/repos/plawnekjx/lzfse/commits/5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "archive": "https://codeload.github.com/plawnekjx/lzfse/tar.gz/5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "sha256": "5574b75c0e567582f5d138bfc13865a408516f1b932a4c241c2878c89cb7c006",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "C decoder, table, LZVN and header files match Apple. Check any build differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/plawnekjx/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/plawnekjx/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/plawnekjx/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/plawnekjx/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/plawnekjx/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_internal.h",
+          "sha256": "d08dc29d5440775de279d36783729131329df10cffd43ec6eff7dcfceef9f570"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/plawnekjx/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/plawnekjx/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "fridc",
+      "repo": "https://github.com/fridc/lzfse",
+      "revision": "5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "metadata": "https://api.github.com/repos/fridc/lzfse/commits/5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "archive": "https://codeload.github.com/fridc/lzfse/tar.gz/5cfb7c86919d3c2c636d0d7552b51855a611ba1c",
+      "sha256": "5574b75c0e567582f5d138bfc13865a408516f1b932a4c241c2878c89cb7c006",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "C decoder, table, LZVN and header files match Apple. Check any build differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/fridc/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/fridc/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/fridc/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/fridc/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/fridc/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzfse_internal.h",
+          "sha256": "d08dc29d5440775de279d36783729131329df10cffd43ec6eff7dcfceef9f570"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/fridc/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/fridc/lzfse/blob/5cfb7c86919d3c2c636d0d7552b51855a611ba1c/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "blaze",
+      "repo": "https://github.com/blaze0089/lzfse",
+      "revision": "e634ca58b4821d9f3d560cdc6df5dec02ffc93fd",
+      "metadata": "https://api.github.com/repos/blaze0089/lzfse/commits/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd",
+      "archive": "https://codeload.github.com/blaze0089/lzfse/tar.gz/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd",
+      "sha256": "ca98aa6644d44500e3315858daa747ce15bd06d49e3edb12a5458e5525e8ebdb",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "C decoder, table, LZVN and header files match Apple. Check any build differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/blaze0089/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/blaze0089/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/blaze0089/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/blaze0089/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/blaze0089/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/src/lzfse_internal.h",
+          "sha256": "d08dc29d5440775de279d36783729131329df10cffd43ec6eff7dcfceef9f570"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/blaze0089/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/src/lzvn_decode_base.c",
+          "sha256": "434647c83d4f3ed95c11465c5a3ec46f992ec94843928138039ea40be623957d"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/blaze0089/lzfse/blob/e634ca58b4821d9f3d560cdc6df5dec02ffc93fd/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "ox",
+      "repo": "https://github.com/0x09/lzfse",
+      "revision": "432bb0d38d60aa2369c40394e39dc2f90f10b114",
+      "metadata": "https://api.github.com/repos/0x09/lzfse/commits/432bb0d38d60aa2369c40394e39dc2f90f10b114",
+      "archive": "https://codeload.github.com/0x09/lzfse/tar.gz/432bb0d38d60aa2369c40394e39dc2f90f10b114",
+      "sha256": "b9de365792aed15c0fb972f72c3d29150257a5579aa55839e37e2151ad7c13cd",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "LZVN routine renamed. Check any compilation differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/0x09/lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/0x09/lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_decode_base.c",
+          "sha256": "1a20e0e938a3adf1661699102589cd8ec71675d58a6848bfd617e237f137ec54"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/0x09/lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/0x09/lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/0x09/lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_internal.h",
+          "sha256": "22d444403f99c4a077e6f10a4a35c5526c3fdc5990d4c25456bb05f3c96cbd52"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/0x09/lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzvn_decode_base.c",
+          "sha256": "3d46862f6d84e5a4caf602915e2c9c8140416f10cf2cb4dd0095a8038878f627"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/0x09/lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "xs",
+      "repo": "https://github.com/XSLabs/0x09_lzfse",
+      "revision": "432bb0d38d60aa2369c40394e39dc2f90f10b114",
+      "metadata": "https://api.github.com/repos/XSLabs/0x09_lzfse/commits/432bb0d38d60aa2369c40394e39dc2f90f10b114",
+      "archive": "https://codeload.github.com/XSLabs/0x09_lzfse/tar.gz/432bb0d38d60aa2369c40394e39dc2f90f10b114",
+      "sha256": "f954d180cb66573662631f6711e79442f56afd8b93f2d4b8b1aa515b1e50bbe3",
+      "license": "BSD-3-Clause",
+      "language": "C",
+      "role": "related",
+      "family": "Apple C",
+      "mode": "buffer",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller output and scratch as Apple.",
+      "qualification": "LZVN routine renamed. Check any compilation differences.",
+      "source": [
+        {
+          "path": "src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://github.com/XSLabs/0x09_lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        },
+        {
+          "path": "src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/XSLabs/0x09_lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_decode_base.c",
+          "sha256": "1a20e0e938a3adf1661699102589cd8ec71675d58a6848bfd617e237f137ec54"
+        },
+        {
+          "path": "src/lzfse_fse.h",
+          "lines": null,
+          "url": "https://github.com/XSLabs/0x09_lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_fse.h",
+          "sha256": "4e5c2228a4bb5e5f3faf4639d5688bc7caa5cf0c0f3a971ada4fbe3631f3a533"
+        },
+        {
+          "path": "src/lzfse_fse.c",
+          "lines": null,
+          "url": "https://github.com/XSLabs/0x09_lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_fse.c",
+          "sha256": "a97e309975487af269456a4e87ef516aedaf82ce469e37971fd5676f9cd5956b"
+        },
+        {
+          "path": "src/lzfse_internal.h",
+          "lines": null,
+          "url": "https://github.com/XSLabs/0x09_lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzfse_internal.h",
+          "sha256": "22d444403f99c4a077e6f10a4a35c5526c3fdc5990d4c25456bb05f3c96cbd52"
+        },
+        {
+          "path": "src/lzvn_decode_base.c",
+          "lines": null,
+          "url": "https://github.com/XSLabs/0x09_lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/src/lzvn_decode_base.c",
+          "sha256": "3d46862f6d84e5a4caf602915e2c9c8140416f10cf2cb4dd0095a8038878f627"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/XSLabs/0x09_lzfse/blob/432bb0d38d60aa2369c40394e39dc2f90f10b114/LICENSE",
+          "sha256": "2a20082c2219edbbdb2e862a0566ba4f762a564ade7c04b09250ae4464bc4b32"
+        }
+      ]
+    },
+    {
+      "id": "rsbind",
+      "package": "lzfse",
+      "version": "0.2.0",
+      "metadata": "https://index.crates.io/lz/fs/lzfse",
+      "archive": "https://static.crates.io/crates/lzfse/lzfse-0.2.0.crate",
+      "sha256": "21b45f9990844d28a06dc7b7a3ffe3657e5379c8e3c0d6ae43a22e98a2256a0b",
+      "license": "MIT",
+      "repo": "https://github.com/citruz/lzfse-rs",
+      "revision": "1290f96297e1895948589b94c0850fbabe0873aa",
+      "subdir": "lzfse",
+      "dirty": false,
+      "language": "Rust",
+      "role": "wrapper",
+      "family": "Apple C",
+      "mode": "wrapper",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "decode_buffer_scratch",
+      "memory": "Caller slice and reusable scratch.",
+      "qualification": "Calls lzfse-sys. Verify linked source and avoid treating FFI as independent Rust.",
+      "source": [
+        {
+          "path": "src/lib.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse/0.2.0/source/src/lib.rs",
+          "sha256": "1291b57023e071ef0247524043fb03c30284b75c7c7a071e158c33d2fb0f9b49"
+        },
+        {
+          "path": "Cargo.toml",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse/0.2.0/source/Cargo.toml",
+          "sha256": "93888c84fcc5c960a7a2c05b9c3625ec2db7e8a1717f1c5785f2ecb17e8ccd4f"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "Cargo.toml",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse/0.2.0/source/Cargo.toml",
+          "sha256": "93888c84fcc5c960a7a2c05b9c3625ec2db7e8a1717f1c5785f2ecb17e8ccd4f"
+        }
+      ]
+    },
+    {
+      "id": "sys",
+      "package": "lzfse-sys",
+      "version": "2.0.0",
+      "metadata": "https://index.crates.io/lz/fs/lzfse-sys",
+      "archive": "https://static.crates.io/crates/lzfse-sys/lzfse-sys-2.0.0.crate",
+      "sha256": "23c80418f1cfc4601f8ef2055dcea77eebea47d2edc74ee0dadb005dd3a9f604",
+      "license": "MIT binding, BSD-3-Clause C",
+      "repo": "https://github.com/citruz/lzfse-rs",
+      "revision": "1290f96297e1895948589b94c0850fbabe0873aa",
+      "subdir": "lzfse-sys",
+      "dirty": false,
+      "language": "C and Rust",
+      "role": "wrapper",
+      "family": "Apple C",
+      "mode": "wrapper",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decode_buffer",
+      "memory": "Caller slice and scratch.",
+      "qualification": "Bundled decoder source matches Apple. Same family.",
+      "source": [
+        {
+          "path": "build.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse-sys/2.0.0/source/build.rs",
+          "sha256": "ff8f420d7b573d73d1663bd2d033170f478161501d0c1df07033adff7ec7ec3b"
+        },
+        {
+          "path": "lzfse/src/lzfse_decode_base.c",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse-sys/2.0.0/source/lzfse/src/lzfse_decode_base.c",
+          "sha256": "721b4061e4e655f0940b7cabcf506356c152716526e630981caf0e708d2f73d9"
+        },
+        {
+          "path": "lzfse/src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse-sys/2.0.0/source/lzfse/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "Cargo.toml",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse-sys/2.0.0/source/Cargo.toml",
+          "sha256": "8a1b6e19c54b3f81a885ba9c778ca3f7a793e5ed824fc8dfab05f41eb91ff35d"
+        },
+        {
+          "path": "lzfse/src/lzfse_decode.c",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzfse-sys/2.0.0/source/lzfse/src/lzfse_decode.c",
+          "sha256": "4211f54b19b9e75adfe9c1c3797e24ecde16620d0c48a30e5bab2e57fb1a8e0f"
+        }
+      ]
+    },
+    {
+      "id": "swiftwrap",
+      "repo": "https://github.com/CharlesJS/lzfse-swift",
+      "revision": "01e33efe2b7b112f1a31a90d7735452623d5bab7",
+      "metadata": "https://api.github.com/repos/CharlesJS/lzfse-swift/commits/01e33efe2b7b112f1a31a90d7735452623d5bab7",
+      "archive": "https://codeload.github.com/CharlesJS/lzfse-swift/tar.gz/01e33efe2b7b112f1a31a90d7735452623d5bab7",
+      "sha256": "b1ad9861fb0e0961f1e1d5a2d579f1a03eea37607a80eccf05b82c6fd9658b71",
+      "license": "MIT wrapper, check C submodule",
+      "language": "Swift and C",
+      "role": "wrapper",
+      "family": "Apple C",
+      "mode": "wrapper",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "Swift package builds lzfse C sources",
+      "memory": "Check C submodule before any build.",
+      "qualification": "Resolve gitlink and verify actual Apple revision. Not the Swift lzfse2 engine.",
+      "source": [
+        {
+          "path": "Package.swift",
+          "lines": null,
+          "url": "https://github.com/CharlesJS/lzfse-swift/blob/01e33efe2b7b112f1a31a90d7735452623d5bab7/Package.swift",
+          "sha256": "79cca45733f52a322ff2393309996fd30ead640623aa1307157c6200af24fc39"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/CharlesJS/lzfse-swift/blob/01e33efe2b7b112f1a31a90d7735452623d5bab7/LICENSE",
+          "sha256": "2b9dcc7f400e70a6433271c5bc7a837e2175c8736ca2c58d7c4f89d1506fa160"
+        }
+      ]
+    },
+    {
+      "id": "aditya",
+      "repo": "https://github.com/adityalohuni/lzfse",
+      "revision": "6bb56fdebf7a6988778bea024645fd0ae0dbb853",
+      "metadata": "https://api.github.com/repos/adityalohuni/lzfse/commits/6bb56fdebf7a6988778bea024645fd0ae0dbb853",
+      "archive": "https://codeload.github.com/adityalohuni/lzfse/tar.gz/6bb56fdebf7a6988778bea024645fd0ae0dbb853",
+      "sha256": "3ba024341b515e6126635ad181b29bc5788f442089977a2452c8c0b1da0fec14",
+      "license": "MIT binding, BSD-3-Clause C",
+      "language": "Python and C",
+      "role": "wrapper",
+      "family": "Apple C",
+      "mode": "wrapper",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decompress -> lzfse_decode_buffer",
+      "memory": "Python output ownership and scratch management.",
+      "qualification": "Pin backend separately if measuring wrapper costs.",
+      "source": [
+        {
+          "path": "pylzfse.c",
+          "lines": null,
+          "url": "https://github.com/adityalohuni/lzfse/blob/6bb56fdebf7a6988778bea024645fd0ae0dbb853/pylzfse.c",
+          "sha256": "706020d2b9070b7ac04e7189ca022e37328289972cbc56f3a019b39662119414"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/adityalohuni/lzfse/blob/6bb56fdebf7a6988778bea024645fd0ae0dbb853/README.md",
+          "sha256": "011503c67fb40376aa59155b4d51b0f05ad4308cae13255528e209abcb0f615e"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "COPYING",
+          "lines": null,
+          "url": "https://github.com/adityalohuni/lzfse/blob/6bb56fdebf7a6988778bea024645fd0ae0dbb853/COPYING",
+          "sha256": "a09f9134ca05f099df652dd2b0991fe194e575ee3881bfd2a2fa9f07290d9ba1"
+        },
+        {
+          "path": "LICENSE.lzfse",
+          "lines": null,
+          "url": "https://github.com/adityalohuni/lzfse/blob/6bb56fdebf7a6988778bea024645fd0ae0dbb853/LICENSE.lzfse",
+          "sha256": "0d8cc1ed390f89c7761ae907485c731d7f9931f04a39fb78b6e67cb8a7018253"
+        }
+      ]
+    },
+    {
+      "id": "ms",
+      "repo": "https://github.com/m1stadev/lzfse",
+      "revision": "6bb56fdebf7a6988778bea024645fd0ae0dbb853",
+      "metadata": "https://api.github.com/repos/m1stadev/lzfse/commits/6bb56fdebf7a6988778bea024645fd0ae0dbb853",
+      "archive": "https://codeload.github.com/m1stadev/lzfse/tar.gz/6bb56fdebf7a6988778bea024645fd0ae0dbb853",
+      "sha256": "3ba024341b515e6126635ad181b29bc5788f442089977a2452c8c0b1da0fec14",
+      "license": "MIT binding, BSD-3-Clause C",
+      "language": "Python and C",
+      "role": "wrapper",
+      "family": "Apple C",
+      "mode": "wrapper",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decompress -> lzfse_decode_buffer",
+      "memory": "Python output ownership and scratch management.",
+      "qualification": "Pin backend separately if measuring wrapper costs.",
+      "source": [
+        {
+          "path": "pylzfse.c",
+          "lines": null,
+          "url": "https://github.com/m1stadev/lzfse/blob/6bb56fdebf7a6988778bea024645fd0ae0dbb853/pylzfse.c",
+          "sha256": "706020d2b9070b7ac04e7189ca022e37328289972cbc56f3a019b39662119414"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/m1stadev/lzfse/blob/6bb56fdebf7a6988778bea024645fd0ae0dbb853/README.md",
+          "sha256": "011503c67fb40376aa59155b4d51b0f05ad4308cae13255528e209abcb0f615e"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "COPYING",
+          "lines": null,
+          "url": "https://github.com/m1stadev/lzfse/blob/6bb56fdebf7a6988778bea024645fd0ae0dbb853/COPYING",
+          "sha256": "a09f9134ca05f099df652dd2b0991fe194e575ee3881bfd2a2fa9f07290d9ba1"
+        },
+        {
+          "path": "LICENSE.lzfse",
+          "lines": null,
+          "url": "https://github.com/m1stadev/lzfse/blob/6bb56fdebf7a6988778bea024645fd0ae0dbb853/LICENSE.lzfse",
+          "sha256": "0d8cc1ed390f89c7761ae907485c731d7f9931f04a39fb78b6e67cb8a7018253"
+        }
+      ]
+    },
+    {
+      "id": "doro",
+      "repo": "https://github.com/doronz88/lzfse",
+      "revision": "765038c954c98b52c9a3f243048638d9bf17b458",
+      "metadata": "https://api.github.com/repos/doronz88/lzfse/commits/765038c954c98b52c9a3f243048638d9bf17b458",
+      "archive": "https://codeload.github.com/doronz88/lzfse/tar.gz/765038c954c98b52c9a3f243048638d9bf17b458",
+      "sha256": "9e84214067ec5ca1ac019a41947ebebc9568b7f94c8387306830b1bfbe63dd54",
+      "license": "MIT binding, BSD-3-Clause C",
+      "language": "Python and C",
+      "role": "wrapper",
+      "family": "Apple C",
+      "mode": "wrapper",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "lzfse_decompress -> lzfse_decode_buffer",
+      "memory": "Python output ownership and scratch management.",
+      "qualification": "Pin backend separately if measuring wrapper costs.",
+      "source": [
+        {
+          "path": "pylzfse.c",
+          "lines": null,
+          "url": "https://github.com/doronz88/lzfse/blob/765038c954c98b52c9a3f243048638d9bf17b458/pylzfse.c",
+          "sha256": "706020d2b9070b7ac04e7189ca022e37328289972cbc56f3a019b39662119414"
+        },
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/doronz88/lzfse/blob/765038c954c98b52c9a3f243048638d9bf17b458/README.md",
+          "sha256": "011503c67fb40376aa59155b4d51b0f05ad4308cae13255528e209abcb0f615e"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "COPYING",
+          "lines": null,
+          "url": "https://github.com/doronz88/lzfse/blob/765038c954c98b52c9a3f243048638d9bf17b458/COPYING",
+          "sha256": "a09f9134ca05f099df652dd2b0991fe194e575ee3881bfd2a2fa9f07290d9ba1"
+        },
+        {
+          "path": "LICENSE.lzfse",
+          "lines": null,
+          "url": "https://github.com/doronz88/lzfse/blob/765038c954c98b52c9a3f243048638d9bf17b458/LICENSE.lzfse",
+          "sha256": "0d8cc1ed390f89c7761ae907485c731d7f9931f04a39fb78b6e67cb8a7018253"
+        }
+      ]
+    },
+    {
+      "id": "go2",
+      "repo": "https://github.com/go-compressions/lzfsec",
+      "revision": "e3ee75f3ef05cba64a1f7997b34ab5986425f509",
+      "metadata": "https://api.github.com/repos/go-compressions/lzfsec/commits/e3ee75f3ef05cba64a1f7997b34ab5986425f509",
+      "archive": "https://codeload.github.com/go-compressions/lzfsec/tar.gz/e3ee75f3ef05cba64a1f7997b34ab5986425f509",
+      "sha256": "3ae35a829faf44dfc4bb63400c0ace0fbca52dad191a554eb87ecd8fc012dcf3",
+      "license": "BSD-3-Clause",
+      "language": "Go",
+      "role": "wrapper",
+      "family": "go-compressions",
+      "mode": "wrapper",
+      "source_tags": [
+        "bvx-",
+        "bvxn",
+        "bvx1",
+        "bvx2",
+        "bvx$"
+      ],
+      "api": "CLI calls go-compressions/lzfse v0.6.0",
+      "memory": "Use the underlying library.",
+      "qualification": "Same family. No CLI timing.",
+      "source": [
+        {
+          "path": "README.md",
+          "lines": null,
+          "url": "https://github.com/go-compressions/lzfsec/blob/e3ee75f3ef05cba64a1f7997b34ab5986425f509/README.md",
+          "sha256": "2a011f920bec6325a991fd85eee00e693aae110cf53db82d464fd907598bbcf4"
+        },
+        {
+          "path": "go.mod",
+          "lines": null,
+          "url": "https://github.com/go-compressions/lzfsec/blob/e3ee75f3ef05cba64a1f7997b34ab5986425f509/go.mod",
+          "sha256": "5eaf69bb446efeffd5f6a6b3b9e275e45c6c5ec16f64a2e96cb938b4d681a5c1"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/go-compressions/lzfsec/blob/e3ee75f3ef05cba64a1f7997b34ab5986425f509/LICENSE",
+          "sha256": "3ddf5e14f737685ae5dcdfcdd9df76fc40af67ebaf7cbdfe3e12d3245b749d40"
+        }
+      ]
+    },
+    {
+      "id": "lzvn",
+      "package": "lzvn",
+      "version": "0.1.1",
+      "metadata": "https://index.crates.io/lz/vn/lzvn",
+      "archive": "https://static.crates.io/crates/lzvn/lzvn-0.1.1.crate",
+      "sha256": "842f5b0e262b6493da86152541d6e7ff737ca4979e3ce6790106081ec177421a",
+      "license": "Apache-2.0",
+      "repo": "https://github.com/Reverier-Xu/lzvn",
+      "revision": "8810b059d8a10698ab08d14818da9b4a965f0a80",
+      "subdir": "",
+      "dirty": false,
+      "language": "Rust",
+      "role": "component",
+      "family": "Reverier-Xu LZVN",
+      "mode": "block-only",
+      "source_tags": [
+        "bvxn"
+      ],
+      "api": "decode_bvxn_into(src, dst)",
+      "memory": "Caller destination, one block only.",
+      "qualification": "Rejects bytes beyond the block, including the outer EOS. Only compare in a separate block benchmark.",
+      "source": [
+        {
+          "path": "src/lib.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzvn/0.1.1/source/src/lib.rs",
+          "sha256": "4b56b26cae03114908746f8739522a4a9b9af998b6164b8466ac836cf61ba404"
+        },
+        {
+          "path": "src/apple/bvxn.rs",
+          "lines": "L314-L342",
+          "url": "https://docs.rs/crate/lzvn/0.1.1/source/src/apple/bvxn.rs",
+          "sha256": "cbb67a891e97970074778a96838bc50f2e4f9bfc43e729a3d8f38ef597058182"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzvn/0.1.1/source/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ]
+    },
+    {
+      "id": "lcore",
+      "package": "lzvn-core",
+      "version": "0.1.3",
+      "metadata": "https://index.crates.io/lz/vn/lzvn-core",
+      "archive": "https://static.crates.io/crates/lzvn-core/lzvn-core-0.1.3.crate",
+      "sha256": "32c51f6215e459d29ee8b61c52074f545fe5518bcb351c590c6e98aec21a5a00",
+      "license": "Apache-2.0",
+      "repo": "https://github.com/SecurityRonin/lzvn",
+      "revision": "2f493881948c7b7e9981d3600b8510a7126a1d1b",
+      "subdir": "",
+      "dirty": false,
+      "language": "Rust",
+      "role": "component",
+      "family": "SecurityRonin LZVN",
+      "mode": "payload-only",
+      "source_tags": [],
+      "api": "decode_into(src, dst)",
+      "memory": "Caller destination.",
+      "qualification": "Bare LZVN payload only. Not a framed stream API.",
+      "source": [
+        {
+          "path": "src/lib.rs",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzvn-core/0.1.3/source/src/lib.rs",
+          "sha256": "6b97c39a35f9e4fc8e9c6d0ec57015ad0292cf9ede7f4e06b0f4d6f507fd635c"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://docs.rs/crate/lzvn-core/0.1.3/source/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "id": "zapp",
+      "repo": "https://github.com/ironpark/zapp",
+      "revision": "a8671144da9730d5cb3b4cf1726cadebedb1fbd7",
+      "metadata": "https://api.github.com/repos/ironpark/zapp/commits/a8671144da9730d5cb3b4cf1726cadebedb1fbd7",
+      "archive": "https://codeload.github.com/ironpark/zapp/tar.gz/a8671144da9730d5cb3b4cf1726cadebedb1fbd7",
+      "sha256": "b7953b3aa7fecd06160fccf24e6735091289ff47859a9c9d17836b75e0554942",
+      "license": "MIT",
+      "language": "Go",
+      "role": "no-decoder",
+      "family": "zapp",
+      "mode": "none",
+      "source_tags": [],
+      "api": "No decoder",
+      "memory": "N/A",
+      "qualification": "README explicitly says compression only.",
+      "source": [
+        {
+          "path": "pkg/lzfse/README.md",
+          "lines": null,
+          "url": "https://github.com/ironpark/zapp/blob/a8671144da9730d5cb3b4cf1726cadebedb1fbd7/pkg/lzfse/README.md",
+          "sha256": "212073966d40e357ce2507dac7b080dd8988b50983499296037c219f46347b1c"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/ironpark/zapp/blob/a8671144da9730d5cb3b4cf1726cadebedb1fbd7/LICENSE",
+          "sha256": "9af579013e6dbd6f153f8ad82798a3418af6d9d1894e8286ad6a049ecd2b82fa"
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "repo": "https://github.com/daeken/LzfseSharp",
+      "revision": "2a2fc4caba782b30fcb18cb0459aa3c8cebf6c1f",
+      "metadata": "https://api.github.com/repos/daeken/LzfseSharp/commits/2a2fc4caba782b30fcb18cb0459aa3c8cebf6c1f",
+      "archive": "https://codeload.github.com/daeken/LzfseSharp/tar.gz/2a2fc4caba782b30fcb18cb0459aa3c8cebf6c1f",
+      "sha256": "83ebddf9ada784cfd5fbb1137fb564be2b85d15d43ee30dffba190a393b612e4",
+      "license": "BSD-3-Clause",
+      "language": "none",
+      "role": "no-decoder",
+      "family": "empty",
+      "mode": "none",
+      "source_tags": [],
+      "api": "No source at pin",
+      "memory": "N/A",
+      "qualification": "The recursive tree at this revision contains only metadata, license or readme.",
+      "source": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/daeken/LzfseSharp/blob/2a2fc4caba782b30fcb18cb0459aa3c8cebf6c1f/LICENSE",
+          "sha256": "eeacaf66bf8373d7e279e9808f43e9922c994ea09d59d590c67a58967c5aabf9"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/daeken/LzfseSharp/blob/2a2fc4caba782b30fcb18cb0459aa3c8cebf6c1f/LICENSE",
+          "sha256": "eeacaf66bf8373d7e279e9808f43e9922c994ea09d59d590c67a58967c5aabf9"
+        }
+      ],
+      "tree": "https://api.github.com/repos/daeken/LzfseSharp/git/trees/2a2fc4caba782b30fcb18cb0459aa3c8cebf6c1f?recursive=1"
+    },
+    {
+      "id": "empty2",
+      "repo": "https://github.com/jcfaracco/rust-lzfse",
+      "revision": "e05087c829f9a0f2b26c753e658ea66147dcb833",
+      "metadata": "https://api.github.com/repos/jcfaracco/rust-lzfse/commits/e05087c829f9a0f2b26c753e658ea66147dcb833",
+      "archive": "https://codeload.github.com/jcfaracco/rust-lzfse/tar.gz/e05087c829f9a0f2b26c753e658ea66147dcb833",
+      "sha256": "a2be81ed05fad7d610acba09fd16b8e6707bb761f18b2f7bcb3d852b5706b085",
+      "license": "MIT",
+      "language": "none",
+      "role": "no-decoder",
+      "family": "empty2",
+      "mode": "none",
+      "source_tags": [],
+      "api": "No source at pin",
+      "memory": "N/A",
+      "qualification": "The recursive tree at this revision contains only metadata, license or readme.",
+      "source": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/jcfaracco/rust-lzfse/blob/e05087c829f9a0f2b26c753e658ea66147dcb833/LICENSE",
+          "sha256": "1e910ed4c40e5a33c43aa3e0bd6ce644f9d24225062b3a4c5d26687ac5da8849"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/jcfaracco/rust-lzfse/blob/e05087c829f9a0f2b26c753e658ea66147dcb833/LICENSE",
+          "sha256": "1e910ed4c40e5a33c43aa3e0bd6ce644f9d24225062b3a4c5d26687ac5da8849"
+        }
+      ],
+      "tree": "https://api.github.com/repos/jcfaracco/rust-lzfse/git/trees/e05087c829f9a0f2b26c753e658ea66147dcb833?recursive=1"
+    },
+    {
+      "id": "empty3",
+      "repo": "https://github.com/jcfaracco/lzfse_rust",
+      "revision": "eb26d92c4c6791ad871ff8b8d996fc2826565d30",
+      "metadata": "https://api.github.com/repos/jcfaracco/lzfse_rust/commits/eb26d92c4c6791ad871ff8b8d996fc2826565d30",
+      "archive": "https://codeload.github.com/jcfaracco/lzfse_rust/tar.gz/eb26d92c4c6791ad871ff8b8d996fc2826565d30",
+      "sha256": "2a2cc502183f6549fc87550ece7adc19c68d65b0f2850cb213b8a308025e4f96",
+      "license": "MIT",
+      "language": "none",
+      "role": "no-decoder",
+      "family": "empty3",
+      "mode": "none",
+      "source_tags": [],
+      "api": "No source at pin",
+      "memory": "N/A",
+      "qualification": "The recursive tree at this revision contains only metadata, license or readme.",
+      "source": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/jcfaracco/lzfse_rust/blob/eb26d92c4c6791ad871ff8b8d996fc2826565d30/LICENSE",
+          "sha256": "1e910ed4c40e5a33c43aa3e0bd6ce644f9d24225062b3a4c5d26687ac5da8849"
+        }
+      ],
+      "license_evidence": [
+        {
+          "path": "LICENSE",
+          "lines": null,
+          "url": "https://github.com/jcfaracco/lzfse_rust/blob/eb26d92c4c6791ad871ff8b8d996fc2826565d30/LICENSE",
+          "sha256": "1e910ed4c40e5a33c43aa3e0bd6ce644f9d24225062b3a4c5d26687ac5da8849"
+        }
+      ],
+      "tree": "https://api.github.com/repos/jcfaracco/lzfse_rust/git/trees/eb26d92c4c6791ad871ff8b8d996fc2826565d30?recursive=1"
+    }
+  ],
+  "declared_dependencies_only": [
+    {
+      "name": "lzfse",
+      "version": "0.2.0",
+      "url": "https://index.crates.io/lz/fs/lzfse",
+      "declared": [
+        "lzfse-sys"
+      ],
+      "checksum": "21b45f9990844d28a06dc7b7a3ffe3657e5379c8e3c0d6ae43a22e98a2256a0b"
+    },
+    {
+      "name": "ferrosys",
+      "version": "0.10.1",
+      "url": "https://index.crates.io/fe/rr/ferrosys",
+      "declared": [
+        "ferrosys-lzfse",
+        "ferrosys-ucd"
+      ],
+      "checksum": "fe9d11e8197a7586fb2356363775a22183dea51eaccc6ee65f4204c00b8682cc"
+    },
+    {
+      "name": "crushlz",
+      "version": "0.1.0",
+      "url": "https://index.crates.io/cr/us/crushlz",
+      "declared": [
+        "crushlz4",
+        "crushlzfse"
+      ],
+      "checksum": "f160c5647208b0f078645a0159c8a041df642f34451b8cf9ac98a58f35ccbbb4"
+    },
+    {
+      "name": "apfscompress",
+      "version": "0.1.1",
+      "url": "https://index.crates.io/ap/fs/apfscompress",
+      "declared": [
+        "crushlz4",
+        "crushlzfse"
+      ],
+      "checksum": "59f4854a59bd7961c4ef2855c4f9119b50a2e297a3b6200f31bd660929cf4ba7"
+    },
+    {
+      "name": "lzfoo",
+      "version": "0.2.0",
+      "url": "https://index.crates.io/lz/fo/lzfoo",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "d1f8d5da938fc75eb54511930260cf1fc8176f5064139e382024a4142355507d"
+    },
+    {
+      "name": "pbzx",
+      "version": "0.5.4",
+      "url": "https://index.crates.io/pb/zx/pbzx",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "08fb10e11c3d2b2936a0aa53880f72a5916b938037d6d9460057279bbbc7e8aa"
+    },
+    {
+      "name": "udif",
+      "version": "0.7.1",
+      "url": "https://index.crates.io/ud/if/udif",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "15d48438e1987870e37cb6c10ba705cc102041a63f64c1c2e041e389b54e493f"
+    },
+    {
+      "name": "auto-compress-apfs",
+      "version": "0.6.0",
+      "url": "https://index.crates.io/au/to/auto-compress-apfs",
+      "declared": [
+        "lzfse-sys"
+      ],
+      "checksum": "bac9ede4d79535e8af50875f483f1d4ce55003549ad979915f6452475b3bd08c"
+    },
+    {
+      "name": "fstool",
+      "version": "0.6.2",
+      "url": "https://index.crates.io/fs/to/fstool",
+      "declared": [
+        "compcol"
+      ],
+      "checksum": "0177dc994ea6a0adfd6feba40e8b28be1c005eb840d819dd2b9699e1c9a42445"
+    },
+    {
+      "name": "atlas-dmg",
+      "version": "26.2.0-a",
+      "url": "https://index.crates.io/at/la/atlas-dmg",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "54cb05a571ee36161f8c07255a15f8aaeb953e3174bd8cbd851bd4ef8400b56b"
+    },
+    {
+      "name": "applesauce-core",
+      "version": "0.4.14",
+      "url": "https://index.crates.io/ap/pl/applesauce-core",
+      "declared": [
+        "lzfse-sys"
+      ],
+      "checksum": "752b51d04fd9982b91986909a8a2f2c02a71bad9e32df8e389074c7161c1d26b"
+    },
+    {
+      "name": "atx-core",
+      "version": "0.1.1",
+      "url": "https://index.crates.io/at/x-/atx-core",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "90968192cd0933d38dc17d5cb440ebda4df3b7eafdff95439383651d7d833774"
+    },
+    {
+      "name": "img4-dump",
+      "version": "3.1.0",
+      "url": "https://index.crates.io/im/g4/img4-dump",
+      "declared": [
+        "lzfse"
+      ],
+      "checksum": "9660081fd7157b047668c7493fe419ae0d09ead0906d326982c1c4b1ef4a4749"
+    },
+    {
+      "name": "atx_reader",
+      "version": "0.1.0",
+      "url": "https://index.crates.io/at/x_/atx_reader",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "78c501dd5d80533a5542b4ff7a3f1765e3c231d1f59345b4573646221e5dd732"
+    },
+    {
+      "name": "hadris-apfs",
+      "version": "3.0.0-rc.5",
+      "url": "https://index.crates.io/ha/dr/hadris-apfs",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "9b1fac0fba180a94d2b81135c126a9f82b0a8f1655b86d3e6433ed807848e4ea"
+    },
+    {
+      "name": "dsk-dmg",
+      "version": "0.2.2",
+      "url": "https://index.crates.io/ds/k-/dsk-dmg",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "42e6a8eb4eb25596852fa5951b12c552db3ab5d15fdaebd3ba08f88966b1fe03"
+    },
+    {
+      "name": "ferrosys-cli",
+      "version": "0.10.1",
+      "url": "https://index.crates.io/fe/rr/ferrosys-cli",
+      "declared": [
+        "ferrosys"
+      ],
+      "checksum": "ce194bb8820d227029fd7159e9a5ea6c7f238fc32bcb7d395f1845f084d4c1b3"
+    },
+    {
+      "name": "cmpfs",
+      "version": "0.1.3",
+      "url": "https://index.crates.io/cm/pf/cmpfs",
+      "declared": [
+        "lzfse_rust",
+        "lzvn-core"
+      ],
+      "checksum": "e2d659903a902299096d9e80cefd82d4c46f2418f7e8b10d64a6d74e8948274f"
+    },
+    {
+      "name": "dmg-core",
+      "version": "0.1.5",
+      "url": "https://index.crates.io/dm/g-/dmg-core",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "0029a39cd3e203d6345bf98d935d72563e2041a9f4e9b7513d14c0d184391e2d"
+    },
+    {
+      "name": "dmgwiz",
+      "version": "1.1.1",
+      "url": "https://index.crates.io/dm/gw/dmgwiz",
+      "declared": [
+        "lzfse"
+      ],
+      "checksum": "71a3e119b11812845eb0a0b3ae6b31b7e28b1c334e4108499429fa0c55e5f504"
+    },
+    {
+      "name": "dylex",
+      "version": "3.0.1",
+      "url": "https://index.crates.io/dy/le/dylex",
+      "declared": [
+        "lzfse"
+      ],
+      "checksum": "0a276fdd165d0e49efd3888621ce545d635ea5cb0b8601344214c85857098e5b"
+    },
+    {
+      "name": "dmgr",
+      "version": "0.1.1",
+      "url": "https://index.crates.io/dm/gr/dmgr",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "9df0229437f913d32d05cd4046e9a58baa5e9947f9a01156f850a9980a7c2eb6"
+    },
+    {
+      "name": "hfsplus-core",
+      "version": "0.2.0",
+      "url": "https://index.crates.io/hf/sp/hfsplus-core",
+      "declared": [
+        "lzfse_rust",
+        "lzvn-core"
+      ],
+      "checksum": "768fa497bf2ed3cf370608e3f775b1a6f03bc5bf3d18ecf5cdc3ef5944880f57"
+    },
+    {
+      "name": "newtua-hfsplus",
+      "version": "0.3.0-newtua.1",
+      "url": "https://index.crates.io/ne/wt/newtua-hfsplus",
+      "declared": [
+        "lzfse_rust",
+        "lzvn-core"
+      ],
+      "checksum": "270112e4f5d0d7b783130325398a7307986fd68db624d14a5b1cd727b13d771e"
+    },
+    {
+      "name": "image4-util",
+      "version": "0.5.5",
+      "url": "https://index.crates.io/im/ag/image4-util",
+      "declared": [
+        "lzfse_rust"
+      ],
+      "checksum": "434fe85cfde6d104a619acc56be253221847879b2899703073616f1789ef4dbc"
+    }
+  ],
+  "dependency_scope": "Selected crates.io normal dependencies as declared at these releases. May be optional or target-specific. No inference of enabled features or independent implementation."
+}

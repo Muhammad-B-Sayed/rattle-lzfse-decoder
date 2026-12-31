@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+rattle_library(
+    name = "lmd",
+    processor = "x86-64-v3",
+    visibility = ["//visibility:public"],
+    deps = ["//backward", "//chunks", "//format/commands", "//format/copies", "//format/steps", "//format/triples", "//format/dictionary", "//tables", "//wire", "@rattle//library/std"],
+)
+rattle_test(
+    name = "lmd_test",
+    processor = "x86-64-v3",
+    size = "small",
+    crate = ":lmd",
+)

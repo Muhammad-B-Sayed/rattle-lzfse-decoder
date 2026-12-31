@@ -1,0 +1,81 @@
+-- Raising the caller's budget can change a decode only after a Limit.
+from Prim.Native.Nat use ℕ, zero, suc, ◌-◌, ◌≤◌
+from Rattle.format.specs.Layout use Bytes, Parsed, budget
+from Rattle.format.specs.Frame use frame
+from Rattle.format.specs.Fold use Move, next, stop, Run, Done, run, resume, enough
+from Rattle.format.specs.Stream use Answer, on_frame, decode_step, decode_progress, walk, decode
+from Rattle.wire.types use Reason
+from RattleGenerated.Prelude use Err, Ok
+from native.List use drop, length
+from std.List use []
+from std.Logic use inl, inr, ◌⊎◌, ◌≢◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- OutputOverflow takes precedence at both budgets, even if cap is too
+-- small. The admitted count also depends only on written and raw.
+budget_cases : (cap b written raw p : ℕ) → cap ≤ b →
+    (budget cap written raw p ≡ Err (Reason.Limit, p)) ⊎
+    (budget b written raw p ≡ budget cap written raw p)
+budget_cases cap b written raw p le = grind_qf
+
+-- Compare the entire move. Parsing and EOS do not need admission.
+-- For each data tag the body receives exactly the same arguments if
+-- admitted, so we need no assumptions about what that body returns.
+frame_cases : (cap b p : ℕ) (x y : Bytes) (r : Parsed) → cap ≤ b →
+    (on_frame cap p x y r ≡ stop (Err (Reason.Limit, p))) ⊎
+    (on_frame b p x y r ≡ on_frame cap p x y r)
+frame_cases cap b p x y (Err e) le = inr refl
+frame_cases cap b p x y (Ok f) le =
+    elim (budget_cases cap b (length y) f.raw p le) [
+      | inl limited ↦ grind_qf
+      | inr same ↦ inr (rw same refl)
+    ]
+
+abbrev follow : ℕ → ℕ → ℕ → Bytes → Move Bytes Answer → Run Answer
+follow n b p x = resume Done (run n (decode_step b)) p x
+
+-- Induct on a common number of remaining steps. Keep the final answer
+-- fixed through a continuation, including any later non-limit failure.
+lift_run : (n cap b : ℕ) (a : Answer) → cap ≤ b →
+    ((i : ℕ) → a ≢ Err (Reason.Limit, i)) →
+    (y : Bytes) (p : ℕ) (x : Bytes) →
+    run n (decode_step cap) y p x ≡ Done a →
+    run n (decode_step b) y p x ≡ Done a
+lift_run zero cap b a le clear y p x done = absurd cc
+lift_run (suc n) cap b a le clear y p x done =
+    elim (frame_cases cap b p x y (frame p x) le) [
+      | inl limited ↦
+          let hit : Done a ≡ Done (Err (Reason.Limit, p)) =
+              sym done ∙ ap (follow n cap p x) limited in
+          absurd (clear p (cc hit))
+      | inr same ↦
+          ap (follow n b p x) same
+          ∙ go (decode_step cap p x y) done (lift_run n cap b a le clear)
+    ]
+  where
+    go : (m : Move Bytes Answer) → follow n cap p x m ≡ Done a →
+        ((z : Bytes) (q : ℕ) (rest : Bytes) →
+         run n (decode_step cap) z q rest ≡ Done a →
+         run n (decode_step b) z q rest ≡ Done a) →
+        follow n b p x m ≡ Done a
+    go (stop answer) end _ = end
+    go (next q z) more recur = recur z q (drop (q - p) x) more
+
+-- One extra step covers the empty suffix, including a missing EOS.
+complete : (b : ℕ) (y : Bytes) (p : ℕ) (x : Bytes) →
+    run (suc (length x)) (decode_step b) y p x ≡ Done (walk b y p x)
+unfolding walk
+complete b y p x = enough (decode_step b) (decode_progress b) y p x (suc (length x)) omega
+
+pub walk_monotone : (cap b : ℕ) (y : Bytes) (p : ℕ) (x : Bytes) → cap ≤ b →
+    ((i : ℕ) → walk cap y p x ≢ Err (Reason.Limit, i)) →
+    walk b y p x ≡ walk cap y p x
+walk_monotone cap b y p x le clear =
+    let lifted = lift_run (suc (length x)) cap b (walk cap y p x) le clear y p x
+                          (complete cap y p x) in
+    cc (complete b y p x, lifted)
+
+pub decode_monotone : (cap b : ℕ) (x : Bytes) → cap ≤ b →
+    ((p : ℕ) → decode cap x ≢ Err (Reason.Limit, p)) →
+    decode b x ≡ decode cap x
+decode_monotone cap b x = walk_monotone cap b [] 0 x

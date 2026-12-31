@@ -1,0 +1,153 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Copy {𝓁} ⦃this_target : ThisTarget⦄ where
+from RattleGenerated.Prelude use
+    length, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌, ◌⊎◌, take, drop, true, false
+from Rattle.lmd.specs use Words, Packet, Cursor, advance, defer, write, slot, eligible, matched, width
+from Rattle.lmd.crate.proofs.Call {𝓁} use Call, At, Loaded, Holds, Tail, answer
+from Rattle.lmd.crate.proofs.Memory use Bytes, Exact, exact, put, valid
+from Rattle.lmd.crate.proofs.Laws use Fits, Fields
+from Rattle.lmd.crate.proofs.Move {𝓁} use memory, copied, repeat, Resume
+from Rattle.lmd.crate.proofs.Ordered use begin
+from Rattle.lmd.crate.proofs.Exit {𝓁} use defer_exit
+from Rattle.chunks.specs use splice
+from RattleAssembly.Proofs.Running use Contents, run, within, stored
+from RattleAssembly.State use Registers, size8, joined, r10, r11, rax, rcx, rsi, r15
+from std.Path use refl
+
+abbrev placed : Words → Words → ℕ → ℕ → Words
+placed out xs t u = splice out t (take 16 (drop u xs))
+
+abbrev literals : Contents → ℕ → ℕ → ℕ → ℕ
+literals c t u = stored size8 t 16 (joined size8 16 (λ j. c 3 (u + j))) (c 2)
+
+cleared : (state : Words) (x : Packet) (c : Contents) →
+    (slot state 8 ≡ 0) × (slot state 9 ≡ 0) × (slot state 10 ≡ 0) ×
+    (slot state 11 ≡ 0) × (slot state 12 ≡ 0) →
+    Tail state c → Tail (advance state x) c
+cleared state x c clean tail j lo hi =
+    let h = tail j lo hi in
+    let zero : (slot (advance state x) 8 ≡ 0) × (slot (advance state x) 9 ≡ 0)
+               × (slot (advance state x) 10 ≡ 0) × (slot (advance state x) 11 ≡ 0)
+               × (slot (advance state x) 12 ≡ 0) = (refl,refl,refl,refl,refl) in
+    let cases : (j ≡ 8) ⊎ (j ≡ 9) ⊎ (j ≡ 10) ⊎ (j ≡ 11) ⊎ (j ≡ 12) = omega in
+    grind_qf (clean,zero,h,cases)
+
+mod _ (it : Call) (out state : Words) (x : Packet) where
+  abbrev t : ℕ
+  t = slot state 5
+  abbrev u : ℕ
+  u = slot state 4
+  abbrev at : ℕ
+  at = t + x.4
+  abbrev z : Words
+  z = placed out it.xs t u
+
+  abbrev pub Ready : Type 0
+  Ready = (length out ≡ length it.out) × Bytes out × Cursor it.span (length it.out) (length it.xs) state
+      × (0 < slot state 7) × (u + 16 ≤ length it.xs) × Fields x (slot state 0)
+
+  abbrev pub Later : Type 0
+  Later = (eligible (length it.out) t x ≡ false →
+               Fits (defer state x) × (answer it ≡ (out,defer state x)))
+          × (eligible (length it.out) t x ≡ true →
+               Resume it (write out it.xs state x) (advance state x))
+
+  abbrev pub Live : Registers → Type 0
+  Live s = Loaded it state x s × (s.general rcx ≡ at) × (s.general r10 ≡ at - x.6)
+
+  literal : (c : Contents) → Ready → Holds it out c → t + 16 ≤ length it.out →
+      (length z ≡ length it.out) × Bytes z × Exact (literals c t u) z
+  literal c ready holds room =
+      let h = valid out it.xs t u 16 (omega ready.0) ready.4 ready.1 it.literals in
+      (omega (h.0,ready.0),h.1,
+       put out it.xs t u 16 _ (c 2) (omega ready.0) ready.4 holds.2
+         (exact it.xs u 16 (c 3) it.literals holds.3))
+
+  short : (s : Registers) (c : Contents) → Ready → Holds it out c → Tail state c → Live s →
+      x.5 ≤ 32 → eligible (length it.out) t x ≡ true → Later → At it 8 s c
+  unfolding write
+  short s c ready holds tail live small ok later =
+      let fits = it.fits in
+      let regs = live.0 in
+      let core = regs.0 in
+      let fixed = core.0 in
+      let room : at + 32 ≤ length it.out = grind_qf in
+      let lit = literal c ready holds omega in
+      let match_ok = memory z at x.6 (literals c t u) (omega lit.0) lit.1 lit.2 in
+      let result : Exact (copied (literals c t u) at x.6) (matched z at x.5 x.6) =
+          λ j. grind_qf (match_ok j) in
+      let next = cleared state x c (ready.2.10,ready.2.11,ready.2.12,ready.2.13,ready.2.14) tail in
+      run (within 3 u omega (
+          within 2 t omega (
+           within 2 (at - x.6) omega (
+            within 2 at omega (
+              later.1 ok _ _ (holds.0,holds.1,result,holds.3,holds.4,holds.5,holds.6)
+                next (fixed,regs.1,regs.2,regs.3,regs.4,grind_qf (regs.5,core.1,ready.4,fits),omega,regs.7,omega))))))
+
+  long : (s : Registers) (c : Contents) → Ready → Holds it out c → Tail state c → Live s →
+      32 < x.5 → eligible (length it.out) t x ≡ true → Later → At it 15 s c
+  unfolding write
+  long s c ready holds tail live big ok later =
+      let fits = it.fits in
+      let regs = live.0 in
+      let core = regs.0 in
+      let fixed = core.0 in
+      let room : at + x.5 ≤ length it.out = grind_qf in
+      let distance : (32 ≤ x.6) × (x.6 ≤ at) = grind_qf in
+      let lit = literal c ready holds omega in
+      let next = cleared state x c (ready.2.10,ready.2.11,ready.2.12,ready.2.13,ready.2.14) tail in
+      run (within 3 u omega (
+           within 2 t omega (
+            repeat it (advance state x) z at x.5 x.6 x.5 0 z _ _
+              (distance.0,distance.1,big,omega lit.0,lit.0) omega omega (begin z at x.5 x.6 lit.1)
+              (holds.0,holds.1,lit.2,holds.3,holds.4,holds.5,holds.6) next
+              ((fixed,regs.1,regs.2,regs.3,regs.4,grind_qf (regs.5,core.1,ready.4,fits),omega,regs.7,omega),omega,regs.7,omega,omega)
+              (later.1 ok))))
+
+  miss : (s : Registers) (c : Contents) → Holds it out c → Loaded it state x s → Later →
+      eligible (length it.out) t x ≡ false → At it 14 s c
+  miss s c holds loaded later failed =
+      let paused = later.0 failed in
+      defer_exit it out state x s c paused.0 paused.1 holds loaded
+
+  big_arm : (s : Registers) (c : Contents) → Ready → Holds it out c → Tail state c → Live s →
+      (x.4 ≤ 16) × (32 < x.5) × (x.6 ≤ at) × (s.general r11 ≡ length it.out - 32) →
+      Later → At it 11 s c
+  big_arm s c ready holds tail live big later =
+      let fits = it.fits in
+      let regs = live.0 in
+      let bound : at < 2 ^ 64 = omega (ready.2.7,big.0,fits) in
+      run (
+        λ near. miss _ c holds regs later (grind_qf (big,regs.7)),
+        λ far. (
+         λ below. miss _ c holds regs later (grind_qf (big,live.1,fits)),
+         λ room. (
+          λ shortfall. miss _ c holds regs later (grind_qf (big,live.1,regs.6,fits)),
+          λ enough. long _ c ready holds tail live big.1 (grind_qf (big,live.1,regs.6,regs.7,fits)) later)))
+
+  pub choose : (s : Registers) (c : Contents) → Ready → Holds it out c → Tail state c →
+      Loaded it state x s → Later → At it 7 s c
+  choose s c ready holds tail regs later =
+      let fits = it.fits in
+      let core = regs.0 in
+      let fixed = core.0 in
+      let bound : at < 2 ^ 64 = omega (ready.2.7,ready.5.5,fits) in
+      run (
+        λ too_many. miss _ c holds regs later (grind_qf regs.5),
+        λ few. (
+         λ empty. miss _ c holds regs later (grind_qf regs.6),
+         λ positive. (
+          λ missing. miss _ c holds regs later (grind_qf (core.2,regs.5,regs.7)),
+          λ available.
+            let sufficient : x.6 ≤ at = grind_qf (core.2,regs.5,regs.7) in
+            let small : x.4 ≤ 16 = grind_qf regs.5 in
+            let nonzero : 0 < x.5 = grind_qf regs.6 in
+            (λ big. big_arm _ c ready holds tail
+                (regs,omega,omega) (small,grind_qf regs.6,sufficient,fixed.10) later,
+             λ not_big.
+              let low : x.5 ≤ 32 = grind_qf regs.6 in
+              (λ overlap. miss _ c holds regs later (grind_qf (regs.6,regs.7)),
+               λ safe. (
+                λ no_space. miss _ c holds regs later (grind_qf (core.2,regs.5,fixed.10,fits)),
+                λ room. short _ c ready holds tail (regs,omega,omega) low
+                     (grind_qf (regs.6,regs.7,core.2,regs.5,fixed.10,fits)) later))))))

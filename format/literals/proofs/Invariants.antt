@@ -1,0 +1,23 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.literals.crate.given {𝓁} as given
+from Rattle.literals.specs use Prefix, run
+from Rattle.steps.specs use Inside
+from Rattle.backward.specs use Valid
+from RattleGenerated.Prelude use length, cond, [], ◌*◌, ◌≡◌, ◌≤◌
+
+abbrev pub walk : given.walk-given
+walk = record {
+  loop-i = λ now.
+      (length now.out ≡ now.i) × (now.p ≤ 8 * length now.span.now) × Inside now.s
+      × Prefix now.f now.rows.now now.span.now now.c now.i now.out now.p now.s
+      × (length now.log ≤ now.i)
+      × (now.log ≡ cond now.inspect (run now.f now.rows.now now.span.now now.c now.i).1 []);
+}
+
+abbrev pub fast : given.fast-given
+fast = record {
+  loop-i = λ now.
+      (length now.out ≡ now.i) × Valid now.span.now now.cache 0 × Inside now.s
+      × Prefix now.f now.rows.now now.span.now now.c now.i now.out now.cache.pos now.s;
+}

@@ -1,0 +1,68 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use ℕ, ◌+◌, ◌-◌, ◌*◌, ◌^◌, ◌/◌, ◌%◌, ◌≡◌, ◌<◌, ◌≤◌, true, false, eqb
+from RattleAssembly.Scalar use deposited
+from Rattle.lmd.specs use mask, separated
+from native.Bits use two-pow-pos
+from native.Nat use div-div-eq-div-mul, mod-add-div, pow-suc, pow-add, div-one, mod-one
+from std.Path use refl, ap, sym, ◌∙◌
+
+empty : (n x : ℕ) → deposited n x 0 ≡ 0
+unfolding deposited
+empty zero x = refl
+empty (suc n) x = omega (empty n x)
+
+-- A zero bit in the mask advances only the destination.
+gap : (k n z m : ℕ) → k ≤ n →
+    deposited n z (2 ^ k * m) ≡ 2 ^ k * deposited (n - k) z m
+unfolding deposited
+gap zero n z m ok = grind_qf
+gap (suc k) zero z m ok = absurd omega
+gap (suc k) (suc n) z m ok =
+    let lo : eqb ((2 ^ suc k * m) % 2) 1 ≡ false = grind_qf (pow-suc 2 k) in
+    let hi : (2 ^ suc k * m) / 2 ≡ 2 ^ k * m = rw (pow-suc 2 k) omega in
+    let rest : suc n - suc k ≡ n - k = omega in
+    rw (rest, lo, hi, gap k n z m omega, pow-suc 2 k) omega
+
+low : (z k : ℕ) → z % 2 ^ suc k ≡ z % 2 + 2 * (z / 2 % 2 ^ k)
+low z k =
+    let first = mod-add-div z 2 in
+    let second = ap (λ a. 2 * a) (mod-add-div (z / 2) (2 ^ k)) in
+    let both = mod-add-div z (2 * 2 ^ k) in
+    let top = ap (λ a. 2 * 2 ^ k * a) (div-div-eq-div-mul z 2 (2 ^ k)) in
+    let same : 2 ^ suc k ≡ 2 * 2 ^ k = omega (pow-suc 2 k) in
+    rw same omega
+
+-- A one in the mask advances the destination and consumes a source bit.
+run : (k n z m : ℕ) → k ≤ n →
+    deposited n z ((2 ^ k - 1) + 2 ^ k * m)
+       ≡ z % 2 ^ k + 2 ^ k * deposited (n - k) (z / 2 ^ k) m
+unfolding deposited
+run zero n z m ok = grind_qf (div-one z, mod-one z)
+run (suc k) zero z m ok = absurd omega
+run (suc k) (suc n) z m ok =
+    let a = (2 ^ k - 1) + 2 ^ k * m in
+    let same : (2 ^ suc k - 1) + 2 ^ suc k * m ≡ 1 + 2 * a =
+        rw (pow-suc 2 k) (omega (two-pow-pos k)) in
+    let lo : eqb ((1 + 2 * a) % 2) 1 ≡ true = grind_qf in
+    let hi : (1 + 2 * a) / 2 ≡ a = omega in
+    let factor : 2 ^ suc k ≡ 2 * 2 ^ k = omega (pow-suc 2 k) in
+    let rest : suc n - suc k ≡ n - k = omega in
+    rw (rest, same, lo, hi, run k n (z / 2) m omega, low z k, factor, div-div-eq-div-mul z 2 (2 ^ k)) omega
+
+pub split : (z e w : ℕ) → e ≤ 15 → w ≤ 8 →
+    deposited 64 z (mask e w) ≡ separated z e w
+split z e w lo hi =
+    let m = 2 ^ w - 1 in
+    let upper = 2 ^ (18 - e) * m in
+    let product : 2 ^ e * 2 ^ (18 - e) ≡ 262144 =
+        let eq : e + (18 - e) ≡ 18 = omega in
+        sym (pow-add 2 e (18 - e)) ∙ ap (λ a. 2 ^ a) eq in
+    let ready : mask e w ≡ (2 ^ e - 1) + 2 ^ e * upper =
+        omega (ap (λ a. a * m) product) in
+    let part = z / 2 ^ e in
+    let last : deposited 46 part m ≡ part % 2 ^ w =
+        let u = run w 46 part 0 omega in
+        grind_qf (u, empty (46 - w) (part / 2 ^ w)) in
+    let n : 64 - e - (18 - e) ≡ 46 = omega in
+    rw (ready, run e 64 z upper omega, gap (18 - e) (64 - e) part m omega, n, last)
+       (omega (ap (λ a. a * (part % 2 ^ w)) product))

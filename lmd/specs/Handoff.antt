@@ -1,0 +1,134 @@
+-- Logical effects of the hot path and the uncommitted command it can
+-- give back to the slow reader. No result may skip an error check.
+from RattleGenerated.Prelude use
+    Ok, cond, eqb, true, false, ltb, inl, length, ℕ, ◌+◌, ◌-◌, ◌*◌,
+    ◌/◌, ◌%◌, ◌^◌, ◌<◌, ◌≤◌, ◌≡◌, ◌++◌
+from Rattle.lmd.specs.Model use packed, row
+from Rattle.tables.specs use Bounds
+from Rattle.steps.specs use check, anchor
+from Rattle.triples.types use Cursor, Triple, Part
+from Rattle.triples.specs use read, advance, checked
+from Rattle.commands.specs use Prefix, preserve
+from Rattle.dictionary.types use Book
+from Rattle.wire.types use Frame, Row
+from Rattle.copies.specs use Bytes, copy, extend
+from Rattle.chunks.specs use splice, prefix, suffix, stored
+from native.Nat use min-eq_left
+from native.List use
+    length-take_of_le, length-drop, lengths, take, take-take, drop, drop-drop
+from std.Path use ap, refl, sym, ◌∙◌
+
+-- The sum fits in six bits, including simultaneous maximum widths.
+-- Thus a zero sum also characterizes the case in which to skip the load.
+pub total : (l m d : Row) → Bounds 0 l → Bounds 1 m → Bounds 2 d →
+    let n = ((packed l + packed m) % 2 ^ 64 + packed d) % 2 ^ 64 % 64 in
+    (n ≡ l.width + l.extra + m.width + m.extra + d.width + d.extra)
+      × (n ≤ 54) × (n ≡ 0 → (l.width + l.extra ≡ 0)
+                  × (m.width + m.extra ≡ 0) × (d.width + d.extra ≡ 0))
+total l m d gl gm gd =
+    let x = (row 0 l omega gl).1 in
+    let y = (row 1 m omega gm).1 in
+    let z = (row 2 d omega gd).1 in
+    (omega (gl.3,gm.3,gd.3),omega (gl.3,gm.3,gd.3),
+      λ none. omega (gl.3,gm.3,gd.3))
+
+abbrev pub distance : ℕ → ℕ → ℕ
+distance raw previous = cond (eqb raw 0) previous raw
+
+-- A pending command carries the resolved distance, which may still be
+-- invalid. Checking with a zero default reproduces the original failure
+-- order, including a missing initial distance when the match is empty.
+pub pending : (l m raw previous unused left written : ℕ) →
+    check l m (distance raw previous) 0 unused left written
+    ≡ check l m raw previous unused left written
+pending l m raw previous unused left written = grind_qf
+
+pub admitted : (f : Frame) (s : Cursor) (t : ℕ) (l m d : Part) (w : ℕ) →
+    s.used + 16 ≤ f.fields.n_literals → l.value ≤ 16 →
+    0 < m.value → m.value ≤ w → l.value + w ≤ s.left →
+    let k = distance d.value s.distance in
+    m.value ≤ k → k ≤ t + l.value →
+    checked f s t (anchor f.split s.pos) l m d ≡
+      Ok (record { l = l; m = m; d = d; distance = k; })
+admitted f s t l m d w source short positive width fits independent available =
+    let k = distance d.value s.distance in
+    let ready : check l.value m.value d.value s.distance
+                   (f.fields.n_literals - s.used) s.left t ≡ Ok k = grind_qf in
+    rw ready
+
+pub part : (z x : Bytes) (t w n : ℕ) → t ≤ length z → w ≤ length x → n ≤ w →
+    take (t + n) (splice z t (take w x)) ≡ take t z ++ take n x
+part z x t w n ok fits short =
+    let len = length-take_of_le w x fits in
+    grind_qf (prefix z t (take w x) n ok (omega len), take-take n w x, min-eq_left short)
+
+pub snapshot : (z : Bytes) (t d n w : ℕ) → t + w ≤ length z →
+    0 < d → d ≤ t → n ≤ d → n ≤ w →
+    let x = take w (drop (t - d) z) in
+    take (t + n) (take t z ++ (x ++ drop (t + w) z)) ≡ copy n d (take t z)
+snapshot z t d n w fits positive distance independent short =
+    let history = take t z in
+    let len = length-take_of_le t z (omega fits) in
+    let src = drop (t - d) z in
+    let room : w ≤ length src = omega (length-drop (t - d) z) in
+    let from_history = stored history z 0 d 0 n positive (omega len) (omega len)
+                              (grind_qf len) (inl refl) omega in
+    grind_qf (from_history, len, part z src t w n omega room short,
+              length-take_of_le w src room, drop-drop w t z)
+
+pub snapshot_suffix : (z : Bytes) (t d end w : ℕ) → t + w ≤ end → end ≤ length z →
+    let x = take w (drop (t - d) z) in
+    drop end (take t z ++ (x ++ drop (t + w) z)) ≡ drop end z
+snapshot_suffix z t d end w room fits =
+    let src = drop (t - d) z in
+    let len = length-take_of_le w src (omega (length-drop (t - d) z)) in
+    grind_qf (suffix z t (take w src) end omega (omega len), len, drop-drop w t z)
+
+-- The entire physical result is fixed, including uncommitted scratch.
+-- Only the logical prefix contributes to history in the next command.
+abbrev pub stage : Bytes → Bytes → ℕ → ℕ → ℕ → ℕ → ℕ → Bytes
+stage out literal t used l d w =
+    let a = splice out t (take 16 (drop used literal)) in
+    let c = t + l in
+    take c a ++ (take w (drop (c - d) a) ++ drop (c + w) a)
+
+pub effect : (out literal : Bytes) (t used l m d w : ℕ) →
+    used + 16 ≤ length literal → l ≤ 16 → 16 ≤ w → t + l + w ≤ length out →
+    0 < m → m ≤ w → m ≤ d → d ≤ t + l →
+    let fresh = stage out literal t used l d w in
+    (length fresh ≡ length out)
+    × (take (t + l + m) fresh ≡ extend (take t out) literal used l m d)
+    × (drop (t + l + w) fresh ≡ drop (t + l + w) out)
+effect out literal t used l m d w source short wide room positive fits independent distance_ok =
+    let src = drop used literal in
+    let size : 16 ≤ length src = omega (length-drop used literal) in
+    let len = length-take_of_le 16 src size in
+    let a = splice out t (take 16 src) in
+    let c = t + l in
+    let same : length a ≡ length out = grind (lengths, len, length-take_of_le t out omega) in
+    let stored = part out src t 16 l omega size short in
+    let prev = suffix out t (take 16 src) (c + w) omega (omega len) in
+    let high = length-take_of_le w (drop (c - d) a) (omega (same,length-drop (c - d) a)) in
+    let front = length-take_of_le c a (omega same) in
+    (grind (lengths,high,front,same),
+     snapshot a c d m w (omega same) omega distance_ok independent fits ∙ ap (copy m d) stored,
+     snapshot_suffix a c d (c + w) w omega (omega same) ∙ prev)
+
+pub commit : (f : Frame) (b : Book) (span literal history : Bytes)
+    (initial i : ℕ) (out : Bytes) (s : Cursor) (t w : ℕ) (item : Triple) →
+    Prefix f b span literal history initial i (take t out) s →
+    read f b span s t ≡ Ok item →
+    s.used + 16 ≤ length literal → item.l.value ≤ 16 → 16 ≤ w →
+    t + item.l.value + w ≤ length out → 0 < item.m.value →
+    item.m.value ≤ w → item.m.value ≤ item.distance → item.distance ≤ t + item.l.value →
+    let fresh = stage out literal t s.used item.l.value item.distance w in
+    Prefix f b span literal history initial (i + 1)
+        (take (t + item.l.value + item.m.value) fresh) (advance s item)
+commit f b span literal history initial i out s t w item past got source short wide room
+       positive fit independent distance_ok =
+    let before = take t out in
+    let next = preserve f b span literal history initial i before s item past
+                  (rw (length-take_of_le t out omega) got) in
+    let h = effect out literal t s.used item.l.value item.m.value item.distance w
+                    source short wide room positive fit independent distance_ok in
+    rw h.1 (ap (λ z. z.0) next)

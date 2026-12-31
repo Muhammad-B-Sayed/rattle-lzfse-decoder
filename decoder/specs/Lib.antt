@@ -1,0 +1,2 @@
+-- All decoders share this definition, including the first error and position.
+pub from Rattle.format.specs.Stream use decode

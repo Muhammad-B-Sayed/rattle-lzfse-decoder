@@ -1,0 +1,7 @@
+# Keep local operating instructions and superseded build listings out of source archives.
+/AGENTS.md export-ignore
+/docs/phase4-research export-ignore
+*.csv.gz binary
+
+# Preserve the checksummed measurement export on every platform.
+/bench/results/files.csv -text whitespace=cr-at-eol

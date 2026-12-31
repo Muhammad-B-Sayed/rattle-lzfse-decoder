@@ -1,0 +1,21 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.slicefse.crate.given {𝓁} as given
+from Rattle.commands.specs use Prefix
+from Rattle.triples.specs use Inside
+from Rattle.backward.specs use Valid
+from native.List use take, drop
+from RattleGenerated.Prelude use length, ◌+◌, ◌-◌, ◌≡◌, ◌≤◌
+
+abbrev pub write : given.write-given
+write = record {
+  loop-i = λ now.
+      let before = take now.start now.args.out.old in
+      let history = take (now.end - now.s.left) now.out.old in
+      Inside now.f now.span.now now.s
+      × (now.s.left ≤ now.f.raw)
+      × (now.s.used + (length now.xs.now - now.s.used) ≡ now.f.fields.n_literals)
+      × Prefix now.f now.b.now now.span.now now.xs.now before now.c now.i history now.s
+      × (drop now.end now.out.old ≡ drop now.end now.args.out.old)
+      × Valid now.span.now now.cache 64 × (now.cache.pos ≡ now.s.pos);
+}

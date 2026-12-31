@@ -1,0 +1,21 @@
+//! Scalar FSE path. Both streams use the cached reader. This path has no
+//! event buffers and never takes an inspection mode.
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::{Frame, Reason};
+
+pub fn block(out: &mut Vec<u8>, f: Frame, w: &[u8], x: &[u8], c: &[u8])
+    -> Result<(), (Reason, usize)>
+    requires spans { specs.spans f w.now x.now c.now }
+    requires room { length out.old + f.raw ≤ 9223372036854775807 }
+    ensures exact {
+        (elim result [ Ok _ ↦ Ok out.new | Err e ↦ Err e ]) ≡
+        specs.block f out.old w.now x.now c.now
+    }
+    ensures count { result ≡ Ok tt → length out.new ≡ length out.old + f.raw }
+{
+    let book = dictionary::read(f, w, true)?;
+    let bytes = literals::scalar(f, &book.x, x)?;
+    commands::scalar(out, f, &book, c, &bytes)
+}

@@ -1,0 +1,67 @@
+//! The entire output history, including literals from this command, is
+//! available to the match. The two copy loops use different source indices.
+#![targets("x86_64-linux")]
+#![total]
+
+fn append(out: &mut Vec<u8>, xs: &[u8])
+    ensures { out.new ≡ out.old ++ xs.now }
+{
+    for &b in xs { out.push(b); }
+}
+
+fn forward(out: &mut Vec<u8>, m: usize, d: usize)
+    requires distance { (0 < d) × (d ≤ length out.old) }
+    requires room { length out.old + m ≤ 9223372036854775807 }
+    ensures exact { out.new ≡ specs.copy m d out.old }
+    ensures count { length out.new ≡ length out.old + m }
+{
+    for i in 0..m { out.push(out[out.len() - d]); }
+}
+
+fn periodic(out: &mut Vec<u8>, m: usize, d: usize)
+    requires distance { (0 < d) × (d ≤ length out.old) }
+    requires room { length out.old + m ≤ 9223372036854775807 }
+    ensures exact { out.new ≡ specs.copy m d out.old }
+    ensures count { length out.new ≡ length out.old + m }
+{
+    let origin = out.len() - d;
+    for i in 0..m { out.push(out[origin + i % d]); }
+}
+
+pub fn reference(out: &mut Vec<u8>, bytes: &[u8], used: usize, l: usize, m: usize, d: usize)
+    requires literals { used + l ≤ length bytes.now }
+    requires distance { (0 < d) × (d ≤ length out.old + l) }
+    requires room { length out.old + l + m ≤ 9223372036854775807 }
+    ensures exact { out.new ≡ specs.extend out.old bytes.now used l m d }
+    ensures count { length out.new ≡ length out.old + l + m }
+{
+    append(out, bytes.split_at(used).1.split_at(l).0);
+    forward(out, m, d);
+}
+
+pub fn scalar(out: &mut Vec<u8>, bytes: &[u8], used: usize, l: usize, m: usize, d: usize)
+    requires literals { used + l ≤ length bytes.now }
+    requires distance { (0 < d) × (d ≤ length out.old + l) }
+    requires room { length out.old + l + m ≤ 9223372036854775807 }
+    ensures exact { out.new ≡ specs.extend out.old bytes.now used l m d }
+    ensures count { length out.new ≡ length out.old + l + m }
+{
+    out.extend_from_slice(bytes.split_at(used).1.split_at(l).0);
+    periodic(out, m, d);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{reference, scalar};
+
+    #[test]
+    fn crosses_literal_boundary() {
+        let mut x = Vec::new();
+        x.push(b'a');
+        let mut y = Vec::new();
+        y.push(b'a');
+        reference(&mut x, b"-bc-", 1, 2, 7, 3);
+        scalar(&mut y, b"-bc-", 1, 2, 7, 3);
+        assert!(x.as_slice() == b"abcabcabca" && y.as_slice() == x.as_slice());
+    }
+}

@@ -1,0 +1,64 @@
+from RattleGenerated.Prelude use
+    Err, Ok, [], false, true, refl, ◌++◌, ◌∷◌, ◌≡◌
+from Rattle.claims.specs.Inputs use
+    Bytes, zeros, packed, basic_frame, omitted_frame, split_words, reuse_words, f0, f1, f2, fr
+from Rattle.dictionary.specs use read, complete, frequencies
+from Rattle.wire.types use Reason
+from Rattle.dictionary.types use Book
+from std.Path use ap, ◌∙◌
+use Rattle.weights.specs as w
+
+-- Expected counts in L, M, D, X order, specified separately from the bytes.
+abbrev pub counts : Bytes → Bytes → Bytes
+counts l d = zeros 4 ++ l ++ zeros 14 ++ [ 64 ] ++ zeros 19
+    ++ d ++ zeros 62 ++ zeros 88 ++ [ 1024 ] ++ zeros 167
+
+abbrev pub basic_counts : Bytes
+basic_counts = counts [ 64, 0 ] [ 0, 256 ]
+abbrev pub split_counts : Bytes
+split_counts = counts [ 3, 61 ] [ 0, 256 ]
+abbrev pub reuse_counts : Bytes
+reuse_counts = counts [ 64, 0 ] [ 128, 128 ]
+
+pub packed_values : w.decode packed true 32 ≡ Ok basic_counts
+unfolding w.decode w.after w.code w.peek
+packed_values = refl
+
+pub split_values : w.decode split_words false 50 ≡ Ok split_counts
+unfolding w.decode w.after w.code
+split_values = refl
+
+pub reuse_values : w.decode reuse_words false 50 ≡ Ok reuse_counts
+unfolding w.decode w.after w.code
+reuse_values = refl
+
+pub no_weights : read omitted_frame [] ≡ Err (Reason.MissingWeights, 168)
+unfolding read w.decode
+no_weights = refl
+
+abbrev pub basic_book : Book
+basic_book = complete basic_counts
+abbrev pub split_book : Book
+split_book = complete split_counts
+abbrev pub reuse_book : Book
+reuse_book = complete reuse_counts
+
+-- Open the 360-step parser only in the three equalities above. Admission
+-- checks the sums on those known lists, once for each distinct set.
+pub admitted : read basic_frame packed ≡ Ok basic_book
+unfolding read
+admitted = ap (frequencies 32) packed_values ∙ refl
+
+pub admitted0 : read f0 split_words ≡ Ok split_book
+unfolding read
+admitted0 = ap (frequencies 50) split_values ∙ refl
+pub admitted1 : read f1 split_words ≡ Ok split_book
+unfolding read
+admitted1 = admitted0
+pub admitted2 : read f2 split_words ≡ Ok split_book
+unfolding read
+admitted2 = admitted0
+
+pub admitted_reuse : read fr reuse_words ≡ Ok reuse_book
+unfolding read
+admitted_reuse = ap (frequencies 50) reuse_values ∙ refl

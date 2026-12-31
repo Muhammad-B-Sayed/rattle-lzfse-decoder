@@ -1,0 +1,87 @@
+-- The loop index counts symbols, even when the symbol consumes no bits.
+-- The record list is a mathematical observation. Ordinary decode retains
+-- just the first projection. On failure both projections stay fixed.
+from Prim.Native.Nat use zero, suc
+from RattleGenerated.Prelude use
+    Err, List, Ok, Result, [], inl, inr, refl, ℕ, ◌+◌, ◌++◌, ◌∷◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from Rattle.wire.types use Reason
+from native.List use length, length-append
+from std.Path use sym, ◌∙◌
+
+abbrev pub Failure : Type 0
+Failure = Reason × ℕ
+
+abbrev pub Step : Type 0 → Type 0 → Type 0
+Step S R = ℕ → S → Result (S × R) Failure
+
+abbrev pub Report : Type 0 → Type 0 → Type 0
+Report S R = Result S Failure × List R
+
+mod _ {S R : Type 0} where
+  abbrev pub commit : List R → Result (S × R) Failure → Report S R
+  commit log (Err e) = (Err e, log)
+  commit log (Ok (s, r)) = (Ok s, log ++ [ r ])
+
+  abbrev pub advance : Step S R → ℕ → Report S R → Report S R
+  advance step i (Err e, log) = (Err e, log)
+  advance step i (Ok s, log) = commit log (step i s)
+
+  unfoldable pub after : Step S R → S → ℕ → Report S R
+  after step first zero = (Ok first, [])
+  after step first (suc i) = advance step i (after step first i)
+
+  pub initial : (step : Step S R) (first : S) → after step first 0 ≡ (Ok first, [])
+  unfolding after
+  initial step first = refl
+
+  pub equation : (step : Step S R) (first : S) (i : ℕ)
+      → after step first (suc i) ≡ advance step i (after step first i)
+  unfolding after
+  equation step first i = refl
+
+  pub more : (step : Step S R) (first s t : S) (i : ℕ) (r : R)
+      → (after step first i).0 ≡ Ok s → step i s ≡ Ok (t, r)
+      → after step first (i + 1) ≡ (Ok t, (after step first i).1 ++ [ r ])
+  more step first s t i r prior ok =
+      let next : i + 1 ≡ suc i = omega in
+      rw (next, equation step first i) (go (after step first i) prior)
+    where
+      go : (v : Report S R) → v.0 ≡ Ok s → advance step i v ≡ (Ok t, v.1 ++ [ r ])
+      go (Err _, _) h = absurd cc
+      go (Ok a, log) h = grind
+
+  pub fixed : (step : Step S R) (first : S) (n i : ℕ) (e : Failure) (log : List R)
+      → i ≤ n → after step first i ≡ (Err e, log)
+      → after step first n ≡ (Err e, log)
+  fixed step first zero i e log le h = grind
+  fixed step first (suc n) i e log le h =
+      let cases : (i ≡ suc n) ⊎ (i ≤ n) = omega in
+      elim cases [
+        inl eq ↦ cc
+      | inr small ↦ rw (equation step first n, fixed step first n i e log small h) refl
+      ]
+
+  pub stopped : (step : Step S R) (first s : S) (i n : ℕ) (e : Failure)
+      → (after step first i).0 ≡ Ok s → i < n → step i s ≡ Err e
+      → after step first n ≡ (Err e, (after step first i).1)
+  stopped step first s i n e prior lt bad =
+      fixed step first n (suc i) e (after step first i).1 lt
+        (equation step first i ∙ go (after step first i) prior)
+    where
+      go : (v : Report S R) → v.0 ≡ Ok s → advance step i v ≡ (Err e, v.1)
+      go (Err _, _) h = absurd cc
+      go (Ok a, log) h = grind
+
+  pub bounded : (step : Step S R) (first : S) (n : ℕ)
+      → length (after step first n).1 ≤ n
+  bounded step first zero = rw (initial step first) omega
+  bounded step first (suc n) = rw (equation step first n)
+      (go (after step first n) (bounded step first n))
+    where
+      appended : (log : List R) (a : Result (S × R) Failure) → length log ≤ n
+          → length (commit log a).1 ≤ suc n
+      appended log (Err e) h = omega
+      appended log (Ok (s, r)) h = omega (length-append log [ r ])
+      go : (v : Report S R) → length v.1 ≤ n → length (advance step n v).1 ≤ suc n
+      go (Err e, log) h = omega
+      go (Ok s, log) h = appended log (step n s) h

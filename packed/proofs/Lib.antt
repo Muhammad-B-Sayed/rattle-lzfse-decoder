@@ -1,0 +1,38 @@
+from RattleGenerated.Prelude use ThisTarget, length, ◌<◌
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use with_elements, with_powers
+from Rattle.tables.specs use initial, advance, pushed, build_bounded, row_bounds, Bounds
+from Rattle.compact.specs use crow
+from Rattle.dictionary.specs use inside
+from Rattle.packed.specs use append_x, append_c, select_x, select_c, loaded_x
+from native.List use length-map
+from std.List use append-nil, append_assoc
+from std.Path use subst, sym, ◌∙◌
+
+from Rattle.packed.crate.needs use
+    literal_run-literal-requires-goal, literal-returns-clause-bounds-goal, command-returns-clause-bounds-goal
+from Rattle.packed.specs use literals, commands, empty_positive, extend_positive
+
+pub ruleset default_tactic = (with_elements, with_powers, length-map,
+    append-nil, append_assoc, append_x, append_c, empty_positive, extend_positive, initial, advance,
+    pushed, row_bounds, build_bounded, inside, select_x, select_c)
+
+pub literal_run-literal-requires {𝓁} : literal_run-literal-requires-goal {𝓁}
+literal_run-literal-requires k =
+    let h = row_bounds 3 k.args.s k.args.f k.loop-j.j k.requires.symbol k.requires.fits k.loop-j-test.is in
+    subst (Bounds 3) (sym k.prove) h
+
+pub literal-returns-clause-bounds {𝓁} : literal-returns-clause-bounds-goal {𝓁}
+literal-returns-clause-bounds k =
+    subst (Bounds 3) (sym k.expand_literal.ensures.value)
+        (loaded_x k.args.rows.now k.element-rows.value k.requires.table k.element-rows.is)
+
+pub command-returns-clause-bounds {𝓁} : command-returns-clause-bounds-goal {𝓁}
+command-returns-clause-bounds k =
+    let rows = k.args.rows.now in
+    let i = k.args.i in
+    let fits : i < length (commands rows) = omega (k.requires.table.0, k.requires.index) in
+    let sel = select_c rows i k.element-rows.value (omega (fits, length-map rows crow)) k.element-rows.is in
+    subst (Bounds k.args.kind) (sym (k.expand_command.ensures.value ∙ sel))
+        (inside k.args.kind (commands rows) i k.requires.table fits)

@@ -1,0 +1,33 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.tables.crate.given {𝓁} as given
+from Rattle.tables.specs use sum, runs, build, Partial
+use Rattle.tables.specs.Prefix as p
+from RattleGenerated.Prelude use length, ◌*◌, ◌+◌, ◌++◌, ◌≡◌, ◌≤◌
+
+abbrev pub valid : given.valid-given
+valid = record {
+  loop-f = λ now.
+      (now.total + sum now.f-iterator ≡ sum now.counts.now)
+      × (now.total + length now.f-iterator * 65535 ≤ 256 * 65535);
+}
+
+abbrev pub construct : given.construct-given
+construct = record {
+  loop-f = λ now.
+      (now.s + length now.f-iterator ≡ length now.counts.now)
+      × (length now.rows + sum now.f-iterator ≡ sum now.counts.now)
+      × p.Prefix now.kind now.counts.now now.s now.f-iterator now.rows
+      × (now.rows ++ runs now.kind now.s now.f-iterator ≡ build now.counts.now now.kind);
+}
+
+abbrev pub direct_run : given.direct_run-given
+direct_run = record {
+  loop-j = λ now. Partial now.kind now.s now.f now.args.rows.old now.j now.rows.old;
+}
+
+abbrev pub split_run : given.split_run-given
+split_run = record {
+  loop-j = λ now. Partial now.kind now.s now.f now.args.rows.old now.j now.rows.old;
+}

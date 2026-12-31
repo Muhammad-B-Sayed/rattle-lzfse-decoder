@@ -1,0 +1,76 @@
+-- Connect each fixed block to the complete stream, including its end tag.
+from RattleGenerated.Prelude use Err, Ok, [], refl, ℕ, ◌-◌, ◌≡◌
+from Rattle.claims.specs.Inputs use
+    Bytes, eos, basic, omitted, later, split0, split1, split2, reuse
+from Rattle.claims.specs.Frames use
+    basic_header, first_header, remaining, second_header, header0, header1, header2, reuse_header
+from Rattle.claims.specs.Blocks use
+    basic_block, block0, block1, block2, reuse_block, absent_block
+from Rattle.format.specs.Stream use decode, walk, walk_step, decode_step, on_frame, finish_block
+from Rattle.format.specs.Fold use next, stop, resume
+from Rattle.body.specs use ResultLog
+from Rattle.wire.types use Reason
+from native.List use drop
+from std.Path use ap, ◌∙◌
+from text.TextBytes use bytes
+
+follow : (limit : ℕ) (input : Bytes) (end : ℕ) (out rest : Bytes)
+    → decode_step limit 0 input [] ≡ next end out
+    → drop (end - 0) input ≡ rest → decode limit input ≡ walk limit out end rest
+follow limit input end out rest step tail =
+    walk_step limit [] 0 input
+    ∙ ap (resume (λ a. a) (walk limit) 0 input) step
+    ∙ ap (walk limit out end) tail
+
+done : (limit : ℕ) (out : Bytes) (p : ℕ) → walk limit out p eos ≡ Ok out
+done limit out p = walk_step limit out p eos
+
+pub basic_step : decode_step 4 0 basic [] ≡ next 136 (bytes "XXXX")
+basic_step = ap (on_frame 4 0 basic []) basic_header
+    ∙ ap (λ (r : ResultLog). finish_block 136 r.0) basic_block
+
+pub basic_decode : decode 4 basic ≡ Ok (bytes "XXXX")
+basic_decode =
+    follow 4 basic 136 (bytes "XXXX") eos basic_step refl
+    ∙ done 4 (bytes "XXXX") 136
+
+pub split0_decode : decode 4 split0 ≡ Ok (bytes "XXXX")
+split0_decode =
+    follow 4 split0 781 (bytes "XXXX") eos
+      (ap (on_frame 4 0 split0 []) header0
+       ∙ ap (λ (r : ResultLog). finish_block 781 r.0) block0) refl
+    ∙ done 4 (bytes "XXXX") 781
+
+pub split1_decode : decode 4 split1 ≡ Ok (bytes "XXXX")
+split1_decode =
+    follow 4 split1 781 (bytes "XXXX") eos
+      (ap (on_frame 4 0 split1 []) header1
+       ∙ ap (λ (r : ResultLog). finish_block 781 r.0) block1) refl
+    ∙ done 4 (bytes "XXXX") 781
+
+pub split2_decode : decode 4 split2 ≡ Ok (bytes "XXXX")
+split2_decode =
+    follow 4 split2 781 (bytes "XXXX") eos
+      (ap (on_frame 4 0 split2 []) header2
+       ∙ ap (λ (r : ResultLog). finish_block 781 r.0) block2) refl
+    ∙ done 4 (bytes "XXXX") 781
+
+pub reuse_decode : decode 8 reuse ≡ Ok (bytes "XXXXXXXX")
+reuse_decode =
+    follow 8 reuse 781 (bytes "XXXXXXXX") eos
+      (ap (on_frame 8 0 reuse []) reuse_header
+       ∙ ap (λ (r : ResultLog). finish_block 781 r.0) reuse_block) refl
+    ∙ done 8 (bytes "XXXXXXXX") 781
+
+pub first_step : decode_step 8 0 later [] ≡ next 136 (bytes "XXXX")
+first_step = ap (on_frame 8 0 later []) first_header
+    ∙ ap (λ (r : ResultLog). finish_block 136 r.0) basic_block
+
+pub second_step : decode_step 8 136 omitted (bytes "XXXX") ≡ stop (Err (Reason.MissingWeights, 168))
+second_step = ap (on_frame 8 136 omitted (bytes "XXXX")) second_header
+    ∙ ap (λ (r : ResultLog). finish_block 176 r.0) absent_block
+
+pub omitted_later : decode 8 later ≡ Err (Reason.MissingWeights, 168)
+omitted_later = follow 8 later 136 (bytes "XXXX") omitted first_step remaining
+    ∙ walk_step 8 (bytes "XXXX") 136 omitted
+    ∙ ap (resume (λ a. a) (walk 8) 136 omitted) second_step

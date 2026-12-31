@@ -1,0 +1,81 @@
+-- Alphabet order on the wire is L, M, D, X.
+from Prim.Native.Nat use zero, suc, log2
+from RattleGenerated.Prelude use
+    Bool, List, Some, [], cond, eqb, ltb, length, true, ℕ, ◌*◌, ◌++◌, ◌+◌,
+    ◌-◌, ◌%◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌
+from Rattle.wire.types use Row
+from native.List use get_elem?
+
+abbrev pub symbols : ℕ → ℕ
+symbols a = cond (ltb a 2) 20 (cond (eqb a 2) 64 256)
+
+abbrev pub bits : ℕ → ℕ
+bits a = cond (ltb a 2) 6 (cond (eqb a 2) 8 10)
+
+abbrev pub states : ℕ → ℕ
+states a = cond (ltb a 2) 64 (cond (eqb a 2) 256 1024)
+
+abbrev pub max_bits : ℕ → ℕ
+max_bits a = cond (eqb a 0) 14 (cond (eqb a 1) 17 (cond (eqb a 2) 23 10))
+
+abbrev pub max_value : ℕ → ℕ
+max_value a = cond (eqb a 0) 315 (cond (eqb a 1) 2359 (cond (eqb a 2) 262139 255))
+
+abbrev pub sum : List ℕ → ℕ
+sum [] = 0
+sum (f ∷ fs) = f + sum fs
+
+abbrev pub valid : List ℕ → ℕ → Bool
+valid fs a = eqb (sum fs) (states a)
+
+-- The last four L and M symbols. D has four consecutive codes for
+-- each extra-bit count, starting at 4 * (2^e - 1).
+abbrev pub l_code : ℕ → ℕ × ℕ
+l_code s = cond (ltb s 16) (0, s) (cond (eqb s 16) (2, 16)
+    (cond (eqb s 17) (3, 20) (cond (eqb s 18) (5, 28) (8, 60))))
+
+abbrev pub m_code : ℕ → ℕ × ℕ
+m_code s = cond (ltb s 16) (0, s) (cond (eqb s 16) (3, 16)
+    (cond (eqb s 17) (5, 24) (cond (eqb s 18) (8, 56) (11, 312))))
+
+abbrev pub d_code : ℕ → ℕ × ℕ
+d_code s = (s / 4, (4 + s % 4) * 2 ^ (s / 4) - 4)
+
+abbrev pub code : ℕ → ℕ → ℕ × ℕ
+code a s = cond (eqb a 0) (l_code s) (cond (eqb a 1) (m_code s)
+    (cond (eqb a 2) (d_code s) (0, s)))
+
+abbrev pub shift : ℕ → ℕ → ℕ
+shift b u = b - log2 u
+
+abbrev pub split : ℕ → ℕ → ℕ
+split b f = (2 * 2 ^ b) / 2 ^ shift b f - f
+
+abbrev pub row : ℕ → ℕ → ℕ → ℕ → Row
+row a s f j =
+    let k = shift (bits a) (f + j) in
+    record { symbol = s; width = k; base = (f + j) * 2 ^ k - states a;
+             extra = (code a s).0; value = (code a s).1; }
+
+-- A slice of one symbol's run, starting at j and containing n rows.
+abbrev pub segment : ℕ → ℕ → ℕ → ℕ → ℕ → List Row
+segment a s f j zero = []
+segment a s f j (suc n) = row a s f j ∷ segment a s f (j + 1) n
+
+abbrev pub runs : ℕ → ℕ → List ℕ → List Row
+runs a s [] = []
+runs a s (f ∷ fs) = segment a s f 0 f ++ runs a (s + 1) fs
+
+abbrev pub build : List ℕ → ℕ → List Row
+build fs a = runs a 0 fs
+
+abbrev pub Bounds : ℕ → Row → Type 0
+Bounds a r =
+    (r.symbol < symbols a) × (r.width ≤ bits a)
+    × (r.base + 2 ^ r.width ≤ states a)
+    × (r.width + r.extra ≤ max_bits a)
+    × (r.value + 2 ^ r.extra ≤ max_value a + 1)
+    × (r.extra ≡ (code a r.symbol).0) × (r.value ≡ (code a r.symbol).1)
+
+abbrev pub Bounded : ℕ → List Row → Type 0
+Bounded a rows = (i : ℕ) (r : Row) → get_elem? rows i ≡ Some r → Bounds a r

@@ -1,0 +1,83 @@
+-- The load ends at the byte containing bit p - 1. Keep the byte index j
+-- through all four transitions. Only the low byte of a is a count.
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use inl, inr, bit_and, ℕ, ◌+◌, ◌*◌, ◌-◌, ◌%◌, ◌/◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, ◌^◌
+from Rattle.backward.specs use aligned, bits, bits-bound, split, join
+from Rattle.four.specs use Words, Good, slot, width, base, read
+from RattleAssembly.State use joined, size8
+from native.Bits use bit_and-two-pow-sub-one
+from native.List use length
+from native.Nat use mod-one
+from std.Path use refl, ap, sym, ◌∙◌
+
+abbrev pub offset : ℕ → ℕ
+offset p = (p - 57) / 8
+
+pub open_window : (span : Words) (p : ℕ) → 64 ≤ p → p ≤ 8 * length span → p < 2 ^ 64 →
+    let t = (p + 2 ^ 64 - 57) % 2 ^ 64 in
+    let j = offset p in
+    let a = ((bit_and t 7 % 2 ^ 64) + 57) % 2 ^ 64 in
+    (j + 8 ≤ length span) × (t / 8 ≡ j) × (57 ≤ a) × (a ≤ 64) × (8 * j + a ≡ p)
+open_window span p lo hi word = omega (bit_and-two-pow-sub-one 3 ((p + 2 ^ 64 - 57) % 2 ^ 64))
+
+-- Join exactly the bytes in the original stream. High bits above the
+-- initial cursor can be nonzero after the first group.
+pub word : (span : Words) (j n : ℕ) (mem : ℕ → ℕ) →
+    ((i : ℕ) → mem i ≡ slot span i) →
+    joined size8 n (λ i. mem (j + i)) ≡ bits span (8 * j) (8 * n)
+unfolding joined
+word span j zero mem same = refl
+word span j (suc n) mem same =
+    let hi = 8 * j + 8 * n in
+    let byte : bits span hi 8 ≡ mem (j + n) % 256 =
+        aligned span hi 8 omega omega ∙ ap (λ i. slot span i % 256) (show j n)
+        ∙ ap (λ x. x % 256) (sym (same (j + n))) in
+    let widen : 8 * suc n ≡ 8 * n + 8 = omega in
+    rw (widen, join span (8 * j) (8 * n) 8, byte, word span j n mem same)
+  where
+    show : (a b : ℕ) → (8 * a + 8 * b) / 8 ≡ a + b
+    show a b = omega
+
+-- Drop the lower bits and keep just the requested field. With zero
+-- width the mask must give zero even when SHRX wraps the count at 64.
+pub field : (xs : Words) (lo k w : ℕ) → k + w ≤ 64 →
+    bits xs lo 64 / 2 ^ (k % 64) % 2 ^ w ≡ bits xs (lo + k) w
+field xs lo k w inside =
+    let cases : (k < 64) ⊎ (k ≡ 64) = omega in
+    elim cases [
+      inl small ↦
+        let adjust : k % 64 ≡ k = omega in
+        let rest = 64 - k in
+        let total : 64 ≡ k + rest = omega in
+        let cut = ap (λ n. bits xs lo n / 2 ^ k) total ∙ (split xs lo k rest).1 in
+        let top : rest ≡ w + (rest - w) = omega in
+        let piece = ap (λ n. bits xs (lo + k) n % 2 ^ w) top ∙ (split xs (lo + k) w (rest - w)).0 in
+        rw (adjust, cut) piece
+    | inr full ↦
+        let empty : w ≡ 0 = omega in
+        rw empty (mod-one _)
+    ]
+
+abbrev pub sub : ℕ → ℕ → ℕ
+sub a r = (a + 2 ^ 64 - r / 256) % 2 ^ 64
+
+abbrev pub successor : ℕ → ℕ → ℕ → ℕ
+successor w a r =
+    (r / 256 / 256 + w / 2 ^ (sub a r % 64) % 2 ^ (r / 256 % 256)) % 2 ^ 64
+
+pub transition : (xs : Words) (j a p r : ℕ) →
+    r < 2 ^ 32 → Good r → 10 ≤ a % 256 → a % 256 ≤ 64 → 8 * j + a % 256 ≡ p →
+    let t = read xs p r in
+    (successor (bits xs (8 * j) 64) a r ≡ t.1) × (t.1 < 1024)
+    × (sub a r % 256 + width r ≡ a % 256) × (8 * j + sub a r % 256 ≡ t.2)
+transition xs j a p r bound good lo hi pos =
+    let k = sub a r % 256 in
+    let w = width r in
+    let count : k + w ≡ a % 256 = omega good.0 in
+    let mask : sub a r % 64 ≡ k % 64 = omega in
+    let slice = field xs (8 * j) k w (omega count) in
+    let low : 8 * j + k ≡ p - w = omega count in
+    let exact = slice ∙ ap (λ q. bits xs q w) low in
+    let fits : base r + bits xs (p - w) w < 1024 =
+          omega (good.1, bits-bound xs (p - w) w) in
+    (rw (mask, exact) (omega fits), fits, count, low)

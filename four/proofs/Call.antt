@@ -1,0 +1,74 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Call {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.four.crate.assembly as assembly
+from Rattle.four.specs use Words, Result, Table, slot, prefix
+from RattleGenerated.Prelude use
+    List, [], length, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌
+from RattleAssembly.Body use Argument, Body, array, passed, shared_slice, unique, unique_slice, unsigned
+from RattleAssembly.Calls use Entry, Passed, Scalar, word_at
+from RattleAssembly.Proofs.Running use Contents, From, job
+from RattleAssembly.State use
+    Registers, lane, r10, r12, r13, r14, r15, r8, r9, rax, rbp, rbx, rdi, rdx, rsp,
+    size8, size32, size64
+from std.Option use some
+
+abbrev pub body : Body
+body = assembly.prefix-body {𝓁}
+
+abbrev pub arguments : (rows span out state : Words) → List Argument
+arguments rows span out state = [ shared_slice (unsigned size32) rows,
+    shared_slice (unsigned size8) span, unique_slice (unsigned size8) out,
+    unique (array (unsigned size64) 5) state ]
+
+pub record Call : Type 0 where
+  pub rows : Words
+  pub span : Words
+  pub out : Words
+  pub state : Words
+  pub entry : Entry
+  pub table : Table rows
+  pub row : (j : ℕ) → j < 1024 → slot rows j < 2 ^ 32
+  pub fits :
+      (entry.general rdi + 4 * length rows < 2 ^ 64)
+      × (entry.general rdx + length span < 2 ^ 64)
+      × (entry.general r8 + length out < 2 ^ 64)
+      × (word_at entry 6 + 40 < 2 ^ 64)
+      × (entry.general rsp + 16 < 2 ^ 64)
+      × (length span ≤ 4294967295) × (length out ≤ 40000)
+
+mod _ (it : Call) where
+  abbrev pub answer : Result
+  answer = prefix it.rows it.span it.out it.state
+
+  abbrev pub params : List Passed
+  params = passed (arguments it.rows it.span it.out it.state) (answer.1, (answer.2, tt))
+
+  abbrev pub At : ℕ → Registers → Contents → Type 0
+  At = From (job body.code params (some (Scalar.word size64 answer.0)) it.entry)
+
+  -- The four nonvolatile registers live in caller-saved XMM registers
+  -- until exit. RAX is the output index, so no extra length is saved.
+  abbrev pub Fixed : ℕ → Registers → Type 0
+  Fixed i s =
+      (s.general rdi ≡ it.entry.general rdi) × (s.general rdx ≡ it.entry.general rdx)
+      × (s.general r8 ≡ it.entry.general r8) × (s.general r9 ≡ length it.out)
+      × (s.general rsp ≡ it.entry.general rsp) × (s.general rbx ≡ it.entry.general rbx)
+      × (s.general rbp ≡ it.entry.general rbp)
+      × (lane size64 0 (s.vector 0) ≡ it.entry.general r12)
+      × (lane size64 0 (s.vector 1) ≡ it.entry.general r13)
+      × (lane size64 0 (s.vector 2) ≡ it.entry.general r14)
+      × (lane size64 0 (s.vector 3) ≡ it.entry.general r15)
+      × (s.general rax ≡ i)
+
+  abbrev pub Holds : Words → Contents → Type 0
+  Holds out c =
+      ((j : ℕ) → c 0 j ≡ slot it.rows j)
+      × ((j : ℕ) → c 1 j ≡ slot it.span j)
+      × ((j : ℕ) → c 2 j ≡ slot out j)
+      × (c 5 0 ≡ word_at it.entry 6)
+
+  abbrev pub Start : ℕ → Words → Registers → Type 0
+  Start i state s =
+      Fixed i s × (s.general r10 ≡ slot state 0)
+      × (s.general r12 ≡ slot state 1) × (s.general r13 ≡ slot state 2)
+      × (s.general r14 ≡ slot state 3) × (s.general r15 ≡ slot state 4)

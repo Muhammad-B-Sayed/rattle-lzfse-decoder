@@ -1,0 +1,141 @@
+-- Compare three executions of the same frame step. The first only
+-- decodes, the second keeps batches, the third appends individual events.
+from Prim.Native.Nat use ℕ, zero, suc, ◌+◌, ◌-◌, ◌≤◌
+from RattleGenerated.Prelude use List, [], ◌∷◌, ◌++◌, length, ⊤
+from Rattle.format.specs.Layout use Bytes
+from Rattle.format.specs.Stream use Answer, decode_step, decode_progress, decode, walk
+from Rattle.format.specs.Fold use
+    Move, stop, next, Step, Progress, Shorter, Run, Exhausted, Done, run, total, enough, resume
+from Rattle.format.specs.Inspection use batch
+from Rattle.wire.types use Frame, Row, LitRec, CmdRec
+from Rattle.body.types use Batch
+from Rattle.body.specs use Bounded
+from Rattle.dictionary.specs use Good
+from Rattle.dictionary.types use Book
+from native.List use drop, lengths
+from std.List use append_assoc, append-nil
+from std.Path use ◌≡◌, refl, subst
+
+pub data Event : Type 0 where
+  header : Frame → Event
+  weight : ℕ → ℕ → ℕ → Event
+  table : ℕ → ℕ → ℕ → Row → Event
+  literal : LitRec → Event
+  command : CmdRec → Event
+
+-- W has the flat index used by render.frequency. T uses local row indices.
+abbrev pub lines : {A : Type 0} → (ℕ → A → Event) → ℕ → List A → List Event
+lines emit i [] = []
+lines emit i (a ∷ rest) = emit i a ∷ lines emit (i + 1) rest
+
+abbrev pub events : Batch → List Event
+events Batch.Empty = []
+events (Batch.Tables f b) =
+    [ header f ] ++ lines (weight f.start) 0 b.counts
+    ++ lines (table f.start 0) 0 b.l ++ lines (table f.start 1) 0 b.m
+    ++ lines (table f.start 2) 0 b.d ++ lines (table f.start 3) 0 b.x
+events (Batch.Commands f xs cs) =
+    [ header f ] ++ lines (λ _. literal) 0 xs ++ lines (λ _. command) 0 cs
+
+pub line_count : {A : Type 0} (emit : ℕ → A → Event) (i : ℕ) (xs : List A) →
+    length (lines emit i xs) ≡ length xs
+line_count emit i [] = refl
+line_count emit i (x ∷ xs) = omega (line_count emit (i + 1) xs)
+
+pub table_count : (f : Frame) (b : Book) → Good b →
+    length (events (Batch.Tables f b)) ≡ 1769
+table_count f b good = grind (lengths, line_count)
+
+pub command_count : (f : Frame) (xs : List LitRec) (cs : List CmdRec) →
+    length (events (Batch.Commands f xs cs)) ≡ 1 + length xs + length cs
+command_count f xs cs = grind (lengths, line_count)
+
+pub frame_bound : (b : Batch) → Bounded b → length (events b) ≤ 50001
+frame_bound Batch.Empty h = omega
+frame_bound (Batch.Tables f b) h = omega (table_count f b h)
+frame_bound (Batch.Commands f xs cs) h = omega (command_count f xs cs)
+
+abbrev pub flatten : List Batch → List Event
+flatten [] = []
+flatten (x ∷ xs) = events x ++ flatten xs
+
+pub join : (xs : List Batch) (b : Batch) → flatten (xs ++ [ b ]) ≡ flatten xs ++ events b
+join [] b = append-nil (events b)
+join (x ∷ xs) b = rw (join xs b, append_assoc) refl
+
+mod _ {A : Type 0} where
+  abbrev pub attach : Move Bytes Answer → List A → Move (Bytes × List A) (Answer × List A)
+  attach (stop a) log = stop (a, log)
+  attach (next q y) log = next q (y, log)
+
+  abbrev pub observe : (Batch → List A) → ℕ → ℕ → Step (Bytes × List A) (Answer × List A)
+  observe emit mode limit p x (y, log) =
+      attach (decode_step limit p x y) (log ++ emit (batch mode limit p x y))
+
+  pub shorter : (p : ℕ) (x : Bytes) (m : Move Bytes Answer) (log : List A)
+      → Shorter p x m → Shorter p x (attach m log)
+  shorter p x (stop _) log h = tt
+  shorter p x (next _ _) log h = h
+
+  pub progress : (emit : Batch → List A) (mode limit : ℕ) → Progress (observe emit mode limit)
+  progress emit mode limit p x (y, log) =
+      shorter p x (decode_step limit p x y) (log ++ emit (batch mode limit p x y))
+              (decode_progress limit p x y)
+
+  abbrev pub collect : (Batch → List A) → ℕ → ℕ → Bytes → Answer × List A
+  collect emit mode limit input =
+      total (observe emit mode limit) (progress emit mode limit) ([], []) 0 input
+
+abbrev pub single : Batch → List Batch
+single b = [ b ]
+
+-- Exhaustion is ruled out separately by the byte fold.
+abbrev pub Same : Run Answer → Run (Answer × List Batch) → Run (Answer × List Event) → Type 0
+Same Exhausted _ _ = ⊤
+Same (Done a) (Done (b, groups)) (Done (c, log)) = (a ≡ b) × (a ≡ c) × (flatten groups ≡ log)
+Same (Done _) Exhausted _ = ⊥
+Same (Done _) (Done _) Exhausted = ⊥
+
+pub follow : (n mode limit p : ℕ) (x y : Bytes) (bs : List Batch) (es : List Event)
+    → flatten bs ≡ es →
+    Same (run n (decode_step limit) y p x)
+         (run n (observe single mode limit) (y, bs) p x)
+         (run n (observe events mode limit) (y, es) p x)
+follow zero mode limit p x y bs es same = tt
+follow (suc n) mode limit p x y bs es same =
+    go (decode_step limit p x y) (batch mode limit p x y)
+       (λ q z r h. follow n mode limit q (drop (q - p) x) z (bs ++ [ r ]) (es ++ events r) h)
+  where
+    go : (m : Move Bytes Answer) (r : Batch) →
+        ((q : ℕ) (z : Bytes) (t : Batch) → flatten (bs ++ [ t ]) ≡ es ++ events t →
+          Same (run n (decode_step limit) z q (drop (q - p) x))
+               (run n (observe single mode limit) (z, bs ++ [ t ]) q (drop (q - p) x))
+               (run n (observe events mode limit) (z, es ++ events t) q (drop (q - p) x))) →
+        Same (resume Done (run n (decode_step limit)) p x m)
+             (resume Done (run n (observe single mode limit)) p x (attach m (bs ++ [ r ])))
+             (resume Done (run n (observe events mode limit)) p x (attach m (es ++ events r)))
+    go (stop a) r _ = (refl, refl, rw (join bs r, same) refl)
+    go (next q z) r recur = recur q z r (rw (join bs r, same) refl)
+
+pub exact : (mode limit : ℕ) (input : Bytes)
+    → (decode limit input ≡ (collect single mode limit input).0)
+    × (decode limit input ≡ (collect events mode limit input).0)
+    × (flatten (collect single mode limit input).1 ≡ (collect events mode limit input).1)
+unfolding walk
+exact mode limit input =
+    let n = suc (length input) in
+    let a = enough (decode_step limit) (decode_progress limit) [] 0 input n omega in
+    let b = enough (observe single mode limit) (progress single mode limit) ([], []) 0 input n omega in
+    let c = enough (observe events mode limit) (progress events mode limit) ([], []) 0 input n omega in
+    let first = subst (λ r. Same r (run n (observe single mode limit) ([], []) 0 input)
+                                  (run n (observe events mode limit) ([], []) 0 input))
+                      a (follow n mode limit 0 input [] [] [] refl) in
+    let second = subst (λ r. Same (Done (decode limit input)) r
+                                   (run n (observe events mode limit) ([], []) 0 input)) b first in
+    show (collect single mode limit input) (collect events mode limit input)
+        (subst (Same (Done (decode limit input)) (Done (collect single mode limit input))) c second)
+  where
+    show : (b : Answer × List Batch) (c : Answer × List Event) →
+        Same (Done (decode limit input)) (Done b) (Done c) →
+        (decode limit input ≡ b.0) × (decode limit input ≡ c.0) × (flatten b.1 ≡ c.1)
+    show (a, bs) (z, es) h = h

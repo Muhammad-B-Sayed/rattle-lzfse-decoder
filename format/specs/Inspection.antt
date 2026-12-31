@@ -1,0 +1,29 @@
+-- The CLI observes one transition and releases its batch before the next.
+from RattleGenerated.Prelude use
+    Err, Ok, Result, Option, Some, None, List, [], length, eqb, cond, ℕ, ◌||◌
+from Rattle.format.specs.Layout use Bytes, Failure, Parsed, budget
+from Rattle.format.specs.Frame use frame
+from Rattle.format.specs.Fold use Move, next, stop
+from Rattle.format.specs.Stream use Answer
+from Rattle.wire.types use Frame
+from Rattle.body.types use Batch
+use Rattle.format.specs.Fse as fs
+
+abbrev pub movement : Result (Option ℕ) Failure → Bytes → Move Bytes Answer
+movement (Err e) _ = stop (Err e)
+movement (Ok None) y = stop (Ok y)
+movement (Ok (Some q)) y = next q y
+
+abbrev pub admitted : ℕ → ℕ → Bytes → Bytes → Frame → Result ℕ Failure → Batch
+admitted mode p x y f (Err _) = Batch.Empty
+admitted mode p x y f (Ok _) =
+    fs.observe mode f y (fs.weights p x f) (fs.literals p x f) (fs.commands p x f)
+
+abbrev pub records : ℕ → ℕ → ℕ → Bytes → Bytes → Parsed → Batch
+records mode limit p x y (Err _) = Batch.Empty
+records mode limit p x y (Ok f) =
+    cond (eqb f.tag 49 || eqb f.tag 50)
+      (admitted mode p x y f (budget limit (length y) f.raw p)) Batch.Empty
+
+abbrev pub batch : ℕ → ℕ → ℕ → Bytes → Bytes → Batch
+batch mode limit p x y = records mode limit p x y (frame p x)

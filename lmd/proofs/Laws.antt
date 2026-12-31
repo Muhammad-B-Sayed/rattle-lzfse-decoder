@@ -1,0 +1,140 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    length, ℕ, ◌%◌, ◌+◌, ◌-◌, ◌*◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌, ◌⊎◌,
+    Bool, true, false, inl, inr, take, drop
+from Rattle.lmd.specs use Words, Packet, Table, Good, Ready, Cursor, slot, expand, delta,
+    width, allowed, matched, eligible, packet, usable, advance, defer, write, walk, continued, declined, stop, close
+from Rattle.lmd.crate.proofs.Memory use Bytes, valid, snapshot
+from Rattle.lmd.crate.proofs.Ordered use begin, finish
+from Rattle.lmd.crate.proofs.Field use row
+from Rattle.steps.specs use low, high
+from Rattle.tables.specs use states, max_bits
+from Rattle.backward.specs use bits, bits-bound
+from Rattle.chunks.specs use splice
+from std.Path use ap, refl, sym, ◌∙◌
+
+pub single : (span : Words) (p a x : ℕ) → a < 3 → Good a x →
+    let z = delta span p a x in
+    (z.0 ≤ 262139) × (z.1 < states a) × (p - max_bits a ≤ z.2) × (z.2 ≤ p)
+single span p a x kind good =
+    let r = expand a x in
+    let n = x % 64 in
+    let w = bits span (p - n) n in
+    let size : n ≡ r.width + r.extra = omega (good.1,(row a r kind good.0).1) in
+    let bound = high w r.width r.extra (rw (← size) (bits-bound span (p - n) n)) in
+    grind_qf (good.0.2,good.0.3,good.0.4,low w r.extra,bound)
+
+abbrev pub Fields : Packet → ℕ → Type 0
+Fields x p =
+    (64 ≤ x.0) × (x.0 ≤ p) × (x.1 < 64) × (x.2 < 64) × (x.3 < 256)
+    × (x.4 ≤ 262139) × (x.5 ≤ 262139) × (x.6 ≤ 262139)
+
+pub decoded : (rows span s : Words) (end size : ℕ) →
+    Table rows → Cursor span end size s → 128 ≤ slot s 0 →
+    Fields (packet rows span s) (slot s 0)
+unfolding packet
+decoded rows span s end size table ok enough =
+    let x = delta span (slot s 0) 0 (slot rows (slot s 1)) in
+    let y = delta span x.2 1 (slot rows (64 + slot s 2)) in
+    let a = single span (slot s 0) 0 _ omega (table.1 0 (slot s 1) omega ok.3) in
+    let b = single span x.2 1 _ omega (table.1 1 (slot s 2) omega ok.4) in
+    let c = single span y.2 2 _ omega (table.1 2 (slot s 3) omega ok.5) in
+    grind_qf (a,b,c,ok.8)
+
+abbrev pub Fits : Words → Type 0
+Fits s = (length s ≡ 13) × ((i : ℕ) → i < 13 → slot s i < 2 ^ 64)
+
+pub state_bound : (span s : Words) (end size : ℕ) →
+    Cursor span end size s → length span ≤ 4294967295 → end < 2 ^ 63 →
+    size ≤ 40000 → Fits s
+state_bound span s end size ok small total short =
+    (ok.0, λ i hi.
+      let cases : (i ≡ 0) ⊎ (i ≡ 1) ⊎ (i ≡ 2) ⊎ (i ≡ 3) ⊎ (i ≡ 4) ⊎
+             (i ≡ 5) ⊎ (i ≡ 6) ⊎ (i ≡ 7) ⊎ (i ≡ 8) ⊎ (i ≡ 9) ⊎ (i ≡ 10) ⊎
+             (i ≡ 11) ⊎ (i ≡ 12) = omega in
+      grind_qf (ok,cases))
+
+pub paused : (span s : Words) (end size : ℕ) (x : Packet) →
+    Cursor span end size s → length span ≤ 4294967295 → end < 2 ^ 63 →
+    size ≤ 40000 → Fields x (slot s 0) → Fits (defer s x)
+paused span s end size x ok small total short decoded =
+    (refl, λ i hi.
+      let cases : (i ≡ 0) ⊎ (i ≡ 1) ⊎ (i ≡ 2) ⊎ (i ≡ 3) ⊎ (i ≡ 4) ⊎
+             (i ≡ 5) ⊎ (i ≡ 6) ⊎ (i ≡ 7) ⊎ (i ≡ 8) ⊎ (i ≡ 9) ⊎ (i ≡ 10) ⊎
+             (i ≡ 11) ⊎ (i ≡ 12) = omega in
+      grind_qf (ok,decoded,cases))
+
+decide : (b : Bool) → (b ≡ false) ⊎ (b ≡ true)
+decide false = inl refl
+decide true = inr refl
+
+pub output : (z : Words) (c m d : ℕ) →
+    d ≤ c → c + width m ≤ length z → allowed m d ≡ true → Bytes z →
+    (length (matched z c m d) ≡ length z) × Bytes (matched z c m d)
+output z c m d available room safe bytes =
+    let cases : (m ≤ 32) ⊎ (32 < m) = omega in
+    elim cases [
+      inl small ↦
+        let fits : c + 32 ≤ length z = grind_qf in
+        let eq : matched z c m d ≡ splice z c (take 32 (drop (c - d) z)) =
+            grind_qf (snapshot z (c - d) c 32 omega) in
+        rw eq (valid z z c (c - d) 32 fits omega bytes bytes)
+    | inr big ↦
+        finish m z c m d 0 z (grind_qf) available (grind_qf) big omega (begin z c m d bytes)
+    ]
+
+pub next : (rows span out xs s : Words) →
+    Ready rows span out xs s → Bytes out → Bytes xs →
+    usable rows (length xs) s ≡ true →
+    let x = packet rows span s in
+    eligible (length out) (slot s 5) x ≡ true →
+    let fresh = write out xs s x in
+    (length fresh ≡ length out) × Bytes fresh × Ready rows span fresh xs (advance s x)
+unfolding write
+next rows span out xs s ok old literals wanted hit =
+    let x = packet rows span s in
+    let t = slot s 5 in
+    let u = slot s 4 in
+    let c = t + x.4 in
+    let z = splice out t (take 16 (drop u xs)) in
+    let before = decoded rows span s (length out) (length xs) ok.0 ok.6 (grind_qf) in
+    let literal = valid out xs t u 16 (grind_qf) (grind_qf) old literals in
+    let done = output z c x.5 x.6 (grind_qf) (grind_qf literal.0) (grind_qf) literal.1 in
+    let len = done.0 ∙ literal.0 in
+    let clean : Cursor span (length out) (length xs) (advance s x) = grind_qf (before,ok.6) in
+    (len,done.1,(ok.0,ok.1,omega (len,ok.2),omega (len,ok.3),ok.4,ok.5,rw len clean))
+
+abbrev pub Valid : ℕ → Words × Words → Type 0
+Valid end z = (length z.0 ≡ end) × Bytes z.0 × Fits z.1
+
+pub stays : (rows span xs : Words) (n : ℕ) (out s : Words) →
+    Ready rows span out xs s → Bytes out → Bytes xs → slot s 7 ≡ n →
+    Valid (length out) (walk rows span xs n out s)
+stays rows span xs zero out s ok old literals size =
+    rw (close rows span xs out s) (refl,old,state_bound span s _ _ ok.6 ok.1 ok.3 ok.5)
+stays rows span xs (suc n) out s ok old literals size =
+    let x = packet rows span s in
+    let possible = usable rows (length xs) s in
+    let quick = eligible (length out) (slot s 5) x in
+    let cases : (possible ≡ false) ⊎ (possible ≡ true) = decide possible in
+    elim cases [
+      inl final ↦
+        rw (stop rows span xs (suc n) out s final)
+           (refl,old,state_bound span s _ _ ok.6 ok.1 ok.3 ok.5)
+    | inr needed ↦
+        let decision : (quick ≡ false) ⊎ (quick ≡ true) = decide quick in
+        elim decision [
+          inl slow ↦
+            let h = decoded rows span s _ _ ok.0 ok.6 (grind_qf) in
+            rw (declined rows span xs (suc n) out s omega needed slow)
+               (refl,old,paused span s _ _ x ok.6 ok.1 ok.3 ok.5 h)
+        | inr fast ↦
+            let updated = next rows span out xs s ok old literals needed fast in
+            let rest = advance s x in
+            let fresh = write out xs s x in
+            let smaller : suc n - 1 ≡ n = omega in
+            let ih = stays rows span xs n fresh rest updated.2 updated.1 literals omega in
+            rw (continued rows span xs (suc n) out s omega needed fast,smaller)
+               (ih.0 ∙ updated.0,ih.1,ih.2)
+        ]
+    ]

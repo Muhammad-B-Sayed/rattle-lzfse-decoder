@@ -1,0 +1,57 @@
+use super::{decimal, parse};
+
+#[test]
+fn limits() {
+    assert!(matches!(decimal(b"0"), Some(0)));
+    assert!(matches!(decimal(b"00"), Some(0)));
+    assert!(matches!(decimal(b"18446744073709551615"), Some(18446744073709551615)));
+    assert!(decimal(b"18446744073709551616").is_none());
+    assert!(decimal(b"30000000000000000000").is_none());
+    assert!(decimal(b"").is_none());
+    assert!(decimal(b"+1").is_none());
+    assert!(decimal(b"1 ").is_none());
+}
+
+#[test]
+fn leading_zeros() {
+    let mut padded = [b'0'; 101];
+    padded[100] = b'1';
+    assert!(matches!(decimal(&padded), Some(1)));
+}
+
+#[test]
+fn commands() {
+    let input: Option<&[u8]> = Some(b"-i");
+    let output: Option<&[u8]> = Some(b"./--out");
+    let decode: Option<&[u8]> = Some(b"decode");
+    let frames: Option<&[u8]> = Some(b"frames");
+    let flag: Option<&[u8]> = Some(b"--max-output");
+    assert!(matches!(parse(decode, input, output, None, None, false), Some((0, 268435456))));
+    assert!(matches!(parse(frames, input, None, None, None, false), Some((1, 268435456))));
+    assert!(matches!(parse(decode, input, output, flag, Some(b"0012"), false), Some((0, 12))));
+    assert!(parse(decode, input, output, flag, Some(b"1"), true).is_none());
+    assert!(parse(decode, input, output, flag, None, false).is_none());
+    assert!(parse(decode, input, Some(b"--out"), None, None, false).is_none());
+    assert!(parse(frames, Some(b"--in"), None, None, None, false).is_none());
+    assert!(parse(frames, input, flag, Some(b"1"), None, false).is_none());
+    let ops: Option<&[u8]> = Some(b"lzvn-ops");
+    assert!(matches!(parse(ops, input, None, None, None, false), Some((2, 268435456))));
+    assert!(matches!(parse(ops, input, flag, Some(b"0012"), None, false), Some((2, 12))));
+    assert!(parse(ops, input, output, None, None, false).is_none());
+    assert!(parse(ops, input, flag, Some(b"1"), Some(b"2"), false).is_none());
+}
+
+#[test]
+fn fse_inspection() {
+    let input: Option<&[u8]> = Some(b"compressed");
+    let flag: Option<&[u8]> = Some(b"--max-output");
+    let tables: Option<&[u8]> = Some(b"fse-tables");
+    let commands: Option<&[u8]> = Some(b"lmd-stream");
+    assert!(matches!(parse(tables, input, None, None, None, false), Some((3, 268435456))));
+    assert!(matches!(parse(commands, input, None, None, None, false), Some((4, 268435456))));
+    assert!(matches!(parse(tables, input, flag, Some(b"000"), None, false), Some((3, 0))));
+    assert!(matches!(parse(commands, input, flag, Some(b"0012"), None, false), Some((4, 12))));
+    assert!(parse(tables, input, Some(b"out"), None, None, false).is_none());
+    assert!(parse(commands, input, flag, Some(b"3"), Some(b"extra"), false).is_none());
+    assert!(parse(commands, input, flag, None, None, false).is_none());
+}

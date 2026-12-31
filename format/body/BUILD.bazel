@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "body",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//wire",
+        "//format/dictionary",
+        "//format/literals",
+        "//format/commands",
+        "@rattle//library/std",
+    ],
+)

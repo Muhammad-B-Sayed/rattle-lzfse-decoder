@@ -1,0 +1,59 @@
+use super::driver::prefix;
+use super::distribute;
+
+#[test]
+fn split() -> u8 {
+    if distribute(0xffffffffffffffff, 0, 0, 0) != 0 { return 1; }
+    if distribute(0xffffffffffffffff, 0x3fc7fff, 15, 8) != 0x3fc7fff { return 2; }
+    if distribute(0b1110111, 0xc0007, 3, 2) != 0x80007 { return 3; }
+    if distribute(0b1011, 0xc0000, 0, 2) != 0xc0000 { return 4; }
+    0
+}
+
+
+// L=3, M=24 + five stream bits, D=repeat. The 33-byte match
+// must reread the first match byte at its end.
+#[test]
+fn anchored() -> u8 {
+    let mut rows = [0u64; 384];
+    rows[0] = 837518622720;
+    rows[64] = 6670084212677;
+    let mut out = [0x55u8; 68];
+    out[3] = 0x92;
+    let mut s = [128usize,0,0,0,0,32,32,1,0,0,0,0,0];
+    let span = [0u8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,72];
+    prefix(&rows, &span, &mut out, b"abcdefghijklmnop", &mut s);
+    if s[0] != 123 || s[4] != 3 || s[5] != 68 || s[6] != 32 || s[7] != 0 || s[8] != 0 { return 1; }
+    if out[32] != b'a' || out[34] != b'c' || out[35] != 0x92 { return 2; }
+    if out[63] != 0x55 || out[64] != b'a' || out[66] != b'c' || out[67] != 0x92 { return 3; }
+    0
+}
+
+#[test]
+fn one_short() -> u8 {
+    let mut rows = [0u64; 384];
+    rows[0] = 837518622720;
+    rows[64] = 6670084212677;
+    let mut out = [0x55u8; 67];
+    let mut s = [128usize,0,0,0,0,32,32,1,0,0,0,0,0];
+    let span = [0u8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,72];
+    prefix(&rows, &span, &mut out, b"abcdefghijklmnop", &mut s);
+    if s[0] != 123 || s[4] != 0 || s[5] != 32 || s[6] != 32 || s[7] != 1 { return 1; }
+    if s[8] != 1 || s[9] != 3 || s[10] != 33 || s[11] != 32 || s[12] != 128 { return 2; }
+    if out.as_slice() != &[0x55u8; 67] { return 3; }
+    0
+}
+
+#[test]
+fn threshold() -> u8 {
+    let mut rows = [0u64; 384];
+    rows[0] = 837518622720;
+    rows[64] = 6670084212677;
+    let mut out = [0x55u8; 67];
+    let mut s = [128usize,0,0,0,0,32,32,1,0,0,0,0,0];
+    let span = [0u8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64];
+    prefix(&rows, &span, &mut out, b"abcdefghijklmnop", &mut s);
+    if s[0] != 123 || s[4] != 3 || s[5] != 67 || s[7] != 0 || s[8] != 0 { return 1; }
+    if out[32] != b'a' || out[35] != 0x55 || out[64] != b'a' || out[66] != b'c' { return 2; }
+    0
+}

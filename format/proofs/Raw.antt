@@ -1,0 +1,172 @@
+-- Raw blocks have an explicit little-endian length. Their payloads are arbitrary
+-- lists, so an inner tag, an empty block and any block boundary are allowed.
+from Prim.Native.Nat use ℕ, min, ◌+◌, ◌*◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.format.specs.Layout use Bytes, budget, max_output, simple
+from Rattle.format.specs.Frame use frame
+from Rattle.format.specs.Fold use next, resume
+from Rattle.format.specs.Stream use body, decode, decode_step, emit, on_frame, walk, walk_step
+from Rattle.wire.types use Reason
+from RattleGenerated.Prelude use Ok, Err
+from native.List use
+    drop, drop-append_of_le, drop-length, length, length-append, length-replicate,
+    replicate, take, take-append_of_le, take-length
+from native.Nat use min-le_left, min-le_right
+from std.List use List, [], append_assoc, append-nil, ◌++◌, ◌∷◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+pub record Block : Type 0 where
+  pub b0 : ℕ
+  pub b1 : ℕ
+  pub b2 : ℕ
+  pub b3 : ℕ
+  pub bytes : (b0 < 256) × (b1 < 256) × (b2 < 256) × (b3 < 256)
+  pub payload : Bytes
+  pub size : b0 + 256 * b1 + 65536 * b2 + 16777216 * b3 ≡ length payload
+
+abbrev pub block : Block → Bytes
+block r = [ 98, 118, 120, 45, r.b0, r.b1, r.b2, r.b3 ] ++ r.payload
+
+abbrev pub encoded : List Block → Bytes
+encoded [] = []
+encoded (r ∷ rs) = block r ++ encoded rs
+
+abbrev pub plain : List Block → Bytes
+plain [] = []
+plain (r ∷ rs) = r.payload ++ plain rs
+
+abbrev pub eos : Bytes
+eos = [ 98, 118, 120, 36 ]
+
+-- The parser sees all eight header bytes and the declared payload, even
+-- if the following bytes would not form a valid frame.
+parse_block : (r : Block) (p : ℕ) (rest : Bytes)
+    → frame p (block r ++ rest) ≡ Ok (simple 45 p 8 (length r.payload) (length r.payload))
+parse_block r p rest = grind_qf (r.size, length-append r.payload rest)
+
+-- Project precisely the payload. No bytes of the following block are copied.
+copy_body : (r : Block) (p : ℕ) (rest : Bytes)
+    → body p (block r ++ rest) (simple 45 p 8 (length r.payload) (length r.payload)) ≡ r.payload
+copy_body r p rest =
+    let header : p + 8 - p ≡ 8 = omega in
+    ap (λ k. take (length r.payload) (drop k (block r ++ rest))) header
+    ∙ take-append_of_le (length r.payload) r.payload rest omega
+    ∙ take-length r.payload
+
+step_block : (b : ℕ) (y : Bytes) (p : ℕ) (r : Block) (rest : Bytes)
+    → length y + length r.payload ≤ min b max_output
+    → decode_step b p (block r ++ rest) y ≡ next (p + length (block r)) (y ++ r.payload)
+step_block b y p r rest fits =
+    let n = length r.payload in
+    let x = block r ++ rest in
+    let f = simple 45 p 8 n n in
+    let room : budget b (length y) n p ≡ Ok (length y + n) =
+          grind_qf (min-le_left b max_output, min-le_right b max_output) in
+    let end : p + 8 + n ≡ p + length (block r) = omega in
+    let copied = copy_body r p rest in
+    ap (on_frame b p x y) (parse_block r p rest)
+    ∙ ap (emit p x y f) room
+    ∙ (λ i. next (end i) (y ++ copied i))
+
+consume : (b : ℕ) (y : Bytes) (p : ℕ) (r : Block) (rest : Bytes)
+    → length y + length r.payload ≤ min b max_output
+    → walk b y p (block r ++ rest) ≡ walk b (y ++ r.payload) (p + length (block r)) rest
+consume b y p r rest fits =
+    let x = block r ++ rest in
+    let k = length (block r) in
+    let offset : p + k - p ≡ k = omega in
+    let suffix : drop (p + k - p) x ≡ rest =
+          ap (λ i. drop i x) offset
+          ∙ drop-append_of_le k (block r) rest omega
+          ∙ ap (λ t. t ++ rest) (drop-length (block r)) in
+    walk_step b y p x
+    ∙ ap (resume (λ a. a) (walk b) p x) (step_block b y p r rest fits)
+    ∙ ap (walk b (y ++ r.payload) (p + k)) suffix
+
+-- Consume an arbitrary raw prefix at the current absolute offset. Both
+-- the accumulated output and the suffix stay explicit for the induction.
+pub consume_all : (b : ℕ) (y : Bytes) (p : ℕ) (rs : List Block) (rest : Bytes)
+    → length y + length (plain rs) ≤ min b max_output
+    → walk b y p (encoded rs ++ rest) ≡ walk b (y ++ plain rs) (p + length (encoded rs)) rest
+consume_all b y p [] rest fits =
+    let same : p ≡ p + 0 = omega in
+    λ i. walk b (sym (append-nil y) i) (same i) rest
+consume_all b y p (r ∷ rs) rest fits =
+    let count = length-append r.payload (plain rs) in
+    let first : length y + length r.payload ≤ min b max_output = omega count in
+    let more : length (y ++ r.payload) + length (plain rs) ≤ min b max_output =
+          omega (count, length-append y r.payload) in
+    let end : p + length (block r) + length (encoded rs) ≡ p + length (encoded (r ∷ rs)) =
+          omega (length-append (block r) (encoded rs)) in
+    ap (walk b y p) (append_assoc (block r) (encoded rs) rest)
+    ∙ consume b y p r (encoded rs ++ rest) first
+    ∙ consume_all b (y ++ r.payload) (p + length (block r)) rs rest more
+    ∙ (λ i. walk b (append_assoc y r.payload (plain rs) i) (end i) rest)
+
+finish : (b : ℕ) (y : Bytes) (p : ℕ) → walk b y p eos ≡ Ok y
+finish b y p = walk_step b y p eos
+
+pub concatenate : (b : ℕ) (left right : List Block)
+    → length (plain left) + length (plain right) ≤ min b max_output
+    → decode b (encoded left ++ encoded right ++ eos) ≡ Ok (plain left ++ plain right)
+concatenate b left right fits =
+    ap (decode b) (append_assoc (encoded left) (encoded right) eos)
+    ∙ consume_all b [] 0 left (encoded right ++ eos) omega
+    ∙ consume_all b (plain left) (0 + length (encoded left)) right eos fits
+    ∙ finish b (plain left ++ plain right) (0 + length (encoded left) + length (encoded right))
+
+-- An outer EOS must be the last four bytes, even when the suffix would
+-- be a well-formed stream on its own.
+trailing : (b : ℕ) (y : Bytes) (p : ℕ) (rest : Bytes) → 0 < length rest
+    → walk b y p (eos ++ rest) ≡ Err (Reason.Trailing, p + 4)
+trailing b y p rest nonempty =
+    let x = eos ++ rest in
+    let bad : frame p x ≡ Err (Reason.Trailing, p + 4) = grind_qf in
+    walk_step b y p x ∙ ap (λ f. resume (λ a. a) (walk b) p x (on_frame b p x y f)) bad
+
+pub joined : (b : ℕ) (left right : List Block) → length (plain left) ≤ min b max_output
+    → decode b ((encoded left ++ eos) ++ (encoded right ++ eos))
+        ≡ Err (Reason.Trailing, length (encoded left ++ eos))
+joined b left right fits =
+    let rest = encoded right ++ eos in
+    let nonempty : 0 < length rest = omega (length-append (encoded right) eos) in
+    let offset : 0 + length (encoded left) + 4 ≡ length (encoded left ++ eos) =
+          omega (length-append (encoded left) eos) in
+    ap (decode b) (append_assoc (encoded left) eos rest)
+    ∙ consume_all b [] 0 left (eos ++ rest) omega
+    ∙ trailing b (plain left) (0 + length (encoded left)) rest nonempty
+    ∙ ap (λ i. Err (Reason.Trailing, i)) offset
+
+-- Fixed byte-level checks on the decoder definition.
+pub eos_only : decode 0 [ 98, 118, 120, 36 ] ≡ Ok []
+eos_only = finish 0 [] 0
+
+pub embedded_eos :
+    decode 4 [ 98, 118, 120, 45, 4, 0, 0, 0, 98, 118, 120, 36, 98, 118, 120, 36 ]
+        ≡ Ok [ 98, 118, 120, 36 ]
+embedded_eos =
+    let r : Block = record {
+        b0 = 4; b1 = 0; b2 = 0; b3 = 0; bytes = (omega, omega, omega, omega);
+        payload = eos; size = refl;
+      } in
+    concatenate 4 [ r ] [] omega
+
+pub extra_byte : decode 0 [ 98, 118, 120, 36, 0 ] ≡ Err (Reason.Trailing, 4)
+extra_byte = trailing 0 [] 0 [ 0 ] omega
+
+-- The large-text v1 header with its total changed from 79 to 80. Its
+-- literal and LMD spans still add to 28 + 51. The remaining header fields
+-- and any payload bytes cannot affect this earlier error.
+abbrev pub wrong_total : Bytes → Bytes
+wrong_total tail =
+    [ 98, 118, 120, 49, 60, 240, 0, 0, 80, 0, 0, 0, 48, 0, 0, 0, 28, 0, 0, 0,
+      28, 0, 0, 0, 51, 0, 0, 0 ] ++ tail
+
+pub bad_v1_total : (b : ℕ) (tail : Bytes) → 744 ≤ length tail
+    → decode b (wrong_total tail) ≡ Err (Reason.PayloadTotal, 0)
+bad_v1_total b tail full =
+    let x = wrong_total tail in
+    let bad : frame 0 x ≡ Err (Reason.PayloadTotal, 0) = grind_qf in
+    walk_step b [] 0 x ∙ ap (λ f. resume (λ a. a) (walk b) 0 x (on_frame b 0 x [] f)) bad
+
+pub bad_v1_header : decode 0 (wrong_total (replicate 744 0)) ≡ Err (Reason.PayloadTotal, 0)
+bad_v1_header = bad_v1_total 0 (replicate 744 0) (omega (length-replicate {A = ℕ} 744 0))

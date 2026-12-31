@@ -1,0 +1,24 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+load("//:variants.bzl", "VARIANTS")
+
+rattle_library(
+    name = "slicevn",
+    visibility = ["//visibility:public"],
+    deps = ["//format", "//wide", "//wire", "@rattle//library/std"],
+)
+
+rattle_test(
+    name = "slicevn_test",
+    size = "small",
+    crate = ":slicevn",
+)
+
+[
+    rattle_library(
+        name = "slicevn." + v.tag,
+        processor = v.processor,
+        visibility = ["//visibility:public"],
+        deps = ["//format", "//fastcopy:wide." + v.tag, "//wire", "@rattle//library/std"],
+    )
+    for v in VARIANTS
+]

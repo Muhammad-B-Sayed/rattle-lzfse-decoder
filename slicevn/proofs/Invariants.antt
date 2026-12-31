@@ -1,0 +1,23 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.slicevn.crate.given {𝓁} as given
+use Rattle.format.specs.Lzvn as vn
+from native.List use take, drop
+from RattleGenerated.Prelude use length, ◌+◌, ◌-◌, ◌≡◌, ◌≤◌
+
+abbrev pub block : given.block-given
+block = record {
+  body = λ now.
+      let history = take now.start now.args.out.old in
+      let size = now.end - now.start in
+      let cur : vn.Cursor = (take now.cursor now.out.old, now.end - now.cursor, now.last) in
+      let first : vn.State = ((history, size, 0), now.at, now.input.now) in
+      (now.offset + length now.bytes.now ≡ now.at + length now.input.now)
+      × (now.start ≤ now.cursor) × (now.cursor ≤ now.end)
+      × (now.last ≤ now.cursor)
+      × (drop now.end now.out.old ≡ drop now.end now.args.out.old)
+      × vn.Prefix first cur now.offset now.bytes.now
+      × (vn.walk cur now.offset now.bytes.now ≡ vn.block history size now.at now.input.now);
+  body-measure = λ now. length now.bytes;
+}

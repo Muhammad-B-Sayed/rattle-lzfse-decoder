@@ -1,0 +1,121 @@
+//! Commit a command only after validating all input, output and distance checks.
+//! The next block gets the output history but starts with no remembered distance.
+#![targets("x86_64-linux")]
+#![total]
+
+use dictionary::Book;
+use triples::{Cursor, Triple};
+use wire::{CmdRec, Frame, Reason};
+ghost { use Rattle.steps.specs as st };
+ghost { use Rattle.dictionary.specs as book };
+
+fn entry(f: Frame, i: usize, s: Cursor, t: Triple, count: usize) -> CmdRec
+    requires { s.used + t.l.value ≤ 18446744073709551615 }
+    ensures { result ≡ specs.entry f i s t count }
+{
+    CmdRec {
+        block: f.start, index: i, origin: f.split, before: s.pos,
+        after_l: t.l.pos, after_m: t.m.pos, after_d: t.d.pos,
+        literals: t.l.value, matches: t.m.value, coded: t.d.value, distance: t.distance,
+        l_state: t.l.state, m_state: t.m.state, d_state: t.d.state,
+        used: s.used + t.l.value, written: count,
+    }
+}
+
+fn walk(out: &mut Vec<u8>, f: Frame, b: &Book, span: &[u8], xs: &[u8], c: usize, inspect: bool)
+    -> (Result<(), (Reason, usize)>, Vec<CmdRec>)
+    requires ready { st.Ready f.fields }
+    requires table { book.Good b.now }
+    requires literals { length xs.now ≡ f.fields.n_literals }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires bits { (64 ≤ c) × (c ≤ 8 * length span.now) }
+    requires room { length out.old + f.raw ≤ 9223372036854775807 }
+    ensures exact {
+        (elim result.0 [ Ok _ ↦ Ok out.new | Err e ↦ Err e ]) ≡
+        specs.answer f (specs.run f b.now span.now xs.now out.old c f.fields.n_matches).0
+    }
+    ensures count { result.0 ≡ Ok tt → length out.new ≡ length out.old + f.raw }
+    ensures trace { result.1 ≡ cond inspect (specs.run f b.now span.now xs.now out.old c f.fields.n_matches).1 [] }
+    ensures bound { length result.1 ≤ f.fields.n_matches }
+{
+    let mut s = triples::start(f, c);
+    let mut log = Vec::new();
+    for i in 0..f.fields.n_matches {
+        let t = match triples::read(f, b, span, s, out.len()) {
+            Err(e) => return (Err(e), log),
+            Ok(t) => t,
+        };
+        copies::reference(out, xs, s.used, t.l.value, t.m.value, t.distance);
+        if inspect { log.push(entry(f, i, s, t, out.len())); }
+        s = triples::advance(s, t);
+    }
+    if s.left != 0 { return (Err((Reason::RawCount, f.start)), log); }
+    (Ok(()), log)
+}
+
+fn fast(out: &mut Vec<u8>, f: Frame, b: &Book, span: &[u8], xs: &[u8], c: usize)
+    -> Result<(), (Reason, usize)>
+    requires ready { st.Ready f.fields }
+    requires table { book.Good b.now }
+    requires literals { length xs.now ≡ f.fields.n_literals }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires bits { (64 ≤ c) × (c ≤ 8 * length span.now) }
+    requires room { length out.old + f.raw ≤ 9223372036854775807 }
+    ensures exact {
+        (elim result [ Ok _ ↦ Ok out.new | Err e ↦ Err e ]) ≡
+        specs.answer f (specs.run f b.now span.now xs.now out.old c f.fields.n_matches).0
+    }
+    ensures count { result ≡ Ok tt → length out.new ≡ length out.old + f.raw }
+{
+    let mut s = triples::start(f, c);
+    let mut cache = backward::cache(span, c, 64);
+    for i in 0..f.fields.n_matches {
+        let t = triples::cached(f, b, span, s, out.len(), &mut cache)?;
+        copies::scalar(out, xs, s.used, t.l.value, t.m.value, t.distance);
+        s = triples::advance(s, t);
+    }
+    if s.left != 0 { return Err((Reason::RawCount, f.start)); }
+    Ok(())
+}
+
+pub fn reference(out: &mut Vec<u8>, f: Frame, b: &Book, span: &[u8], xs: &[u8], inspect: bool)
+    -> (Result<(), (Reason, usize)>, Vec<CmdRec>)
+    requires ready { st.Ready f.fields }
+    requires table { book.Good b.now }
+    requires literals { length xs.now ≡ f.fields.n_literals }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires room { length out.old + f.raw ≤ 9223372036854775807 }
+    ensures exact {
+        (elim result.0 [ Ok _ ↦ Ok out.new | Err e ↦ Err e ]) ≡
+        (specs.decode f b.now span.now xs.now out.old).0
+    }
+    ensures count { result.0 ≡ Ok tt → length out.new ≡ length out.old + f.raw }
+    ensures trace { result.1 ≡ cond inspect (specs.decode f b.now span.now xs.now out.old).1 [] }
+    ensures bound { length result.1 ≤ f.fields.n_matches }
+{
+    match backward::init(span, f.fields.lmd_bits, true, f.split) {
+        Err(e) => (Err(e), Vec::new()),
+        Ok(c) => walk(out, f, b, span, xs, c, inspect),
+    }
+}
+
+pub fn scalar(out: &mut Vec<u8>, f: Frame, b: &Book, span: &[u8], xs: &[u8])
+    -> Result<(), (Reason, usize)>
+    requires ready { st.Ready f.fields }
+    requires table { book.Good b.now }
+    requires literals { length xs.now ≡ f.fields.n_literals }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires room { length out.old + f.raw ≤ 9223372036854775807 }
+    ensures exact {
+        (elim result [ Ok _ ↦ Ok out.new | Err e ↦ Err e ]) ≡
+        (specs.decode f b.now span.now xs.now out.old).0
+    }
+    ensures count { result ≡ Ok tt → length out.new ≡ length out.old + f.raw }
+{
+    let c = backward::init(span, f.fields.lmd_bits, true, f.split)?;
+    fast(out, f, b, span, xs, c)
+}

@@ -1,0 +1,4 @@
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.dictionary.specs use inside, read_step
+from native.List use length-take_of_le
+pub ruleset default_tactic = (with_elements, length-take_of_le, inside, read_step)

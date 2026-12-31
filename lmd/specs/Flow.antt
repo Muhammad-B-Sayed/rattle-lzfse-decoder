@@ -1,0 +1,318 @@
+-- Each iteration either commits one complete command, stops before a
+-- command or returns that command with the output still untouched.
+from RattleGenerated.Prelude use
+    length, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌%◌, ◌<◌, ◌≤◌, ◌≡◌, ◌++◌, ◌^◌, take, drop,
+    Ok, Err, Result, true, false, cond, eqb
+from Rattle.lmd.specs.Model use Words, slot, Packet, Table, delta, packed, expand, serial, linked,
+    inverse, row, Good, selected, eligible, width, allowed, usable, write, advance, defer, packet
+from Rattle.wire.types use Frame, Reason, Row
+from Rattle.dictionary.types use Book
+from Rattle.dictionary.specs use Good as Complete
+from Rattle.triples.types use Cursor as State, Triple, Part
+from Rattle.triples.specs use Inside, read, fetch, checked, equation, advance as after
+from Rattle.steps.specs use check, anchor, high, low
+from Rattle.steps.specs.Series use Failure
+from Rattle.tables.specs use Bounds, states, max_bits, max_value
+from Rattle.commands.specs use Prefix, run, failed, preserve
+from Rattle.copies.specs use extend
+from native.List use length-take_of_le, lengths, length-drop
+from Rattle.backward.specs use bits, bits-bound
+from Rattle.lmd.specs.Handoff use pending
+from Rattle.lmd.specs.Semantic use progress
+from Rattle.copies.specs use size
+from Rattle.chunks.specs use splice
+from Rattle.lmd.specs.Model use matched, table, continued, declined, walk, close, stop, prefix
+from Prim.Native.Nat use suc, zero
+from std.Logic use inl, inr, ◌⊎◌
+from std.Bool use Bool
+from std.Path use refl, sym, ap, ◌∙◌
+
+abbrev pub current : ℕ → Words → State
+current end s = record {
+    pos = slot s 0; l = slot s 1; m = slot s 2; d = slot s 3;
+    used = slot s 4; left = end - slot s 5; distance = slot s 6;
+  }
+
+abbrev pub resolved : ℕ → Words → ℕ → State
+resolved end s d = record {
+    pos = slot s 0; l = slot s 1; m = slot s 2; d = slot s 3;
+    used = slot s 4 + slot s 9; left = end - slot s 5 - slot s 9 - slot s 10; distance = d;
+  }
+
+abbrev pub trial : Frame → ℕ → Words → Result ℕ Reason
+trial f end s = check (slot s 9) (slot s 10) (slot s 11) 0
+             (f.fields.n_literals - slot s 4) (end - slot s 5) (slot s 5)
+
+abbrev pub Before : Frame → Book → Words → Words → Words → ℕ → Words → Words → Type 0
+Before f b span xs history initial out s =
+    let t = slot s 5 in
+    let n = slot s 7 in
+    let c = current (length out) s in
+    Inside f span c × (t ≤ length out) × (c.left ≤ f.raw) × (c.distance ≤ 262139)
+    × (n ≤ f.fields.n_matches)
+    × Prefix f b span xs history initial (f.fields.n_matches - n) (take t out) c
+
+abbrev pub Return : Frame → Book → Words → Words → Words → ℕ → Words → Words → Type 0
+Return f b span xs history initial out s =
+    let t = slot s 5 in
+    let n = slot s 7 in
+    let i = f.fields.n_matches - n in
+    let end = length out in
+    let h = take t out in
+    (0 < n) × (n ≤ f.fields.n_matches) × (t ≤ end) × (end - t ≤ f.raw)
+    × (slot s 4 ≤ length xs) × (slot s 12 ≤ 8 * length span)
+    × (slot s 9 ≤ 315) × (slot s 10 ≤ 2359) × (slot s 11 ≤ 262139)
+    × ((e : Reason) → trial f end s ≡ Err e →
+         (run f b span xs history initial f.fields.n_matches).0 ≡ Err (e,anchor f.split (slot s 12)))
+    × ((d : ℕ) → trial f end s ≡ Ok d →
+       let c = resolved end s d in
+       Inside f span c × (c.left ≤ f.raw) × (d ≤ 262139)
+       × Prefix f b span xs history initial (i + 1)
+             (extend h xs (slot s 4) (slot s 9) (slot s 10) d) c)
+
+abbrev pub After : Frame → Book → Words → Words → Words → ℕ → ℕ → Words → Words → Type 0
+After f b span xs history initial limit out s =
+    (slot s 7 ≤ limit)
+    × (slot s 8 ≡ 0 → Before f b span xs history initial out s)
+    × (0 < slot s 8 → Return f b span xs history initial out s)
+
+abbrev pub part : Words → ℕ → ℕ → ℕ → Part
+part span p a x =
+    let v = delta span p a x in
+    record { value = v.0; state = v.1; pos = v.2; }
+
+pub pull : (span : Words) (p a x : ℕ) (r : Row) (err : Failure) →
+    a < 3 → Bounds a r → x ≡ packed r → 64 + max_bits a ≤ p →
+    fetch span p r err ≡ Ok (part span p a x)
+pull span p a x r err kind good same room =
+    let n = row a r kind good in
+    grind_qf (n.1,good.3,inverse a r kind good)
+
+abbrev pub known : Frame → Book → Words → Words → ℕ → Words → Type 0
+known f b rows span end s =
+    let c = current end s in
+    let p = c.pos in
+    let l = part span p 0 (slot rows c.l) in
+    let m = part span l.pos 1 (slot rows (64 + c.m)) in
+    let d = part span m.pos 2 (slot rows (128 + c.d)) in
+    read f b span c (slot s 5) ≡ checked f c (slot s 5) (anchor f.split p) l m d
+
+pub decoded : (f : Frame) (b : Book) (rows span : Words) (end : ℕ) (s : Words) →
+    Complete b → rows ≡ serial b → Inside f span (current end s) → 128 ≤ slot s 0 →
+    known f b rows span end s
+decoded f b rows span end s book eq inside enough =
+    let c = current end s in
+    let p = c.pos in
+    let at = anchor f.split p in
+    let a = linked b rows 0 c.l book eq omega inside.2 in
+    let h = linked b rows 1 c.m book eq omega inside.3 in
+    let k = linked b rows 2 c.d book eq omega inside.4 in
+    let la = slot rows c.l in
+    let ma = slot rows (64 + c.m) in
+    let da = slot rows (128 + c.d) in
+    let l = part span p 0 la in
+    let m = part span l.pos 1 ma in
+    let low : la ≡ packed (selected b 0 c.l) = grind_qf a.0 in
+    let left : la % 64 ≤ 14 = grind_qf (low,a.1.3,(row 0 _ omega a.1).1) in
+    let mid : ma % 64 ≤ 17 = grind_qf (h.0,h.1.3,(row 1 _ omega h.1).1) in
+    let x = pull span p 0 la _ (Reason.LBits,at) omega a.1 low omega in
+    let y = pull span l.pos 1 ma _ (Reason.MBits,at) omega h.1 h.0 omega in
+    let z = pull span m.pos 2 da _ (Reason.DBits,at) omega k.1 k.0 omega in
+    rw (equation f b span c (slot s 5),x,y,z)
+
+field_bounds : (span : Words) (p a x : ℕ) →
+    a < 3 → Good a x →
+    let f = part span p a x in
+    (f.value ≤ max_value a) × (f.state < states a)
+       × (p - max_bits a ≤ f.pos) × (f.pos ≤ p)
+field_bounds span p a x kind good =
+    let r = expand a x in
+    let n = x % 64 in
+    let z = bits span (p - n) n in
+    let w : n ≡ r.width + r.extra = omega (good.1,(row a r kind good.0).1) in
+    let upper = high z r.width r.extra (rw (← w) (bits-bound span (p - n) n)) in
+    omega (good.0.2,good.0.3,good.0.4,low z r.extra,upper)
+
+abbrev Range : Words → Words → Packet → Type 0
+Range span s x =
+    (64 ≤ x.0) × (x.0 ≤ 8 * length span) × (x.1 < 64) × (x.2 < 64) × (x.3 < 256)
+    × (x.4 ≤ 315) × (x.5 ≤ 2359) × (x.6 ≤ 262139)
+
+bounds : (f : Frame) (rows span : Words) (end : ℕ) (s : Words) →
+    Table rows → Inside f span (current end s) → 128 ≤ slot s 0 → slot s 6 ≤ 262139 →
+    Range span s (packet rows span s)
+unfolding packet
+bounds f rows span end s ok inside large prev =
+    let p = slot s 0 in
+    let x = part span p 0 (slot rows (slot s 1)) in
+    let y = part span x.pos 1 (slot rows (64 + slot s 2)) in
+    let a = field_bounds span p 0 _ omega (ok.1 0 (slot s 1) omega inside.2) in
+    let b = field_bounds span x.pos 1 _ omega (ok.1 1 (slot s 2) omega inside.3) in
+    let c = field_bounds span y.pos 2 _ omega (ok.1 2 (slot s 3) omega inside.4) in
+    grind_qf (a,b,c,inside.1)
+
+abbrev item : Words → Words → Words → ℕ → Triple
+item rows span s distance =
+    let l = part span (slot s 0) 0 (slot rows (slot s 1)) in
+    let m = part span l.pos 1 (slot rows (64 + slot s 2)) in
+    let d = part span m.pos 2 (slot rows (128 + slot s 3)) in
+    record { l = l; m = m; d = d; distance = distance; }
+
+abbrev test : Frame → ℕ → Words → Packet → Result ℕ Reason
+test f end s x =
+    check x.4 x.5 x.6 0 (f.fields.n_literals - slot s 4) (end - slot s 5) (slot s 5)
+
+cases : (f : Frame) (b : Book) (rows span : Words) (end : ℕ) (s : Words) →
+    known f b rows span end s →
+    let x = packet rows span s in
+    let r = read f b span (current end s) (slot s 5) in
+    ((e : Reason) → test f end s x ≡ Err e → r ≡ Err (e,anchor f.split (slot s 0)))
+    × ((d : ℕ) → test f end s x ≡ Ok d → r ≡ Ok (item rows span s d))
+unfolding packet
+cases f b rows span end s h =
+    let t = item rows span s 0 in
+    let eq = pending t.l.value t.m.value t.d.value (slot s 6)
+        (f.fields.n_literals - slot s 4) (end - slot s 5) (slot s 5) in
+    (λ e err. rw (h,← eq,err), λ d ok. rw (h,← eq,ok))
+
+abbrev Accept : Frame → Book → Words → Words → Words → ℕ → Words → Words → Words → Type 0
+Accept f b rows span xs initial history out s =
+    Complete b × (rows ≡ serial b) × (length xs ≡ f.fields.n_literals)
+    × Before f b span xs history initial out s
+    × (0 < slot s 7) × (usable rows (length xs) s ≡ true)
+
+pub missing : (f : Frame) (b : Book) (rows span xs : Words) (initial : ℕ) (history out s : Words) →
+    Accept f b rows span xs initial history out s →
+    Return f b span xs history initial out (defer s (packet rows span s))
+unfolding packet
+missing f b rows span xs initial history out s ok =
+    let t = slot s 5 in
+    let end = length out in
+    let c = current end s in
+    let n = slot s 7 in
+    let i = f.fields.n_matches - n in
+    let x = packet rows span s in
+    let old = ok.3 in
+    let inside = old.0 in
+    let pos : 128 ≤ slot s 0 = grind_qf ok.5 in
+    let h = decoded f b rows span end s ok.0 ok.1 inside pos in
+    let valid = bounds f rows span end s (table b rows ok.0 ok.1) inside pos old.3 in
+    let got = cases f b rows span end s h in
+    let len = length-take_of_le t out old.1 in
+    let past = old.5 in
+    (ok.4,old.4,old.1,old.2,omega (inside.5,ok.2),inside.1,valid.5,valid.6,valid.7,
+     λ e err.
+       let bad : test f end s x ≡ Err e = err in
+       let halt = failed f b span xs history initial i (take t out) c
+           (e,anchor f.split c.pos) past (omega (ok.4,old.4)) (rw len (got.0 e bad)) in
+       ap (λ z. z.0) halt,
+     λ d pass.
+       let good : test f end s x ≡ Ok d = pass in
+       let term : (slot s 4 + x.4 ≤ f.fields.n_literals) × (d ≡ x.6) = grind_qf good in
+       let step = item rows span s d in
+       let next = preserve f b span xs history initial i (take t out) c step past
+                  (rw len (got.1 d good)) in
+       ((valid.0,valid.1,valid.2,valid.3,valid.4,term.0),omega old.2,
+          omega (term.1,valid.7),ap (λ z. z.0) next))
+
+length_matched : (a : Words) (c m d : ℕ) → c + width m ≤ length a →
+    length (matched a c m d) ≡ length a
+length_matched a c m d room =
+    let cases : (m ≤ 32) ⊎ (32 < m) = omega in
+    let len = length-take_of_le c a omega in
+    elim cases [
+      inl small ↦
+        let fits : c + 32 ≤ length a = grind_qf in
+        let from_src = length-take_of_le 32 (drop (c - d) a) (omega (length-drop (c - d) a)) in
+        grind (lengths,from_src,len)
+    | inr large ↦ grind (lengths,size m d (take c a),len)
+    ]
+
+pub same_length : (out xs s : Words) (x : Packet) →
+    slot s 4 + 16 ≤ length xs → eligible (length out) (slot s 5) x ≡ true →
+    length (write out xs s x) ≡ length out
+unfolding write
+same_length out xs s x enough ok =
+    let t = slot s 5 in
+    let src = drop (slot s 4) xs in
+    let a = splice out t (take 16 src) in
+    let room : t + x.4 + width x.5 ≤ length out = grind_qf in
+    let fits : 16 ≤ width x.5 = grind_qf in
+    let lit = length-take_of_le 16 src (omega (length-drop (slot s 4) xs)) in
+    let len : length a ≡ length out = grind (lengths,lit,length-take_of_le t out omega) in
+    length_matched a (t + x.4) x.5 x.6 (omega len) ∙ len
+
+pub executed : (f : Frame) (b : Book) (rows span xs : Words) (initial : ℕ) (history out s : Words) →
+    Accept f b rows span xs initial history out s →
+    let x = packet rows span s in
+    eligible (length out) (slot s 5) x ≡ true →
+    Before f b span xs history initial (write out xs s x) (advance s x)
+unfolding packet
+executed f b rows span xs initial history out s ok hit =
+    let t = slot s 5 in
+    let end = length out in
+    let c = current end s in
+    let n = slot s 7 in
+    let i = f.fields.n_matches - n in
+    let x = packet rows span s in
+    let old = ok.3 in
+    let inside = old.0 in
+    let pos : 128 ≤ slot s 0 = grind_qf ok.5 in
+    let lit : slot s 4 + 16 ≤ length xs = grind_qf ok.5 in
+    let enough : slot s 4 + x.4 ≤ f.fields.n_literals = grind_qf (ok.2,lit,hit) in
+    let room : t + x.4 + x.5 ≤ end = grind_qf hit in
+    let h = decoded f b rows span end s ok.0 ok.1 inside pos in
+    let valid = bounds f rows span end s (table b rows ok.0 ok.1) inside pos old.3 in
+    let result : test f end s x ≡ Ok x.6 = grind_qf (hit,enough,room) in
+    let got = (cases f b rows span end s h).1 x.6 result in
+    let step = item rows span s x.6 in
+    let past = progress f b span xs history initial i out s x c step old.5 got
+                     (refl,refl,refl,refl) lit hit in
+    let len = same_length out xs s x lit hit in
+    let index : f.fields.n_matches - (n - 1) ≡ i + 1 = omega (old.4,ok.4) in
+    let eq : current (length (write out xs s x)) (advance s x) ≡ after c step =
+        let rest : length (write out xs s x) - (t + x.4 + x.5) ≡ end - t - x.4 - x.5 = omega in
+        ap (λ left. record { pos = x.0; l = x.1; m = x.2; d = x.3;
+                distance = x.6; used = slot s 4 + x.4; left = left; }) rest in
+    ((valid.0,valid.1,valid.2,valid.3,valid.4,enough),omega,omega old.2,valid.7,omega old.4,
+      rw (eq,index) past)
+
+decision : (b : Bool) → (b ≡ false) ⊎ (b ≡ true)
+decision false = inl refl
+decision true = inr refl
+
+mod _ (f : Frame) (b : Book) (rows span xs history : Words) (initial : ℕ)
+      (complete : Complete b) (layout : rows ≡ serial b) (literals : length xs ≡ f.fields.n_literals) where
+  cover : (n : ℕ) (out s : Words) →
+      Before f b span xs history initial out s → slot s 7 ≡ n → slot s 8 ≡ 0 →
+      let z = walk rows span xs n out s in
+      After f b span xs history initial n z.0 z.1
+  cover zero out s before count fresh = rw (close rows span xs out s)
+      (omega,λ _. before,λ wrong. absurd omega)
+  cover (suc n) out s before count fresh =
+      let x = packet rows span s in
+      let ok = usable rows (length xs) s in
+      let can = eligible (length out) (slot s 5) x in
+      elim (decision ok) [
+        inl no_word ↦ rw (stop rows span xs (suc n) out s no_word)
+            (omega,λ _. before,λ wrong. absurd omega)
+      | inr ready ↦
+          let prior : Accept f b rows span xs initial history out s =
+              (complete,layout,literals,before,omega,ready) in
+          elim (decision can) [
+            inl pause ↦ rw (declined rows span xs (suc n) out s omega ready pause)
+                (omega,λ wrong. absurd omega,λ _. missing f b rows span xs initial history out s prior)
+          | inr fast ↦
+              let step = executed f b rows span xs initial history out s prior fast in
+              let smaller : suc n - 1 ≡ n = omega in
+              let ih = cover n (write out xs s x) (advance s x) step omega refl in
+              rw (continued rows span xs (suc n) out s omega ready fast,smaller)
+                (omega ih.0,ih.1,ih.2)
+          ]
+      ]
+
+  pub covers : (out s : Words) →
+      Before f b span xs history initial out s → slot s 8 ≡ 0 →
+      let z = prefix rows span out xs s in
+      After f b span xs history initial (slot s 7) z.0 z.1
+  covers out s before fresh = cover (slot s 7) out s before refl fresh

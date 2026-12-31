@@ -1,0 +1,18 @@
+from RattleGenerated.Prelude use ThisTarget
+mod ForTests ⦃this_target : ThisTarget⦄ where
+from Rattle.wide.crate.needs use tests-overlap_and_tail-assert!abort-else-eq-allowed-goal
+from Rattle.wide.specs use copy
+from native.List use take, drop, take-append-drop, replicate
+from RattleGenerated.Prelude use refl, ◌≡◌, ◌∷◌, [], ◌++◌
+
+-- The calls return separate prefix and suffix equalities. Assemble them
+-- at the admitted end, including the two original bytes outside the block.
+example : copy 7 3 [ 97, 98, 99 ] ++ drop 10 (replicate 12 165)
+    ≡ [ 97, 98, 99, 97, 98, 99, 97, 98, 99, 97, 165, 165 ]
+unfolding replicate
+example = refl
+
+pub tests-overlap_and_tail-assert!abort-else-eq-allowed {𝓁} :
+    tests-overlap_and_tail-assert!abort-else-eq-allowed-goal {𝓁}
+tests-overlap_and_tail-assert!abort-else-eq-allowed k =
+    grind_qf (take-append-drop 10 k.borrow-repeat.new, example)

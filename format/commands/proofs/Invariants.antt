@@ -1,0 +1,29 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.commands.crate.given {𝓁} as given
+from Rattle.commands.specs use Prefix, run
+from Rattle.triples.specs use Inside
+from Rattle.backward.specs use Valid
+from RattleGenerated.Prelude use length, cond, [], ◌+◌, ◌-◌, ◌≡◌, ◌≤◌
+
+abbrev pub walk : given.walk-given
+walk = record {
+  loop-i = λ now.
+      Inside now.f now.span.now now.s
+      × (length now.out.old + now.s.left ≡ length now.args.out.old + now.f.raw)
+      × (now.s.used + (length now.xs.now - now.s.used) ≡ now.f.fields.n_literals)
+      × Prefix now.f now.b.now now.span.now now.xs.now now.args.out.old now.c now.i now.out.old now.s
+      × (length now.log ≤ now.i)
+      × (now.log ≡ cond now.inspect
+           (run now.f now.b.now now.span.now now.xs.now now.args.out.old now.c now.i).1 []);
+}
+
+abbrev pub fast : given.fast-given
+fast = record {
+  loop-i = λ now.
+      Inside now.f now.span.now now.s
+      × (length now.out.old + now.s.left ≡ length now.args.out.old + now.f.raw)
+      × (now.s.used + (length now.xs.now - now.s.used) ≡ now.f.fields.n_literals)
+      × Prefix now.f now.b.now now.span.now now.xs.now now.args.out.old now.c now.i now.out.old now.s
+      × Valid now.span.now now.cache 64 × (now.cache.pos ≡ now.s.pos);
+}

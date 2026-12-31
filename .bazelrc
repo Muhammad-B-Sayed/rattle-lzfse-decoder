@@ -1,0 +1,7 @@
+# Inherit optional user settings if present, cap daemon idle retention and build parallelism.
+try-import %workspace%/../_toolchains/rattle/rattle/user.bazelrc
+startup --max_idle_secs=300
+startup --host_jvm_args=-Xmx2g
+build --jobs=1
+build --local_resources=cpu=8
+build --local_resources=memory=16384

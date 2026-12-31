@@ -1,0 +1,37 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.packed.crate.given {𝓁} as given
+from Rattle.tables.specs use sum, runs, build, Partial
+use Rattle.tables.specs.Prefix as p
+use Rattle.packed.specs as view
+from RattleGenerated.Prelude use length, true, ◌+◌, ◌++◌, ◌≡◌
+
+abbrev pub literal_run : given.literal_run-given
+literal_run = record {
+  loop-j = λ now. Partial 3 now.s now.f (view.literals now.args.rows.old) now.j (view.literals now.rows.old);
+}
+
+abbrev pub command_run : given.command_run-given
+command_run = record {
+  loop-j = λ now. Partial now.kind now.s now.f (view.commands now.args.rows.old) now.j (view.commands now.rows.old);
+}
+
+abbrev pub literals : given.literals-given
+literals = record {
+  loop-f = λ now.
+      (now.s + length now.f-iterator ≡ length now.counts.now)
+      × (length now.rows + sum now.f-iterator ≡ sum now.counts.now)
+      × p.Prefix 3 now.counts.now now.s now.f-iterator (view.literals now.rows)
+      × (view.literals now.rows ++ runs 3 now.s now.f-iterator ≡ build now.counts.now 3)
+      × (now.positive.old ≡ true → view.Positive (view.literals now.rows));
+}
+
+abbrev pub commands : given.commands-given
+commands = record {
+  loop-f = λ now.
+      (now.s + length now.f-iterator ≡ length now.counts.now)
+      × (length now.rows + sum now.f-iterator ≡ sum now.counts.now)
+      × p.Prefix now.kind now.counts.now now.s now.f-iterator (view.commands now.rows)
+      × (view.commands now.rows ++ runs now.kind now.s now.f-iterator ≡ build now.counts.now now.kind);
+}

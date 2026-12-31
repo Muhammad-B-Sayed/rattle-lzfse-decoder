@@ -1,0 +1,25 @@
+from Rattle.backward.specs use init, pull
+from Rattle.wire.types use Reason
+from RattleGenerated.Prelude use Err, None, Ok, Some, [], false, refl, true, ◌∷◌, ◌≡◌
+from RattleIntegers.Integer use negative
+
+-- The last byte can consist entirely of padding in v1.
+whole_pad : init [ 0 ] (negative 8) false 71 ≡ Ok 0
+whole_pad = refl
+
+bad_pad : init [ 255, 1 ] (negative 8) false 71 ≡ Err (Reason.LiteralPadding, 72)
+bad_pad = refl
+
+-- Cursor validation wins even though the last reserved byte has its top bit set.
+reserved : init [ 0, 0, 0, 0, 0, 0, 0, 128 ] (negative 1) true 10 ≡ Err (Reason.CommandCursor, 10)
+reserved = refl
+
+empty : pull [] 0 0 0 ≡ Some (0, 0)
+empty = refl
+
+prefix : pull [ 0, 0, 0, 0, 0, 0, 0, 255, 1 ] 65 64 2 ≡ None
+prefix = refl
+
+-- 0x156cb435 >> 6. The pull starts in byte 0 and ends in byte 3.
+across : pull [ 53, 180, 108, 21 ] 29 0 23 ≡ Some (5616336, 6)
+across = refl

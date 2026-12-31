@@ -1,0 +1,48 @@
+use super::prefix;
+
+#[test]
+fn below_window() -> u8 {
+    let rows = [0u32; 1024];
+    let mut out = [9u8; 4];
+    let mut s = [63usize, 0, 0, 0, 0];
+    if prefix(&rows, &[0u8; 8], &mut out, &mut s) != 0 { return 1; }
+    if out[0] != 9 || s[0] != 63 { return 2; }
+    0
+}
+
+// The input window starts at byte one. Using a scale of eight for the
+// byte index would read beyond this nine-byte input.
+#[test]
+fn first_unaligned_word() -> u8 {
+    let rows = [0xa37u32; 1024];
+    let mut out = [9u8; 8];
+    let mut s = [65usize, 0, 0, 0, 0];
+    let span = [0u8, 0, 0, 0, 0, 0, 0, 0, 1];
+    if prefix(&rows, &span, &mut out, &mut s) != 4 { return 1; }
+    if s[0] != 25 || s[1] != 512 || s[2] != 0 || s[3] != 0 || s[4] != 0 { return 2; }
+    if out[0] != 55 || out[3] != 55 || out[4] != 9 || out[7] != 9 { return 3; }
+    0
+}
+
+#[test]
+fn one_bit_then_stop() -> u8 {
+    let mut rows = [0u32; 1024];
+    rows[0] = 0x02000100;
+    let mut out = [9u8; 8];
+    let mut s = [64usize, 0, 256, 256, 256];
+    if prefix(&rows, &[0u8; 8], &mut out, &mut s) != 4 { return 1; }
+    if s[0] != 63 || s[1] != 512 || s[2] != 0 || s[3] != 0 || s[4] != 0 { return 2; }
+    if out[0] != 0 || out[3] != 0 || out[4] != 9 || out[7] != 9 { return 3; }
+    0
+}
+
+#[test]
+fn four_lanes_at_zero_width() -> u8 {
+    let rows = [67u32; 1024];
+    let mut out = [9u8; 16];
+    let mut s = [64usize, 4, 3, 2, 1];
+    if prefix(&rows, &[0u8; 8], &mut out, &mut s) != 16 { return 1; }
+    if s[0] != 64 || s[1] != 0 || s[2] != 0 || s[3] != 0 || s[4] != 0 { return 2; }
+    if out[0] != 67 || out[15] != 67 { return 3; }
+    0
+}

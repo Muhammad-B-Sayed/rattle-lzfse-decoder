@@ -1,0 +1,97 @@
+{
+  "budget": {
+    "capacities": "20b88e69236c642ae024aebab382e9749bfda92531e61a2cd4002d16981764b0",
+    "direct": {
+      "batches": 2,
+      "batches-ok": 2,
+      "constant": 2,
+      "one": 1,
+      "pair.vn.v2": 2,
+      "paired.1.96.2.80": 2
+    },
+    "executed": "9c6f539e9106b543762101c7896b267e4c7cb029722c8b9ad0623970c700f632",
+    "large": "2333b77a419cf896b601dd41dcb0f4f4d35de8c161d6670d0a601e30f75e2492",
+    "manifest": "6ee13a57ebe90393fa52b1f6aa0db282bdc8aecb8ed1bfd1248931a81c32cc51",
+    "trials": 10512
+  },
+  "controls": {
+    "count": 63,
+    "sha256": "dd9dbb294524ca3d5b190fc16b1d553b244ab44e20ff92298a2b9476acd069f7"
+  },
+  "malformed": {
+    "count": 18,
+    "sha256": "06c5e489f39d64d8b42a9860bb3f17a037ab53c48e531f6dc10f2f4968a2e866"
+  },
+  "memory": {
+    "calls": 1707,
+    "completed": "829a7a5d9798189c14b4bd1698fba29e458ff3f849f144e558ae3187856a104a",
+    "groups": {
+      "alignment": [
+        192,
+        384,
+        "89f7ed5da0cde2254b57074517a3e4970514d5998c17d2f56eba434cf1f79e34"
+      ],
+      "budget": [
+        100,
+        100,
+        "ac9ced3b912be0343792c0cc5a01507bc3e58d25370ddc922c392584a02e8ce3"
+      ],
+      "copy": [
+        130,
+        650,
+        "da26e763a8f3b8abd0d26cc69618c949045ac9e8ae2121d88ea1f6c8cc126387"
+      ],
+      "empty": [
+        8,
+        8,
+        "6c388fbcc5dfe84ac1b97125119843fdb251361641a9711b50efc106a0b1c141"
+      ],
+      "fresh": [
+        7,
+        7,
+        "470c79a36869922718c076a337adf5ce8d1912c92916936da1cc830fa3f19582"
+      ],
+      "history": [
+        12,
+        12,
+        "6f1bfb48dbfad39043a40d03cb23f5cbc7c6ccd08e347b40ec37580c6849348d"
+      ],
+      "limits": [
+        2,
+        6,
+        "3fc9915acf531264966c049fa0e53ddd0faddaef21d34a9148159cc0c55d9a5b"
+      ],
+      "midstream": [
+        28,
+        28,
+        "f7530283a8beb8596b8c93b7b29c59ab4ce5119c348ae075389092f127f76318"
+      ],
+      "overlap": [
+        32,
+        32,
+        "87099233f5f7001d61bd1fc5c2748c73e80114628ea5d8b6834e8620c7ff060e"
+      ],
+      "period": [
+        134,
+        263,
+        "5d5f5dd868fffcd69adceac8c42a6b4e212ff2439c08920d8dd2ebcc6f624533"
+      ],
+      "sequence": [
+        16,
+        35,
+        "ef009993fa13ec92ed0015de7b4e70c39a9521fe5b126b1b2ccdd9692a4b39de"
+      ],
+      "window": [
+        182,
+        182,
+        "bf32b87f601bcd36d55763accc8a337c816fd9fa59a5b891f4d6feda62b077f9"
+      ]
+    },
+    "requests": 843
+  },
+  "variants": {
+    "avx2": 256,
+    "avx512": 512,
+    "scalar": 0
+  }
+}

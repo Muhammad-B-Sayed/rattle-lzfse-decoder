@@ -1,0 +1,55 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+load("//:variants.bzl", "VARIANTS")
+load("//:processor.bzl", "PROCESSOR")
+
+COMMON = [
+    "//args",
+    "//format",
+    "//format/body",
+    "//format/dictionary",
+    "//render",
+    "//wire",
+    "@rattle//library/std",
+]
+
+rattle_binary(
+    name = "rattle_lzfse",
+    deps = COMMON + ["//decoder"],
+    fallback = False,
+    o3 = True,
+    processor = PROCESSOR,
+    whole_program = True,
+)
+
+rattle_binary(
+    name = "reference",
+    root = "src/reference.rt",
+    deps = COMMON,
+    fallback = False,
+    o3 = True,
+    processor = PROCESSOR,
+    whole_program = True,
+)
+
+rattle_binary(
+    name = "scalar",
+    root = "src/scalar.rt",
+    deps = COMMON + ["//sliced"],
+    fallback = False,
+    o3 = True,
+    processor = "x86-64-v3",
+    whole_program = True,
+)
+
+[
+    rattle_binary(
+        name = v.tag,
+        root = "src/scalar.rt",
+        deps = COMMON + ["//sliced:sliced." + v.tag],
+        fallback = False,
+        o3 = True,
+        processor = v.processor,
+        whole_program = True,
+    )
+    for v in VARIANTS
+]

@@ -1,0 +1,30 @@
+from RattleGenerated.Prelude use
+    List, ℕ, ◌*◌, ◌+◌, ◌/◌, ◌%◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌, ◌∷◌, []
+from Rattle.backward.specs use bits, aligned, join
+from Rattle.core.specs.Numbers.Bits use of_little_endian
+from Rattle.window.specs use chunk
+from native.List use get_or
+from native.Nat use mod-eq_of_lt
+from std.Path use ap, ◌∙◌
+
+pub one : (xs : List ℕ) (i : ℕ) →
+    get_or xs i 0 < 256 → chunk xs i 8 ≡ get_or xs i 0
+unfolding chunk
+one xs i bound =
+    let idx : 8 * i / 8 ≡ i = omega in
+    aligned xs (8 * i) 8 omega omega ∙ ap (λ z. get_or xs z 0 % 256) idx ∙ mod-eq_of_lt bound
+
+next : (xs : List ℕ) (i n : ℕ) →
+    chunk xs i (8 + n) ≡ chunk xs i 8 + 256 * chunk xs (i + 1) n
+unfolding chunk
+next xs i n =
+    let idx : 8 * i + 8 ≡ 8 * (i + 1) = omega in
+    join xs (8 * i) 8 n ∙ ap (λ z. bits xs (8 * i) 8 + 256 * bits xs z n) idx
+
+pub eight : (xs : List ℕ) (i : ℕ) →
+    chunk xs i 64 ≡ of_little_endian [
+        chunk xs i 8, chunk xs (i + 1) 8, chunk xs (i + 2) 8, chunk xs (i + 3) 8,
+        chunk xs (i + 4) 8, chunk xs (i + 5) 8, chunk xs (i + 6) 8, chunk xs (i + 7) 8 ]
+eight xs i = grind_qf (
+    next xs i 56, next xs (i + 1) 48, next xs (i + 2) 40, next xs (i + 3) 32,
+    next xs (i + 4) 24, next xs (i + 5) 16, next xs (i + 6) 8)

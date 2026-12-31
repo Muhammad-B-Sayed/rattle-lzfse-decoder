@@ -1,0 +1,313 @@
+{
+  "phase": "2",
+  "source": "e634ca58b4821d9f3d560cdc6df5dec02ffc93fd",
+  "library_sha256": "0fbff8b42cbb864e624305aacc6fba0ede05fe07608e674eaff7725adf2f10a5",
+  "seed": 710932,
+  "mutations": 32,
+  "inventory": "7ed1eb6e2f4d7c9c418fa4b714bdbda42864d778918979dffe7c450e3c077724",
+  "counts": {
+    "valid": 288,
+    "malformed": 1154,
+    "framing-only": 6
+  },
+  "valid_tags": {
+    "bvx$": 288,
+    "bvx-": 261,
+    "bvxn": 260,
+    "bvx2": 9,
+    "bvx1": 6
+  },
+  "framing_only": {
+    "high.v2.0": "64eba3f20c86aa24222187acae0d5624a784d8fe69d21f79dba6fdfba5e85f5c",
+    "high.v1.0.0": "29a31be0a32bf36309818214bf8eba64b2c0bf38b29c9b4824a6f1aedd159665",
+    "high.v1.1.0": "6ffb9c989e8e920d7e3d7e0b1d628d4ea7e2367265285943ee30f8982f0e1631",
+    "high.v2.8": "fe2d7ea5433ca5b0621d52f31371e5df94b5f1e8e8b155f894c5de15fd7ff5d9",
+    "high.v1.0.8": "3ba16c397d0159d7f45c3023221a638ecc0990a5fdb8fc2921015904d394f0d6",
+    "high.v1.1.8": "8606c333bfb5473da24dfb4fdd6ee62e63c2c9128a3b348b9c5864cf8f79f05b"
+  },
+  "differences": {
+    "eos.extra": {
+      "input": "e5457dadab0124069bbd7e99e7c61aa505dc4327604a4e94daf549029f993f83",
+      "error": [
+        "trailing",
+        13
+      ],
+      "class": "stable",
+      "output": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+    },
+    "eos.twice": {
+      "input": "e1f97ecb63b19969494100ed2971c43a2702e20777637360b36418ff3576a14e",
+      "error": [
+        "trailing",
+        13
+      ],
+      "class": "stable",
+      "output": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+    },
+    "eos.concat": {
+      "input": "b68a52014e83b99cab3229b6b138cbc5feec8fdad1e47927b3625a2078137024",
+      "error": [
+        "trailing",
+        13
+      ],
+      "class": "stable",
+      "output": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+    },
+    "v1.total": {
+      "input": "f591d87dcbc489629e58cd5625e937353ae9e3aa2284f1e49a63873a34b604b5",
+      "error": [
+        "payload_total",
+        0
+      ],
+      "class": "stable",
+      "output": "ec5bf4f9528a1a6afb6fda464ab4a70e17475ce652fa1095dcf7398c9c001a8e"
+    },
+    "lzvn.unset.short": {
+      "input": "668b7c3b9ad5e0bfde8a148b7999686fb9b8767c51be365d8594faf8c89e4d96",
+      "error": [
+        "unset_distance",
+        22
+      ],
+      "class": "fill-dependent",
+      "results": [
+        [
+          6,
+          "585e858bc2ff58db40eba7a520c60eb5acf0080b1c09347ee4c7ff0d2b530869"
+        ],
+        [
+          6,
+          "106c490aaf7a8f711f51d66bc980fa3471b34e37be323b42a57c2eb6857faa91"
+        ]
+      ]
+    },
+    "lzvn.unset.literal.short": {
+      "input": "06359c8f831616abdf249964d76c6c636abfab39c35ade5026985dbe3cf94007",
+      "error": [
+        "unset_distance",
+        30
+      ],
+      "class": "fill-dependent",
+      "results": [
+        [
+          20,
+          "cd4fe416e9c13eced87da874154cb139a39bae7cf9901214abe56bafef78fbab"
+        ],
+        [
+          20,
+          "68d6d1a90517d62b5a19aafb5406363ff6bb89404d52d69d65b7007ba49eb2f7"
+        ]
+      ]
+    },
+    "lzvn.unset.reset.short": {
+      "input": "55e72f08a2acf37d123823a64c962b2795016cc5c0869d50f82eba1bcda963af",
+      "error": [
+        "unset_distance",
+        36
+      ],
+      "class": "fill-dependent",
+      "results": [
+        [
+          12,
+          "9559f7b32563af33d0a135838f80919382c7eff1ed1f465b0c2dd57f93f5dd5c"
+        ],
+        [
+          12,
+          "261419d1f2e5cdb361dac9b1f2a3afeff24391f19be4c0e8e58ca5a908c9c5f7"
+        ]
+      ]
+    },
+    "lzvn.unset.long": {
+      "input": "8bd43a9cb436855e677362c61a6046ff03ceb7409d41d2ead8760fa5e4a88adc",
+      "error": [
+        "unset_distance",
+        22
+      ],
+      "class": "fill-dependent",
+      "results": [
+        [
+          18,
+          "fdaf59ca221102b14250f873e5ef430f96ad64970d36fac4fa82368dd317f35f"
+        ],
+        [
+          18,
+          "f6f46efce003814bcdccd9d784b89a7fb36847cda99a56425e4bf70ec261840c"
+        ]
+      ]
+    },
+    "lzvn.unset.literal.long": {
+      "input": "802d5c676bf487e027c141b2f528da247f83737b57bc4284474dc4d3a6f9e976",
+      "error": [
+        "unset_distance",
+        30
+      ],
+      "class": "fill-dependent",
+      "results": [
+        [
+          32,
+          "93c8539535dd3c525ceb3a79c706aa7e71efb0f6e6c69f747093f3b3be0c9903"
+        ],
+        [
+          32,
+          "4beeed95aaca0bbcc83842e849d7fe0fc3578f859a6142130dc69e15c88f0aa6"
+        ]
+      ]
+    },
+    "lzvn.unset.reset.long": {
+      "input": "e5da946b6f719bf4f125a72cb95efcffb68f1c1c95fb181a34ed232dcde65311",
+      "error": [
+        "unset_distance",
+        36
+      ],
+      "class": "fill-dependent",
+      "results": [
+        [
+          24,
+          "cb5a7bfc6bc40389c0d74c5241c686ef0432ef9c74b3ea915b86367e061f76f5"
+        ],
+        [
+          24,
+          "84c7a0d6b5bfa4012ff9636863341cfef98a3729a05dcc063ae58b07b0495de5"
+        ]
+      ]
+    },
+    "lzvn.unset.spill": {
+      "input": "c10a55ac2d99d6f06508bfb8986d71a0b60dadffbef7aab15b46799bf9b72253",
+      "error": [
+        "unset_distance",
+        16
+      ],
+      "class": "stable",
+      "results": [
+        [
+          10,
+          "e430d05dadc1748d10da0c386e8dd7b0056b1a5ae56831d4783788780db7d517"
+        ],
+        [
+          10,
+          "e430d05dadc1748d10da0c386e8dd7b0056b1a5ae56831d4783788780db7d517"
+        ]
+      ]
+    },
+    "lzvn.unset.spill.xy": {
+      "input": "b610d58d3f605a0b6455dadf978f0d4a25baddaf83823c52943b29a93ec8aa13",
+      "error": [
+        "unset_distance",
+        16
+      ],
+      "class": "stable",
+      "results": [
+        [
+          10,
+          "842a18afc57da45185bf076cb423a144b18dff7bf3724b553d0d3c8128fe25a1"
+        ],
+        [
+          10,
+          "842a18afc57da45185bf076cb423a144b18dff7bf3724b553d0d3c8128fe25a1"
+        ]
+      ]
+    },
+    "lzvn.unset.sticky": {
+      "input": "b11c390de81985352679af074c37e1574fd4d0be31e787193ba40948903fa257",
+      "error": [
+        "unset_distance",
+        40
+      ],
+      "class": "fill-dependent",
+      "results": [
+        [
+          17,
+          "36286498fe46fb3d609099235bca98737d993867eeb14018d63f4dae5f65e257"
+        ],
+        [
+          17,
+          "66f8eb16b80cdfbd7b1c038e7d582d5051cea75bc627ab8b7f61995cbfd374d6"
+        ]
+      ]
+    },
+    "lzvn.unset.gap": {
+      "input": "e3c6c0b186b393f6c06b834072851f65e6de1e3dc4ee4e3a15507d8ef32bae8d",
+      "error": [
+        "unset_distance",
+        46
+      ],
+      "class": "fill-dependent",
+      "results": [
+        [
+          14,
+          "0990a7e25b777adcd472831cc344383c16bd63fc54fe9fe2521c9b52099f9764"
+        ],
+        [
+          14,
+          "528fae9c07f1b56a3dfed8daa5efa378bfb48e844e5417316ea6e5ca6657f03c"
+        ]
+      ]
+    }
+  },
+  "executions": {
+    "2": "6243704eb9d28a08f1e6203af705bae3a9ddc4d33d6407340505e4ce298cc53a",
+    "full": "5da7ca5c17667c5009dcbf696a5fe44b8b658787749b6a3e424f82a4a3064624"
+  },
+  "max_valid_raw": 1048576,
+  "multi_block_raw": 1,
+  "mixed_valid": 238,
+  "sparse_input_sha256": "f088a9ea303bf3c330e72880aebbc1c087b528685bc80156d2da05152e818b79",
+  "sparse_zero_sha256": "da6ce8755151acd05195db67ebce3ee0fb5f4012e71e821cc5750f3304eaf41e",
+  "full_rejections": {
+    "lzfse_large_text/decode": "unsupported ERR unsupported_bvx2 0",
+    "lzfse_large_text_as_bvx1/decode": "unsupported ERR unsupported_bvx1 0",
+    "incompressible_large/decode": "unsupported ERR unsupported_bvx2 0",
+    "newlines/decode": "unsupported ERR unsupported_bvx2 0",
+    "wide.v2/decode": "unsupported ERR unsupported_bvx2 0",
+    "wide.v1/decode": "unsupported ERR unsupported_bvx1 0",
+    "sentinel.bvx1/decode": "unsupported ERR unsupported_bvx1 0",
+    "prefix.bvx1/decode": "unsupported ERR unsupported_bvx1 10",
+    "sentinel.bvx2/decode": "unsupported ERR unsupported_bvx2 0",
+    "prefix.bvx2/decode": "unsupported ERR unsupported_bvx2 10",
+    "padding.v1.0/decode": "unsupported ERR unsupported_bvx1 0",
+    "padding.v1.8/decode": "unsupported ERR unsupported_bvx1 8",
+    "padding.v2.0/decode": "unsupported ERR unsupported_bvx2 0",
+    "padding.v2.8/decode": "unsupported ERR unsupported_bvx2 8",
+    "vn.then.fse/decode": "unsupported ERR unsupported_bvx2 24"
+  },
+  "defined": 219,
+  "undefined": 37,
+  "overlap_families": [
+    "M",
+    "d",
+    "i",
+    "m",
+    "p",
+    "s"
+  ],
+  "longest_nops": 65536,
+  "shifted_errors": [
+    "early_end",
+    "far_distance",
+    "literal_overrun",
+    "match_overrun",
+    "missing_end",
+    "raw_count",
+    "short_end",
+    "short_literal",
+    "short_operand",
+    "undefined",
+    "unset_distance",
+    "zero_distance"
+  ],
+  "zero_after_set": [
+    "d",
+    "i",
+    "s"
+  ],
+  "replacement_pairs": [
+    "dM",
+    "dm",
+    "dp",
+    "iM",
+    "im",
+    "ip",
+    "sM",
+    "sm",
+    "sp"
+  ]
+}

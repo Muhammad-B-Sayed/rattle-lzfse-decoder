@@ -1,0 +1,103 @@
+-- An LZVN block consumes exactly its own payload. The output history
+-- includes earlier blocks. A zero remembered distance means unset.
+from Prim.Native.Nat use ℕ, zero, suc, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.format.specs.Layout use Bytes, Failure
+from Rattle.format.specs.Fold use Move, stop, next, Step, Progress, Shorter, total, resume, equation
+from Rattle.format.specs.Journal use Log, journal, observe, progress, Update
+from Rattle.format.specs.Match use copy
+from Rattle.format.specs.Opcode use read, Read, advances
+from Rattle.format.types use opcode-Instruction as Instruction
+from Rattle.wire.types use Op
+from RattleGenerated.Prelude use Result, Ok, Err, Option, Some, None, cond, eqb
+from native.List use length, drop, length-drop, take
+from std.List use [], ◌++◌, ◌∷◌
+from std.Path use refl, ◌≡◌
+
+-- (complete output so far, raw bytes left in this block, remembered distance)
+abbrev pub Cursor : Type 0
+Cursor = Bytes × ℕ × ℕ
+
+abbrev pub Answer : Type 0
+Answer = Result Bytes Failure
+
+abbrev pub extend : Bytes → Bytes → Instruction → Bytes
+extend y x i = copy i.matches i.distance (y ++ take i.literals (drop i.width x))
+
+abbrev pub commit : ℕ → Bytes → Cursor → Read → Move Cursor Answer
+commit p x s (Err e) = stop (Err (e, p))
+commit p x (y, left, d) (Ok i) =
+    cond (eqb i.source 3) (stop (Ok y))
+      (next (p + i.width + i.literals) (extend y x i, left - (i.literals + i.matches), i.distance))
+
+abbrev pub step : Step Cursor Answer
+step p x s = commit p x s (read x s.1 (length s.0) s.2)
+
+pub shorter : Progress step
+shorter p x s = go (read x s.1 (length s.0) s.2) refl
+  where
+    go : (r : Read) → read x s.1 (length s.0) s.2 ≡ r → Shorter p x (commit p x s r)
+    go (Err _) _ = tt
+    go (Ok i) ok = grind (advances x s.1 (length s.0) s.2 i ok,
+                           length-drop (p + i.width + i.literals - p) x)
+
+unfoldable pub walk : Cursor → ℕ → Bytes → Answer
+walk = total step shorter
+
+pub equation_step : (s : Cursor) (p : ℕ) (x : Bytes)
+    → walk s p x ≡ resume (λ a. a) walk p x (step p x s)
+unfolding walk
+equation_step s p x = equation step shorter s p x
+
+abbrev pub entry : ℕ → ℕ → ℕ → Instruction → Op
+entry start p before i = record {
+    block = start; pos = p; end = p + i.width + i.literals;
+    before = before; after = before + i.literals + i.matches;
+    literals = i.literals; matches = i.matches; opcode = i.opcode;
+    source = i.source; distance = i.distance;
+  }
+
+abbrev pub log_read : ℕ → ℕ → ℕ → Log → Read → Log
+log_read start p before seen (Err _) = seen
+log_read start p before seen (Ok i) = seen ++ [ entry start p before i ]
+
+abbrev pub update : ℕ → Update Cursor
+update start p x s seen = log_read start p (length s.0) seen (read x s.1 (length s.0) s.2)
+
+unfoldable pub trace : ℕ → Cursor × Log → ℕ → Bytes → Log
+trace start = journal step shorter (update start)
+
+pub trace_step : (start : ℕ) (s : Cursor × Log) (p : ℕ) (x : Bytes)
+    → trace start s p x ≡ resume (λ a. a) (trace start) p x (observe step (update start) p x s)
+unfolding trace
+trace_step start s p x = equation (observe step (update start)) (progress step shorter (update start)) s p x
+
+-- A later error erases the output, so prove intermediate history too.
+abbrev pub State : Type 0
+State = Cursor × ℕ × Bytes
+
+abbrev pub advance : Option State → Option State
+advance None = None
+advance (Some (s, p, x)) = resume (λ _. None) (λ t q rest. Some (t, q, rest)) p x (step p x s)
+
+unfoldable pub after : ℕ → State → Option State
+after zero first = Some first
+after (suc n) first = advance (after n first)
+
+unfoldable pub Prefix : State → Cursor → ℕ → Bytes → Type 0
+Prefix first s p x = (n : ℕ) × (after n first ≡ Some (s, p, x))
+
+pub initial : (s : Cursor) (p : ℕ) (x : Bytes) → Prefix (s, p, x) s p x
+unfolding Prefix after
+initial s p x = (0, refl)
+
+pub preserve : (first : State) (s : Cursor) (p : ℕ) (x : Bytes) (q : ℕ) (t : Cursor) (rest : Bytes)
+    → Prefix first s p x → step p x s ≡ next q t → rest ≡ drop (q - p) x
+    → Prefix first t q rest
+unfolding Prefix after
+preserve first s p x q t rest (n, prior) more tail = (suc n, rw (prior, more, tail) refl)
+
+abbrev pub block : Bytes → ℕ → ℕ → Bytes → Answer
+block y raw pos x = walk (y, raw, 0) pos x
+
+abbrev pub instructions : ℕ → Bytes → ℕ → ℕ → Bytes → Log → Log
+instructions start y raw pos x seen = trace start ((y, raw, 0), seen) pos x

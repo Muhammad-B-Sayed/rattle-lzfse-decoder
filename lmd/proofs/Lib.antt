@@ -1,0 +1,117 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+pub mod Deposit
+pub mod Field
+pub mod Read
+pub mod Memory
+pub mod Ordered
+pub mod Laws
+pub mod Window
+pub mod Call
+pub mod Exit
+pub mod Extract
+pub mod Move
+pub mod Copy
+pub mod Loop
+pub from Rattle.lmd.crate.proofs.Loop {𝓁} use driver-prefix-asm-by_hand
+use Rattle.lmd.crate.assembly {𝓁} as assembly
+from Rattle.lmd.crate.proofs.Deposit use split
+from Rattle.lmd.specs use separated, inverse, expand, packed, Good, Table, slot, Words, continued, declined, stop, close, write, packet, delta, advance, defer, Packet, matched, width, eligible, usable, prefix
+from Rattle.lmd.crate.proofs.Field use fields, row
+from Rattle.wire.types use Row
+from Rattle.tables.specs use Bounds, max_bits, states
+from RattleGenerated.Prelude use ℕ, ◌≡◌, ◌<◌, ◌≤◌, ◌%◌, ◌+◌, ◌*◌, Some, ◌-◌, ◌++◌, cond, eqb, take, drop, length, true
+from native.List use set, replicate, elements, lengths, length-set, take-append-drop, get_elem?, get_elem?-eq-get_or
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.backward.specs use bits-bound
+from RattleAssembly.Proofs.Running use begin
+from Rattle.core.specs.Lemmas.Auto use with_powers
+from std.Path use refl
+from Rattle.chunks.specs use splice, prefix as wrote, suffix
+from Rattle.copies.specs use forward, size as copy_size
+from native.List use get_or-take, length-take_of_le, take-length
+from Rattle.lmd.crate.needs use driver-step-returns-then-t-len-clause-next-goal
+from Rattle.lmd.crate.needs use driver-repeat-loop-i-preserved-goal
+
+pub size : (a x : ℕ) → a < 3 → Good a x →
+    (x % 64 ≡ (expand a x).width + (expand a x).extra) × (x % 64 ≤ max_bits a)
+size a x kind good = grind_qf (good.1,good.0.3,(row a (expand a x) kind good.0).1)
+
+pub decoded : (rows span s : Words) →
+    let a = delta span (slot s 0) 0 (slot rows (slot s 1)) in
+    let b = delta span a.2 1 (slot rows (64 + slot s 2)) in
+    let c = delta span b.2 2 (slot rows (128 + slot s 3)) in
+    packet rows span s ≡ (c.2,a.1,b.1,c.1,a.0,b.0,cond (eqb c.0 0) (slot s 6) c.0)
+unfolding packet
+decoded rows span s = refl
+
+pub copied : (out xs s : Words) (x : Packet) →
+    let t = slot s 5 in
+    let a = splice out t (take 16 (drop (slot s 4) xs)) in
+    let c = t + x.4 in
+    write out xs s x ≡ matched a c x.5 x.6
+unfolding write
+copied out xs s x = refl
+
+pub lookup : (rows : Words) (a i r : ℕ) →
+    Table rows → a < 3 → i < states a → get_elem? rows (a * 64 + i) ≡ Some r →
+    Good a r × (r % 64 ≤ max_bits a)
+lookup rows a i r table kind fits got =
+    let k = a * 64 + i in
+    let same : slot rows k ≡ r = grind (get_elem?-eq-get_or rows 0 {n = k} (grind_qf table.0)) in
+    let ok = table.1 a i kind fits in
+    grind_qf (ok,(size a (slot rows k) kind ok).1)
+
+pub resume : (rows span out xs s z next : Words) →
+    0 < slot s 7 → usable rows (length xs) s ≡ true →
+    let x = packet rows span s in
+    eligible (length out) (slot s 5) x ≡ true →
+    next ≡ advance s x → z ≡ write out xs s x →
+    prefix rows span out xs s ≡ prefix rows span z xs next
+resume rows span out xs s z next live wanted hit after moved =
+    rw (after,moved) (continued rows span xs (slot s 7) out s live wanted hit)
+
+
+pub demo : (rows : Words) →
+    rows ≡ set (set (replicate 384 0) 0 837518622720) 64 6670084212677 → Table rows
+demo rows eq = rw eq (grind (lengths), λ a i kind fits. grind (elements,lengths))
+
+pub ruleset default_tactic = (take-length, wrote, suffix, forward, copy_size, get_or-take, length-take_of_le, demo, length-set, lookup, take-append-drop, with_powers, with_elements, bits-bound, inverse, row, fields, size, continued, declined, stop, close, decoded, copied)
+
+pub distribute-asm-by_hand : assembly.distribute
+distribute-asm-by_hand _ z mask e w valid req =
+    record {
+        result = separated z e w;
+        left = tt;
+        is_valid = (grind (with_powers, req.0, req.1), tt);
+        is_allowed = refl;
+        is_only = λ _ _ _ eq. (eq, refl);
+        computes = begin omega λ entry known.
+            (refl, grind_qf (known.passes, req.2, split z e w req.0 req.1), tt);
+    }
+
+pub driver-step-returns-then-t-len-clause-next : driver-step-returns-then-t-len-clause-next-goal {𝓁}
+driver-step-returns-then-t-len-clause-next k =
+    let a = k.args in
+    let rows = a.rows.now in
+    let span = a.span.now in
+    let s = a.s.old in
+    let x = packet rows span s in
+    let read : usable rows (length a.xs.now) s ≡ true = grind (with_elements) in
+    let hit : eligible (length a.out.old) (slot s 5) x ≡ true = grind (with_elements,k.prove) in
+    let cursor : a.s.new ≡ advance s x = grind (with_elements,k.prove) in
+    let bytes : a.out.new ≡ write a.out.old a.xs.now s x =
+        grind (with_elements,k.prove,copied a.out.old a.xs.now s x) in
+    λ _. resume rows span a.out.old a.xs.now s a.out.new a.s.new k.requires.more read hit cursor bytes
+
+pub driver-repeat-loop-i-preserved : driver-repeat-loop-i-preserved-goal {𝓁}
+driver-repeat-loop-i-preserved k =
+    let a = k.args in
+    let n = k.loop-i.i in
+    let h = take a.t a.out.old in
+    let j = a.t + n - a.d in
+    let eq = forward n a.d h in
+    let written = k.loop-i.invariant.0 in
+    let before = k.loop-i.out in
+    let source = get_or-take (a.t + n) before j 0 (omega k.requires.valid) in
+    grind (with_elements,eq,written,source,copy_size n a.d h,length-take_of_le,k.exact.ensures)

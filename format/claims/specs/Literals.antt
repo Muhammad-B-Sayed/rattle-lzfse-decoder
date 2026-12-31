@@ -1,0 +1,38 @@
+from RattleGenerated.Prelude use List, Ok, [], refl, ℕ, ◌++◌, ◌∷◌, ◌≡◌
+from Rattle.claims.specs.Inputs use basic_frame, f0, f1, f2, fr
+from Rattle.claims.specs.Admission use basic_book, split_book, reuse_book
+from Rattle.literals.specs use decode, read
+from Rattle.steps.specs.Series use after
+from Rattle.wire.types use LitRec
+from text.TextBytes use bytes
+
+-- Explicit lanes and indices, including the second use of each lane.
+abbrev pub x : ℕ → ℕ → ℕ → LitRec
+x origin i lane = record {
+    block = 0; index = i; lane = lane; byte = 88; origin = origin;
+    before = 0; after = 0; s0 = 0; s1 = 0; s2 = 0; s3 = 0;
+  }
+
+abbrev pub four : ℕ → List LitRec
+four h = [ x h 0 0, x h 1 1, x h 2 2, x h 3 3 ]
+
+abbrev pub eight : List LitRec
+eight = four 772 ++ [ x 772 4 0, x 772 5 1, x 772 6 2, x 772 7 3 ]
+
+pub basic_literals : decode basic_frame basic_book.x [] ≡ (Ok (bytes "XXXX"), four 128)
+unfolding after read
+basic_literals = refl
+
+pub literals0 : decode f0 split_book.x [] ≡ (Ok (bytes "XXXX"), four 772)
+unfolding after read
+literals0 = refl
+pub literals1 : decode f1 split_book.x [] ≡ (Ok (bytes "XXXX"), four 772)
+unfolding after read
+literals1 = refl
+pub literals2 : decode f2 split_book.x [] ≡ (Ok (bytes "XXXX"), four 772)
+unfolding after read
+literals2 = refl
+
+pub reuse_literals : decode fr reuse_book.x [] ≡ (Ok (bytes "XXXXXXXX"), eight)
+unfolding after read
+reuse_literals = refl

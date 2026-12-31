@@ -1,0 +1,53 @@
+use wire::Row;
+ghost { from Rattle.tables.specs use Bounds, states, max_bits };
+
+#[inline(always)]
+pub fn pack(a: u8, r: Row) -> u64
+    requires { (a < 3) × Bounds a r }
+    ensures packed { result ≡ specs.packed r }
+    ensures good { specs.Good a result }
+    ensures exact { specs.expand a result ≡ r }
+{
+    let lo = (1u64 << r.extra) - 1;
+    let hi = (1u64 << r.width) - 1;
+    ((r.width + r.extra) as u64) + 64 * (lo + 262144 * hi)
+        + 4294967296 * (r.symbol as u64)
+        + 274877906944 * ((r.value + 262144 * r.base) as u64)
+}
+
+#[inline(always)]
+pub fn expand(a: u8, v: u64) -> Row
+    requires { (a < 3) × specs.Good a v }
+    ensures { result ≡ specs.expand a v }
+    ensures valid { Bounds a result }
+{
+    let symbol = ((v >> 32) % 64) as usize;
+    let (extra, value) = tables::code(a, symbol);
+    Row { symbol, width: (v % 64) as usize - extra, base: (v >> 56) as usize, extra, value }
+}
+
+#[inline(always)]
+pub fn index(rows: &[u64], a: u8, i: usize) -> u64
+    requires { specs.Table rows.now × (a < 3) × (i < states a) }
+    ensures { result ≡ specs.slot rows.now (a * 64 + i) }
+    ensures good { specs.Good a result }
+    ensures size { result % 64 ≤ max_bits a }
+{
+    rows[(a as usize) * 64 + i]
+}
+
+pub fn read(span: &[u8], p: usize, a: u8, v: u64) -> (usize, usize, usize)
+    requires { (length span.now ≤ 4294967295) × (a < 3) × specs.Good a v }
+    requires { (64 + v % 64 ≤ p) × (p ≤ 8 * length span.now) }
+    ensures { result ≡ specs.delta span.now p a v }
+    ensures valid { (result.0 ≤ 262139) × (result.1 < states a) × (result.2 + v % 64 ≡ p) }
+{
+    let r = expand(a, v);
+    let n = (v % 64) as usize;
+    let z = match backward::pull(span, p, 64, n) {
+        Some((x, _)) => x,
+        None => 0,
+    };
+    let (value, state) = steps::unpack(r, z);
+    (value, state, p - n)
+}

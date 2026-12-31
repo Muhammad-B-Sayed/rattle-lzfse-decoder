@@ -1,0 +1,14 @@
+from RattleGenerated.Prelude use ℕ, ◌-◌, ◌/◌, ◌%◌
+from Rattle.compact.types use Command
+from Rattle.wire.types use Row
+
+abbrev pub xrow : ℕ → Row
+xrow x = record {
+    symbol = x % 256; width = x / 256 % 256; base = x / 65536; extra = 0; value = x % 256;
+}
+
+abbrev pub crow : Command → Row
+crow x = record {
+    symbol = x.data / 262144 % 64; width = x.total - x.extra; base = x.data / 16777216;
+    extra = x.extra; value = x.data % 262144;
+}

@@ -1,0 +1,156 @@
+//! One backward window per command. Each part retains its own ending cursor.
+#![targets("x86_64-linux")]
+#![total]
+
+use packedbook::Book;
+ghost { from Rattle.packedbook.specs use view };
+use triples::{Cursor, Part, Triple};
+use window::Reader;
+use wire::{Frame, Reason, Row};
+ghost { use Rattle.dictionary.specs as book };
+ghost { use Rattle.tables.specs as model };
+ghost { use Rattle.triples.specs as cmd };
+ghost { use Rattle.triples.types as triple };
+ghost { use Rattle.window.specs as bits };
+
+ghost { use Rattle.steps.specs as step };
+
+#[inline(always)]
+fn decode(r: Row, z: usize, mask: usize) -> (usize, usize)
+    requires bits { (r.width + r.extra ≤ 23) × (z < 2 ^ (r.width + r.extra)) }
+    requires range { (r.value + 2 ^ r.extra ≤ 262140) × (r.base + 2 ^ r.width ≤ 1024) }
+    requires low { mask ≡ 2 ^ r.extra - 1 }
+    ensures exact { result ≡ step.unpack r z }
+    ensures bounds { (result.0 < r.value + 2 ^ r.extra) × (result.1 < r.base + 2 ^ r.width) }
+{
+    (r.value + (z & mask), r.base + (z >> r.extra))
+}
+
+#[inline(always)]
+fn part(span: &[u8], reader: &mut Reader, kind: u8, r: Row, total: usize, error: (Reason, usize))
+    -> Result<Part, (Reason, usize)>
+    requires alphabet { kind < 3 }
+    requires row { model.Bounds kind r }
+    requires bits { total ≡ r.width + r.extra }
+    requires size { length span.now ≤ 4294967295 }
+    requires cursor { bits.Valid span.now reader.old 64 }
+    requires budget { r.width + r.extra ≤ reader.old.left }
+    ensures exact { result ≡ cmd.fetch span.now reader.old.pos r error }
+    ensures bounds { cmd.Fits kind reader.old.pos result }
+    ensures after { bits.Valid span.now reader.new 64 }
+    ensures progress {
+        (v : triple.Part) → result ≡ Ok v →
+        (reader.new.pos ≡ v.pos) × (reader.new.left ≡ reader.old.left - (r.width + r.extra))
+    }
+{
+    let (z, pos) = match window::pull(span, reader, 64, total) {
+        None => return Err(error),
+        Some(pair) => pair,
+    };
+    let (value, state) = steps::unpack(r, z);
+    Ok(Part { value, state, pos })
+}
+
+#[inline(always)]
+fn checked(f: Frame, s: Cursor, written: usize, at: usize, l: Part, m: Part, d: Part, quick: &mut bool)
+    -> Result<Triple, (Reason, usize)>
+    requires index { s.used ≤ f.fields.n_literals }
+    requires values { (l.value ≤ 315) × (m.value ≤ 2359) }
+    requires room { written + s.left ≤ 9223372036854775807 }
+    ensures exact { result ≡ cmd.checked f s written at l m d }
+    ensures allowed {
+        (t : triple.Triple) → result ≡ Ok t →
+        (t.l ≡ l) × (t.m ≡ m) × (t.d ≡ d) × cmd.Allowed f s written t
+    }
+    ensures saved {
+        (t : triple.Triple) → result ≡ Ok t → s.distance ≤ 262139 → t.d.value ≤ 262139 → t.distance ≤ 262139
+    }
+    ensures pair {
+        (t : triple.Triple) → result ≡ Ok t → quick.new ≡ true →
+        (t.l.value ≤ 16) × (s.used + 16 ≤ f.fields.n_literals) ×
+        (0 < t.m.value) × (t.m.value ≤ 32) × (t.m.value ≤ t.distance)
+        × (t.l.value + 32 ≤ s.left)
+    }
+{
+    let unused = f.fields.n_literals - s.used;
+    let distance = if d.value == 0 { s.distance } else { d.value };
+    // These bounds cover the logical command and both
+    // physical stores. Otherwise use the ordered checks below.
+    if l.value <= 16 && unused >= 16 && m.value != 0 && m.value <= 32
+        && l.value + 32 <= s.left && m.value <= distance && distance <= written + l.value {
+        *quick = true;
+        return Ok(Triple { l, m, d, distance });
+    }
+    *quick = false;
+    // The row bounds make the combined count safe even for a malformed
+    // command. Only the failure case needs to distinguish which part ran out.
+    if l.value > unused { return Err((Reason::LiteralOverdraw, at)); }
+    if l.value + m.value > s.left {
+        if l.value > s.left { return Err((Reason::LiteralOverrun, at)); }
+        return Err((Reason::MatchOverrun, at));
+    }
+    if distance == 0 { return Err((Reason::UnsetDistance, at)); }
+    if distance > written + l.value { return Err((Reason::FarDistance, at)); }
+    Ok(Triple { l, m, d, distance })
+}
+
+pub fn read(f: Frame, b: &Book, span: &[u8], s: Cursor, written: usize)
+    -> Result<Triple, (Reason, usize)>
+    requires table { book.Good (view b.now) }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires cursor { cmd.Inside f span.now s }
+    requires room { written + s.left ≤ 9223372036854775807 }
+    ensures exact { result ≡ cmd.read f (view b.now) span.now s written }
+    ensures safe { cmd.Safe f span.now s written result }
+{
+    let mut quick = false;
+    qualified(f, b, span, s, written, &mut quick)
+}
+
+/// Only a successful command can authorize a paired copy.
+#[inline(always)]
+pub fn qualified(f: Frame, b: &Book, span: &[u8], s: Cursor, written: usize, quick: &mut bool)
+    -> Result<Triple, (Reason, usize)>
+    requires table { book.Good (view b.now) }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires cursor { cmd.Inside f span.now s }
+    requires room { written + s.left ≤ 9223372036854775807 }
+    ensures exact { result ≡ cmd.read f (view b.now) span.now s written }
+    ensures safe { cmd.Safe f span.now s written result }
+    ensures saved {
+        (t : triple.Triple) → result ≡ Ok t → s.distance ≤ 262139 → t.d.value ≤ 262139 → t.distance ≤ 262139
+    }
+    ensures pair {
+        (t : triple.Triple) → result ≡ Ok t → quick.new ≡ true →
+        (t.l.value ≤ 16) × (s.used + 16 ≤ f.fields.n_literals) ×
+        (0 < t.m.value) × (t.m.value ≤ 32) × (t.m.value ≤ t.distance)
+        × (t.l.value + 32 ≤ s.left)
+    }
+{
+    let at = f.split + (s.pos - 1) / 8;
+    let (lr, lw, lmask) = packedbook::command(b, 0, s.l);
+    let (mr, mw, mmask) = packedbook::command(b, 1, s.m);
+    let (dr, dw, dmask) = packedbook::command(b, 2, s.d);
+    let need = lw + mw + dw;
+    let mut reader = window::open(span, s.pos, 64, need);
+
+    let (l, m, d) = match window::command(span, reader, lw, mw, dw) {
+        Some((x, y, z)) => {
+            let (lv, ls) = decode(lr, x, lmask);
+            let (mv, ms) = decode(mr, y, mmask);
+            let (dv, ds) = decode(dr, z, dmask);
+            (Part { value: lv, state: ls, pos: s.pos - lw },
+             Part { value: mv, state: ms, pos: s.pos - lw - mw },
+             Part { value: dv, state: ds, pos: s.pos - need })
+        }
+        None => {
+            let l = part(span, &mut reader, 0, lr, lw, (Reason::LBits, at))?;
+            let m = part(span, &mut reader, 1, mr, mw, (Reason::MBits, at))?;
+            let d = part(span, &mut reader, 2, dr, dw, (Reason::DBits, at))?;
+            (l, m, d)
+        }
+    };
+    checked(f, s, written, at, l, m, d, quick)
+}

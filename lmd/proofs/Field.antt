@@ -1,0 +1,52 @@
+-- A command row uses six count bits, 26 deposit bits, six symbol bits
+-- and 26 bits for the value and successor bases.
+from RattleGenerated.Prelude use
+    ℕ, ◌%◌, ◌+◌, ◌*◌, ◌/◌, ◌-◌, ◌^◌, ◌<◌, ◌≤◌, ◌≡◌
+from Rattle.wire.types use Row
+from Rattle.tables.specs use Bounds, states, max_value
+from Rattle.steps.specs use unpack, low, high
+from Rattle.lmd.specs use separated, mask
+pub from Rattle.lmd.specs use bases, packed, fields, row
+from RattleAssembly.Scalar use deposited
+from Rattle.lmd.crate.proofs.Deposit use split
+from Rattle.core.specs.Lemmas.Auto use with_powers
+from native.Bits use two-pow-pos
+from native.Nat use
+    add-mul-mod_self_left, add-mul-div_left, mod-eq_of_lt, div-eq_of_lt,
+    pow-add, div-div-eq-div-mul, mod-add-div
+from std.Path use ap, sym, refl, ◌∙◌
+
+-- Higher bits of the source are irrelevant. There are exactly e+w
+-- available mask positions even when one run is empty.
+parts : (x e w : ℕ) →
+    let q = x % 2 ^ (w + e) in
+    (x % 2 ^ e ≡ q % 2 ^ e) × (x / 2 ^ e % 2 ^ w ≡ q / 2 ^ e)
+parts x e w =
+    let a = 2 ^ e in
+    let b = 2 ^ w in
+    let same : 2 ^ (w + e) ≡ a * b = omega (pow-add 2 w e) in
+    let m = x % a in
+    let n = x / a % b in
+    let divide = ap (λ v. a * b * v) (div-div-eq-div-mul x a b) in
+    let rhs = ap (λ v. a * v) (mod-add-div (x / a) b) in
+    let equal : x % (a * b) ≡ m + a * n =
+        omega (mod-add-div x (a * b), mod-add-div x a) in
+    let bound = low x e in
+    rw (same, equal) (sym (add-mul-mod_self_left m a n ∙ mod-eq_of_lt bound),
+       sym (add-mul-div_left m n (two-pow-pos e) ∙ (grind_qf (div-eq_of_lt bound))))
+
+-- PDEP needs no preliminary truncation to the field width. Its
+-- 18-bit low result cannot carry into the successor after adding bases.
+pub decoded : (a : ℕ) (r : Row) (x : ℕ) → a < 3 → Bounds a r →
+    let t = unpack r (x % 2 ^ (r.width + r.extra)) in
+    let value = packed r / (2 ^ 38) + deposited 64 x (packed r % (2 ^ 32) / 64) in
+    (value < 2 ^ 26) × (value % 262144 ≡ t.0) × (value / 262144 ≡ t.1)
+decoded a r x kind good =
+    let h = fields a r kind good in
+    let encoded = row a r kind good in
+    let same = parts x r.extra r.width in
+    let q = x % 2 ^ (r.width + r.extra) in
+    let val = low q r.extra in
+    let state = high q r.width r.extra (low x (r.width + r.extra)) in
+    rw (encoded.2,encoded.3,split x r.extra r.width h.0 h.1)
+        (omega (h.3,h.4,same))

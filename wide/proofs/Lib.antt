@@ -1,0 +1,5 @@
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.copies.specs use forward, size
+from Rattle.wide.specs use prefix, suffix
+from native.List use get_or-take, length-take_of_le
+pub ruleset default_tactic = (with_elements, forward, size, prefix, suffix, length-take_of_le, get_or-take)

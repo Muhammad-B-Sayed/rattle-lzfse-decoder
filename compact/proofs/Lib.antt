@@ -1,0 +1,5 @@
+from Rattle.core.specs.Lemmas.Auto use with_powers
+from native.Bits use two-pow-pos
+
+from Rattle.tables.specs use code_bounds
+pub ruleset default_tactic = (with_powers, two-pow-pos, code_bounds)

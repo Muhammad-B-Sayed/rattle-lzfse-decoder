@@ -1,0 +1,19 @@
+pub mod Load
+pub mod Shift
+from Rattle.core.specs.Lemmas.Auto use with_elements, with_powers
+from Rattle.backward.specs use bits, bits-bound, split
+from Rattle.window.crate.proofs.Load use one, eight
+from Rattle.window.crate.proofs.Shift use trim, advance
+
+from RattleGenerated.Prelude use List, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌^◌, ◌≡◌, ◌≤◌, ◌↔◌
+from Rattle.window.types use Reader
+from Rattle.window.specs use Packed
+
+pub packed : (xs : List ℕ) (s : Reader) (low : ℕ) →
+    Packed xs s low ↔
+    ((low + s.v ≤ s.pos) × (s.left ≤ s.v) × (s.v ≤ 64) ×
+     (s.word ≡ bits xs (s.pos - s.v) s.v * 2 ^ (64 - s.v)))
+unfolding Packed
+packed xs s low = (λ h. h, λ h. h)
+
+pub ruleset default_tactic = (with_elements, with_powers, bits-bound, split, one, eight, trim, advance, packed)

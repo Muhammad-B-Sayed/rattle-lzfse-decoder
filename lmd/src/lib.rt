@@ -1,0 +1,20 @@
+//! Read commands and copy their output up to the first slow operation.
+#![targets("x86_64-linux")]
+#![total]
+pub mod rows;
+pub mod driver;
+
+ghost { from RattleAssembly.Mnemonics use machine_code, mov, pdep, rax, rdi, rsi, ret };
+
+pub asm fn distribute(z: u64, mask: u64, e: usize, w: usize) -> u64
+    requires { (e ≤ 15) × (w ≤ 8) × (mask ≡ specs.mask e w) }
+    ensures { result ≡ specs.separated z e w }
+    for "x86-64-v3" {
+        machine_code [ pdep rax rdi rsi, ret ]
+    }
+{
+    z % (1u64 << e) + 262144 * ((z >> e) % (1u64 << w))
+}
+
+#[cfg(test)]
+mod tests;

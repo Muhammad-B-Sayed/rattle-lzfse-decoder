@@ -1,0 +1,7 @@
+pub mod Examples
+from Rattle.core.specs.Lemmas.Auto use with_elements, with_powers
+from Rattle.backward.specs use bits-step, bits-bound, aligned, prepend, split
+from native.Nat use mod-lt, pow-suc
+
+pub ruleset default_tactic = (with_elements, with_powers, bits-step, bits-bound, mod-lt,
+                              pow-suc, aligned, prepend, split)

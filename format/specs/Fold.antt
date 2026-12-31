@@ -1,0 +1,87 @@
+-- A fold may fail on the empty suffix, so evaluating it needs one final step.
+from Prim.Native.Nat use ℕ, zero, suc, ◌<◌, ◌-◌
+from Rattle.format.specs.Layout use Bytes
+from RattleGenerated.Prelude use ⊤
+from native.List use drop, length, length-drop
+from std.Path use refl, ◌≡◌
+
+pub data Move (S A : Type 0) : Type 0 where
+  stop : A → Move S A
+  next : ℕ → S → Move S A
+
+pub data Run (A : Type 0) : Type 0 where
+  Exhausted : Run A
+  Done : A → Run A
+
+abbrev pub Step : Type 0 → Type 0 → Type 0
+Step S A = ℕ → Bytes → S → Move S A
+
+mod _ {S A : Type 0} where
+  abbrev pub Shorter : ℕ → Bytes → Move S A → Type 0
+  Shorter _ _ (stop _) = ⊤
+  Shorter p x (next q _) = length (drop (q - p) x) < length x
+
+  abbrev pub Progress : Step S A → Type 0
+  Progress step = (p : ℕ) (x : Bytes) (s : S) → Shorter p x (step p x s)
+
+  abbrev pub resume : {B : Type 0} → (A → B) → (S → ℕ → Bytes → B) → ℕ → Bytes → Move S A → B
+  resume done more p x (stop y) = done y
+  resume done more p x (next q t) = more t q (drop (q - p) x)
+
+  abbrev pub run : ℕ → Step S A → S → ℕ → Bytes → Run A
+  run zero _ _ _ _ = Exhausted
+  run (suc n) step s p x = resume Done (run n step) p x (step p x s)
+
+  -- With either sufficient bound, the same complete value is returned.
+  pub stable : (n m : ℕ) (step : Step S A) → Progress step → (s : S) (p : ℕ) (x : Bytes)
+      → length x < n → length x < m
+      → (y : A) × (run n step s p x ≡ Done y) × (run m step s p x ≡ Done y)
+  stable zero m step short s p x hn hm = absurd omega
+  stable (suc n) zero step short s p x hn hm = absurd omega
+  stable (suc n) (suc m) step short s p x hn hm =
+      go (step p x s) (short p x s) (λ t q v a b. stable n m step short t q v a b)
+    where
+      go : (d : Move S A) → Shorter p x d
+          → ((t : S) (q : ℕ) (v : Bytes) → length v < n → length v < m
+             → (z : A) × (run n step t q v ≡ Done z) × (run m step t q v ≡ Done z))
+          → (y : A)
+          × (resume Done (run n step) p x d ≡ Done y)
+          × (resume Done (run m step) p x d ≡ Done y)
+      go (stop y) _ _ = (y, refl, refl)
+      go (next q t) smaller recur = recur t q (drop (q - p) x) omega omega
+
+  abbrev pub value : (r : Run A) → ((y : A) × (r ≡ Done y)) → A
+  value (Done y) _ = y
+  value Exhausted h = absurd (cc h.1)
+
+  value_is : (r : Run A) (h : (y : A) × (r ≡ Done y)) → r ≡ Done (value r h)
+  value_is (Done y) _ = refl
+  value_is Exhausted h = absurd (cc h.1)
+
+  abbrev pub total : (step : Step S A) → Progress step → S → ℕ → Bytes → A
+  total step short s p x =
+      let n = suc (length x) in
+      let h = stable n n step short s p x omega omega in
+      value (run n step s p x) (h.0, h.1)
+
+  pub enough : (step : Step S A) (short : Progress step) (s : S) (p : ℕ) (x : Bytes)
+      (k : ℕ) → length x < k → run k step s p x ≡ Done (total step short s p x)
+  enough step short s p x k large =
+      let n = suc (length x) in
+      let h = stable n n step short s p x omega omega in
+      let both = stable n k step short s p x omega large in
+      cc (both.1, both.2, value_is (run n step s p x) (h.0, h.1))
+
+  -- The unbounded equation used at a loop head, obtained without assigning
+  -- an error code or a default value to Exhausted.
+  pub equation : (step : Step S A) (short : Progress step) (s : S) (p : ℕ) (x : Bytes)
+      → total step short s p x ≡ resume (λ y. y) (total step short) p x (step p x s)
+  equation step short s p x =
+      go (step p x s) (short p x s) (enough step short s p x (suc (length x)) omega)
+    where
+      go : (d : Move S A) → Shorter p x d
+          → resume Done (run (length x) step) p x d ≡ Done (total step short s p x)
+          → total step short s p x ≡ resume (λ y. y) (total step short) p x d
+      go (stop y) _ same = cc
+      go (next q t) smaller same =
+          cc (enough step short t q (drop (q - p) x) (length x) smaller)

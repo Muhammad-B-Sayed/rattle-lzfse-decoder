@@ -1,0 +1,83 @@
+//! Parse the 360 FSE frequencies. The caller checks the four sums.
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::Reason;
+ghost { from native.List use get_or };
+
+fn byte(input: &[u8], i: usize) -> u8
+    ensures { result ≡ get_or input.now i 0 }
+{
+    if i < input.len() { input[i] } else { 0 }
+}
+
+fn word(input: &[u8], i: usize) -> u16
+    requires { i < 720 }
+    ensures { result ≡ specs.word input.now i }
+{
+    byte(input, i) as u16 + 256 * byte(input, i + 1) as u16
+}
+
+fn peek(input: &[u8], bit: usize) -> u32
+    requires { bit ≤ 359 * 14 }
+    ensures { result ≡ specs.peek input.now bit }
+{
+    let i = bit / 8;
+    let r = bit % 8;
+    prove! { i + 1 < 630 };
+    let z = word(input, i) as u32;
+    if r > 2 {
+        prove! { i + 2 < 630 };
+        return ((z + 65536 * byte(input, i + 2) as u32) >> r) % 16384;
+    }
+    (z >> r) % 16384
+}
+
+fn classify(z: u32) -> (usize, u16)
+    ensures exact { result ≡ specs.classify z }
+    ensures width { result.0 ≤ 14 }
+{
+    if z % 2 == 0 { return (2, (z / 2 % 2) as u16); }
+    if z % 4 == 1 { return (3, 2 + (z / 4 % 2) as u16); }
+    if z % 8 == 3 { return (5, 4 + (z / 8 % 4) as u16); }
+    if z % 16 == 7 { return (8, 8 + (z / 16 % 16) as u16); }
+    (14, 24 + (z / 16 % 1024) as u16)
+}
+
+fn code(input: &[u8], v2: bool, bit: usize) -> (usize, u16)
+    requires { bit ≤ 359 * 16 }
+    requires packed { v2 ≡ true → bit ≤ 359 * 14 }
+    ensures exact { result ≡ specs.code input.now v2 bit }
+    ensures width { result.0 ≤ 16 }
+    ensures packed { v2 ≡ true → result.0 ≤ 14 }
+{
+    if v2 { classify(peek(input, bit)) } else { (16, word(input, bit / 8)) }
+}
+
+/// Read exactly [at, at + input.len()). The v1 span excludes both tail bytes.
+pub fn decode(input: &[u8], v2: bool, at: usize) -> Result<Vec<u16>, (Reason, usize)>
+    requires span { at + length input.now ≤ 18446744073709551615 }
+    requires fixed { v2 ≡ false → length input.now ≡ 720 }
+    ensures exact { result ≡ specs.decode input.now v2 at }
+    ensures size { (ys : List ℕ) → result ≡ Ok ys → length ys ≡ 360 }
+{
+    if v2 && input.len() == 0 { return Err((Reason::MissingWeights, at)); }
+    let mut values = Vec::with_capacity(360);
+    let mut bit = 0;
+    for n in 0usize..360 {
+        let (width, value) = code(input, v2, bit);
+        let next = bit + width;
+        if (next + 7) / 8 > input.len() {
+            prove! { specs.after input.now v2 360 ≡ Err (bit / 8) };
+            return Err((Reason::ShortWeight, at + bit / 8));
+        }
+        values.push(value);
+        bit = next;
+    }
+    let end = (bit + 7) / 8;
+    if v2 && end < input.len() { return Err((Reason::ExtraWeights, at + end)); }
+    Ok(values)
+}
+
+#[cfg(test)]
+mod tests;

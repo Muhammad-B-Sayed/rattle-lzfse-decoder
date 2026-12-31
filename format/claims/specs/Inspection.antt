@@ -1,0 +1,62 @@
+-- Inspect the same frames and histories as the decode transitions.
+from RattleGenerated.Prelude use [], ℕ, ◌∷◌, ◌++◌, ◌≡◌
+from Rattle.claims.specs.Inputs use
+    Bytes, basic, omitted, later, basic_frame, omitted_frame, split0, split1, split2, reuse, f0, f1,
+    f2, fr
+from Rattle.claims.specs.Frames use
+    basic_header, first_header, second_header, header0, header1, header2, reuse_header
+from Rattle.claims.specs.Admission use basic_book
+from Rattle.claims.specs.Literals use four, eight
+from Rattle.claims.specs.Records use
+    basic_command, split_command, reuse_commands, lines, expected, exact_text
+from Rattle.claims.specs.Blocks use
+    basic_block, block0, block1, block2, reuse_block, absent_block
+from Rattle.format.specs.Inspection use batch, records
+from Rattle.body.types use Batch
+from Rattle.body.specs use select, ResultLog
+from Rattle.wire.types use Frame
+from Rattle.render.specs use frame, literal, command
+from std.Path use ap, ◌∙◌
+from text.TextBytes use bytes
+
+abbrev pub events : Batch
+events = Batch.Commands basic_frame (four 128) [ basic_command ]
+
+abbrev pub tables : Batch
+tables = Batch.Tables basic_frame basic_book
+
+abbrev pub show : Batch → Bytes
+show (Batch.Commands f xs cs) = frame f ++ lines literal xs ++ lines command cs
+show _ = []
+
+abbrev observe : ℕ → Frame → ResultLog → Batch
+observe mode f result = select mode f result.1
+
+pub basic_batch : batch 4 4 0 basic [] ≡ events
+basic_batch = ap (records 4 4 0 basic []) basic_header ∙ ap (observe 4 basic_frame) basic_block
+
+pub command_text : show (batch 4 4 0 basic []) ≡ expected
+command_text = ap show basic_batch ∙ exact_text
+
+pub basic_tables : batch 3 4 0 basic [] ≡ tables
+basic_tables = ap (records 3 4 0 basic []) basic_header ∙ ap (observe 3 basic_frame) basic_block
+
+pub split0_batch : batch 4 4 0 split0 [] ≡ Batch.Commands f0 (four 772) [ split_command 69 32 ]
+split0_batch = ap (records 4 4 0 split0 []) header0 ∙ ap (observe 4 f0) block0
+pub split1_batch : batch 4 4 0 split1 [] ≡ Batch.Commands f1 (four 772) [ split_command 68 0 ]
+split1_batch = ap (records 4 4 0 split1 []) header1 ∙ ap (observe 4 f1) block1
+pub split2_batch : batch 4 4 0 split2 [] ≡ Batch.Commands f2 (four 772) [ split_command 68 16 ]
+split2_batch = ap (records 4 4 0 split2 []) header2 ∙ ap (observe 4 f2) block2
+
+pub reuse_batch : batch 4 8 0 reuse [] ≡ Batch.Commands fr eight reuse_commands
+reuse_batch = ap (records 4 8 0 reuse []) reuse_header ∙ ap (observe 4 fr) reuse_block
+
+pub first_events : batch 4 8 0 later [] ≡ events
+first_events = ap (records 4 8 0 later []) first_header ∙ ap (observe 4 basic_frame) basic_block
+
+pub first_tables : batch 3 8 0 later [] ≡ tables
+first_tables = ap (records 3 8 0 later []) first_header ∙ ap (observe 3 basic_frame) basic_block
+
+pub second_empty : (mode : ℕ) → batch mode 8 136 omitted (bytes "XXXX") ≡ Batch.Empty
+second_empty mode = ap (records mode 8 136 omitted (bytes "XXXX")) second_header
+    ∙ ap (observe mode omitted_frame) absent_block

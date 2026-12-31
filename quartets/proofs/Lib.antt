@@ -1,0 +1,59 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub mod Bridge
+from Rattle.quartets.crate.proofs.Bridge use table, resume
+from Rattle.quartets.crate.needs use groups-loop-g-preserved-goal,
+    groups-loop-g-init-goal, groups-emit-s2-requires-clause-prefix-goal,
+    groups-emit-s3-requires-clause-prefix-goal
+from RattleGenerated.Prelude use ◌+◌, ◌<◌, ◌≡◌, ◌++◌, ◌∷◌, [], ℕ
+from Rattle.literals.specs use Bytes
+from native.List use length, set, take, take-length, take-set_of_le, get_or-set_same,
+    length-set, take-suc, length-replicate
+pub mod Examples
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.literals.specs use read_step, begin, preserve, failed
+
+pub written : (xs : Bytes) (i b : ℕ) → i < length xs →
+    take (i + 1) (set xs i b) ≡ take i xs ++ [ b ]
+written xs i b ok =
+    let updated = take-suc (set xs i b) i 0 (omega (length-set xs i b)) in
+    grind_qf (updated, take-set_of_le i xs i b omega, get_or-set_same xs i b 0 ok)
+
+pub ruleset default_tactic =
+    (with_elements, table, read_step, begin, preserve, failed, written, take-length, length-replicate)
+
+-- The loop starts with the bytes, cursor and all four lanes returned by
+-- the full-word reader. A zero-length prefix needs no separate case.
+pub groups-loop-g-init {𝓁} : groups-loop-g-init-goal {𝓁}
+groups-loop-g-init k =
+    let h = resume k.args.f k.args.rows.now k.args.span.now k.args.c
+                k.as_mut_slice.result.old k.args.positive k.requires.ready k.requires.table
+                (grind_qf (k.as_mut_slice.ensures.before, k.zeroed-out.ensures.len))
+                k.requires.range.1 in
+    grind (with_elements, h, k.start-s.ensures.exact, k.prefix-done.ensures.value,
+           k.end-value, k.as_mut_slice.ensures.after, k.element-cursor.is,
+           k.element-cursor-2.is, k.element-cursor-3.is, k.element-cursor-4.is,
+           k.element-cursor-5.is)
+
+pub groups-emit-s2-requires-clause-prefix {𝓁} : groups-emit-s2-requires-clause-prefix-goal {𝓁}
+groups-emit-s2-requires-clause-prefix k =
+    let b = k.emit-s1.ensures.hit _ k.in_ok-s1.is in
+    grind_qf (b.4, k.i.is, k.as_mut_slice-3.ensures.after, k.end-value-3,
+              k.as_mut_slice-4.ensures.before)
+
+pub groups-emit-s3-requires-clause-prefix {𝓁} : groups-emit-s3-requires-clause-prefix-goal {𝓁}
+groups-emit-s3-requires-clause-prefix k =
+    let b = k.emit-s2.ensures.hit _ k.in_ok-s2.is in
+    grind_qf (b.4, k.i.is, k.as_mut_slice-4.ensures.after, k.end-value-4,
+              k.as_mut_slice-5.ensures.before)
+
+-- The last successful pull supplies the next prefix and all four states.
+pub groups-loop-g-preserved {𝓁} : groups-loop-g-preserved-goal {𝓁}
+groups-loop-g-preserved k =
+    let a = k.emit-s0.ensures.hit _ k.in_ok-s0.is in
+    let b = k.emit-s1.ensures.hit _ k.in_ok-s1.is in
+    let c = k.emit-s2.ensures.hit _ k.in_ok-s2.is in
+    let d = k.emit-s3.ensures.hit _ k.in_ok-s3.is in
+    grind (k.i.is, k.loop-g.invariant.0, k.loop-g-test.is, k.requires.ready.0,
+                k.wide_words.address_space, a.0, b.0, c.0, d.0,
+                k.emit-s3.ensures.after, d.4)

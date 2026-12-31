@@ -1,0 +1,68 @@
+//! An LZVN block starts with no remembered distance. All earlier
+//! output, including prior blocks, remains available for matches.
+#![targets("x86_64-linux")]
+#![total]
+
+use format::opcode::read;
+use wire::{Reason, END};
+
+pub fn block(out: &mut [u8], start: usize, end: usize, input: &[u8], at: usize)
+    -> Result<(), (Reason, usize)>
+    requires span { at + length input.now ≤ 18446744073709551615 }
+    requires room { (start ≤ end) × (end ≤ length out.old) × (end ≤ specs.max_output) }
+    ensures exact {
+        (elim result [ Ok _ ↦ Ok (take end out.new) | Err e ↦ Err e ]) ≡
+        specs.block (take start out.old) (end - start) at input.now
+    }
+    ensures full { out.new ≡ take end out.new ++ drop end out.old }
+    ensures kept { drop end out.new ≡ drop end out.old }
+{
+    let mut cursor = start;
+    let mut last: u16 = 0;
+    let mut bytes = input;
+    let mut offset = at;
+    'body: loop {
+        let op = match read(bytes, end - cursor, cursor, last) {
+            Ok(op) => op,
+            Err(e) => return Err((e, offset)),
+        };
+        if op.source == END { return Ok(()); }
+        let l = op.literals as usize;
+        let m = op.matches as usize;
+        wide::emit(out, cursor, end, bytes, op.width, l, m, op.distance as usize);
+        cursor += l + m;
+        offset += op.width + l;
+        bytes = bytes.split_at(op.width + l).1;
+        last = op.distance;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::block;
+
+    #[test]
+    fn across_blocks() {
+        let mut dst = *b"ab......!!!";
+        let op = b"\x18\x02\x06\0\0\0\0\0\0\0";
+        assert!(matches!(block(&mut dst, 2, 8, op, 22), Ok(())));
+        assert!(dst.as_slice() == b"abababab!!!");
+    }
+
+    #[test]
+    fn no_history_in_spare_bytes() {
+        let mut dst = *b"ab......!!!";
+        let op = b"\x18\x03\x06\0\0\0\0\0\0\0";
+        assert!(matches!(block(&mut dst, 2, 8, op, 22), Err((wire::Reason::FarDistance, 22))));
+        assert!(&dst[8..] == b"!!!");
+    }
+
+    #[test]
+    fn invalid_after_literal() {
+        let mut dst = *b"ab......!!!";
+        let op = b"\xe1Q\x70\x06\0\0\0\0\0\0\0";
+        assert!(matches!(block(&mut dst, 2, 8, op, 22), Err((wire::Reason::Undefined, 24))));
+        // The public error defines no bytes in the admitted block.
+        assert!(&dst[8..] == b"!!!");
+    }
+}

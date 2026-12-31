@@ -1,0 +1,13 @@
+use Rattle.dictionary.types as original
+from Rattle.packedbook.types use Book
+from Rattle.packed.specs use literals
+from Rattle.dictionary.specs use complete
+
+-- No expanded vector is constructed at runtime. Each field denotes exactly
+-- the same indexed sequence as the corresponding field of the original book.
+abbrev pub view : Book → original.Book
+view b = record {
+    counts = b.counts;
+    l = (complete b.counts).l; m = (complete b.counts).m;
+    d = (complete b.counts).d; x = literals b.x;
+}

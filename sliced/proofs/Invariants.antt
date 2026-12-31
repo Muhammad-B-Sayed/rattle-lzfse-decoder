@@ -1,0 +1,25 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.sliced.crate.given {𝓁} as given
+from Rattle.format.specs.Stream use Prefix, Connected, walk, decode
+from Rattle.format.specs.Layout use max_output
+use Rattle.format.specs.Reach as fs
+from native.List use take, drop
+from RattleGenerated.Prelude use length, ◌+◌, ◌≡◌, ◌≤◌
+
+abbrev pub decode_into : given.decode_into-given
+decode_into = record {
+  blocks = λ now.
+      let limit = length now.args.out.old in
+      let input = now.args.input.now in
+      let history = take now.n now.out.old in
+      (now.pos + length now.tail.now ≡ length input)
+      × (now.n ≤ limit) × (now.n ≤ max_output)
+      × (drop now.n now.out.old ≡ drop now.n now.args.out.old)
+      × Prefix limit input history now.pos now.tail.now
+      × Connected limit input history now.pos now.tail.now
+      × fs.Connected limit input history now.pos now.tail.now
+      × (walk limit history now.pos now.tail.now ≡ decode limit input);
+  blocks-measure = λ now. length now.tail;
+}

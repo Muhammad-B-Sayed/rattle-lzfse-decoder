@@ -1,0 +1,96 @@
+from RattleGenerated.Prelude use
+    Err, List, Ok, [], pos, refl, ℕ, ◌+◌, ◌∷◌, ◌≡◌
+from RattleIntegers.Integer use negative
+from Rattle.dictionary.specs use Rows, Table
+from Rattle.literals.specs use decode, read
+from Rattle.steps.specs.Series use after
+from Rattle.tables.specs use build, build_size, runs_bounded
+from Rattle.wire.types use Frame, LitRec, Reason
+
+-- The four nonzero frequencies sum to 1024. The chosen states read
+-- widths 4, 0, 6 and 10 with bases 16, 55, 64 and 0 respectively.
+abbrev weights : List ℕ
+weights = [ 64, 16, 1, 943 ]
+
+abbrev rows : Rows
+rows = build weights 3
+
+table_bounds : Table 3 rows
+table_bounds = (build_size weights 3 refl, runs_bounded 3 0 weights omega omega)
+
+abbrev frame : ℕ → ℕ → Frame
+frame size pad = record {
+    tag = 50; start = 0; header_end = 128; payload_end = 136 + size;
+    raw = 4; freq_start = 32; freq_end = 128; split = 128 + size;
+    fields = record {
+        n_literals = 4; n_matches = 1; lit_bits = negative pad; lmd_bits = pos 0;
+        s0 = 1; s1 = 217; s2 = 65; s3 = 80; l_state = 0; m_state = 0; d_state = 0;
+    };
+  }
+
+abbrev event : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → LitRec
+event i b p q a x y z = record {
+    block = 0; index = i; lane = i; byte = b; origin = 128;
+    before = p; after = q; s0 = a; s1 = x; s2 = y; s3 = z;
+  }
+
+-- The discarded high seven bits are zero for a valid initial cursor.
+-- The four pulls return 15, 0, 31 and 621.
+mixed : decode (frame 9 7) rows [ 1, 35, 69, 103, 137, 171, 205, 239, 1 ] ≡
+    (Ok [ 0, 3, 1, 2 ],
+      [ event 0 0 65 61 31 217 65 80,
+        event 1 3 61 61 31 55 65 80,
+        event 2 1 61 55 31 55 95 80,
+        event 3 2 55 45 31 55 95 621 ])
+unfolding after read
+mixed = refl
+
+-- The fourth pull needs ten bits at cursor nine. The first unread byte
+-- is at 129, even though this quartet began in byte 130.
+fourth : decode (frame 3 5) rows [ 0, 0, 4 ] ≡
+    (Err (Reason.LiteralBits, 129),
+      [ event 0 0 19 15 24 217 65 80,
+        event 1 3 15 15 24 55 65 80,
+        event 2 1 15 9 24 55 64 80 ])
+unfolding after read
+fourth = refl
+
+abbrev zero_frame : Frame
+zero_frame = record (frame 0 0) {
+    fields = record (frame 0 0).fields {
+        s0 = 162; s1 = 163; s2 = 164; s3 = 165; lit_bits = pos 0;
+    };
+  }
+
+empty : decode zero_frame rows [] ≡
+    (Ok [ 3, 3, 3, 3 ],
+      [ event 0 3 0 0 0 163 164 165,
+        event 1 3 0 0 0 1 164 165,
+        event 2 3 0 0 0 1 2 165,
+        event 3 3 0 0 0 1 2 3 ])
+unfolding after read
+empty = refl
+
+-- The first quartet consumes nothing, but its successor state 0 now
+-- wants four bits. Reusing the original state 162 would miss this error.
+abbrev twice : Frame
+twice = record zero_frame { fields = record zero_frame.fields { n_literals = 8 }; }
+
+first : decode twice rows [] ≡ (Err (Reason.LiteralBits, 128), (decode zero_frame rows []).1)
+unfolding after read
+first = refl
+
+abbrev two : Frame
+two = record (frame 2 4) { fields = record (frame 2 4).fields { s1 = 80 }; }
+
+second : decode two rows [ 0, 9 ] ≡
+    (Err (Reason.LiteralBits, 128), [ event 0 0 12 8 25 80 65 80 ])
+unfolding after read
+second = refl
+
+third : decode (frame 2 7) rows [ 0, 1 ] ≡
+    (Err (Reason.LiteralBits, 128),
+      [ event 0 0 9 5 24 217 65 80,
+        event 1 3 5 5 24 55 65 80 ])
+unfolding after read
+third = refl

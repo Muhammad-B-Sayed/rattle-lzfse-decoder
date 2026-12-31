@@ -1,0 +1,124 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Loop {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.four.crate.assembly as assembly
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    inl, inr, length, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌
+from Rattle.four.specs use Ready, Words, slot, prefix, step, walk, going, reached
+from Rattle.four.crate.proofs.Call {𝓁} use Call, At, Start, Fixed, Holds, answer, arguments, body
+from Rattle.four.crate.proofs.Group {𝓁} use by_group
+from Rattle.four.crate.proofs.Laws use Bytes, Valid, next, stays
+from Rattle.four.crate.proofs.Stores use five, state_bound
+from RattleAssembly.Body use AreValid, Implements, unsigned
+from RattleAssembly.Calls use registers_at, saved, word_at
+from RattleAssembly.Proofs.Running use Contents, begin, run, within
+from RattleAssembly.State use Registers, lane, r12, r13, r14, r15, size64
+from native.List use get_or-eq_default
+from std.Option use some
+from std.Path use refl, ◌∙◌
+
+mod _ (it : Call) where
+  end : (i : ℕ) (out state : Words) (s : Registers) (c : Contents) →
+      Valid it.span (length it.out) (i, out, state) →
+      answer it ≡ (i, out, state) →
+      Holds it out c → Start it i state s → At it 9 s c
+  end i out state s c ok same holds start =
+      let fits = it.fits in
+      let fixed = start.0 in
+      let stored = five state _ _ _ _ _ (c 3) (start.1,start.2,start.3,start.4,start.5)
+                   (state_bound it.span state ok.3 fits.5) in
+      let kept : saved (registers_at it.entry) ≡ saved (registers_at it.entry) = refl in
+      run (within 5 0 omega (
+        within 3 0 omega (
+          within 3 1 omega (
+            within 3 2 omega (
+              within 3 3 omega (
+                within 3 4 omega (
+                  rw (fixed.4,fixed.5,fixed.6,fixed.7,fixed.8,fixed.9,fixed.10) kept,
+                  rw same fixed.11,
+                  rw same (λ j _. holds.2 j, (stored, tt)))))))))
+
+  turn : (n i : ℕ) (out state : Words) (s : Registers) (c : Contents) →
+      i + 4 * n ≡ length it.out →
+      Valid it.span (length it.out) (i, out, state) →
+      answer it ≡ walk it.rows it.span n i out state →
+      Holds it out c → Start it i state s →
+      (0 < n → 64 ≤ slot state 0 →
+       (t : Registers) (after : Contents) →
+       let z = step it.rows it.span i out state in
+       Holds it z.1 after → Start it z.0 z.2 t → At it 1 t after) →
+      At it 1 s c
+  turn n i out state s c size ok same holds start later =
+      let fixed = start.0 in
+      run (
+        λ done. end i out state _ c ok
+             (same ∙ reached _ _ n i out state (inl (grind_qf (fixed.11, fixed.3)))) holds start,
+        λ more. (
+          λ short. end i out state _ c ok
+              (same ∙ reached _ _ n i out state (inr (grind_qf start.1))) holds start,
+          λ full.
+            let left : 0 < n = grind_qf (fixed.11, fixed.3) in
+            let enough : 64 ≤ slot state 0 = grind_qf start.1 in
+            by_group it i out state _ c (ok.0, omega ok.0) ok.3 enough holds start (later left enough)))
+
+  turns : (n i : ℕ) (out state : Words) (s : Registers) (c : Contents) →
+      i + 4 * n ≡ length it.out →
+      Valid it.span (length it.out) (i, out, state) →
+      answer it ≡ walk it.rows it.span n i out state →
+      Holds it out c → Start it i state s → At it 1 s c
+  turns zero i out state s c size ok same holds start =
+      turn 0 i out state s c size ok same holds start λ extra. absurd omega
+  turns (suc n) i out state s c size ok same holds start =
+      turn (suc n) i out state s c size ok same holds start λ more enough t after.
+        let z = step it.rows it.span i out state in
+        let valid = next it.rows it.span i out state it.table
+                    (refl,omega (ok.0,ok.1),ok.2,ok.3) (omega ok.0) enough in
+        let off : z.0 ≡ i + 4 = unfold step in refl in
+        let smaller : suc n - 1 ≡ n = omega in
+        turns n z.0 z.1 z.2 t after (omega off)
+            (valid.0 ∙ ok.0,omega (valid.1,ok.0),valid.2,valid.3)
+            (rw (← smaller) (same ∙ going it.rows it.span (suc n) i out state more enough))
+
+pub implements : (rows span out state : Words) →
+    AreValid (arguments rows span out state) → Ready rows span out state →
+    Implements body (arguments rows span out state) (some (unsigned size64))
+        λ result left. (result, left.0, left.1.0) ≡ prefix rows span out state
+unfolding lane
+implements rows span out state valid ready =
+    let given : Bytes out = λ j. grind_qf (valid.1.1.0.1 j, get_or-eq_default out 0 {n = j}) in
+    let ok : Valid span (length out) (0, out, state) = (refl,omega,given,ready.4) in
+    let size : 0 + 4 * (length out / 4) ≡ length out = omega ready.3 in
+    let last = stays rows span (length out / 4) 0 out state ready.0 ok size in
+    let result = prefix rows span out state in
+    record {
+      result = result.0;
+      left = (result.1, (result.2, tt));
+      is_valid = (omega (last.1,ready.2), ((last.0, λ j _. last.2 j),
+          ((last.3.0, state_bound span result.2 last.3 ready.1), tt)));
+      is_allowed = refl;
+      is_only = λ _ _ _ same. (λ i. (same i).0, λ i. ((same i).1, ((same i).2, tt)));
+      computes = begin omega λ entry known.
+          let passes = known.passes in
+          let it : Call = record {
+              rows = rows; span = span; out = out; state = state; entry = entry;
+              table = ready.0;
+              row = λ j h. valid.0.1 j (omega ready.0.0);
+              fits = omega (passes,ready.1,ready.2);
+          } in
+          within 5 0 omega (
+            within 3 0 omega (
+              within 3 1 omega (
+                within 3 2 omega (
+                  within 3 3 omega (
+                    within 3 4 omega (
+                      turns it (length out / 4) 0 out state _ _ size ok refl
+                         (λ j. refl, λ j. refl, λ j. refl, refl)
+                         ((refl,refl,refl,omega,refl,refl,refl,
+                           omega (known.are_words r12),omega (known.are_words r13),
+                           omega (known.are_words r14),omega (known.are_words r15),refl),
+                          refl,refl,refl,refl,refl)))))));
+    }
+
+
+pub prefix-asm-by_hand : assembly.prefix {𝓁}
+prefix-asm-by_hand _ rows span out state = implements rows.now span.now out.old state.old

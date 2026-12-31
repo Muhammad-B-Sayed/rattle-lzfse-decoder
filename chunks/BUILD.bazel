@@ -1,0 +1,7 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "chunks",
+    visibility = ["//visibility:public"],
+    deps = ["//format/copies", "@rattle//library/std"],
+)

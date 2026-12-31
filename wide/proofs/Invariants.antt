@@ -1,0 +1,14 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.wide.crate.given {𝓁} as given
+from Rattle.wide.specs use copy
+from native.List use take, drop
+from RattleGenerated.Prelude use ◌+◌, ◌≡◌
+
+abbrev pub repeat : given.repeat-given
+repeat = record {
+  loop-i = λ now.
+      (take (now.t + now.i) now.out.old ≡ copy now.i now.d (take now.t now.args.out.old))
+      × (drop now.end now.out.old ≡ drop now.end now.args.out.old);
+}

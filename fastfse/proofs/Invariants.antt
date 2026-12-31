@@ -1,0 +1,22 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.slicefse.crate.given {𝓁} as given
+from Rattle.commands.specs use Prefix
+from Rattle.packedbook.specs use view
+from Rattle.triples.specs use Inside
+from native.List use take, drop
+from RattleGenerated.Prelude use length, ◌+◌, ◌-◌, ◌≡◌, ◌≤◌
+
+abbrev pub write : given.write-given
+write = record {
+  commands = λ now.
+      let before = take now.start now.args.out.old in
+      let history = take (now.end - now.s.left) now.out.old in
+      Inside now.f now.span.now now.s
+      × (now.s.left ≤ now.f.raw)
+      × (now.s.used + (length now.xs.now - now.s.used) ≡ now.f.fields.n_literals)
+      × Prefix now.f (view now.b.now) now.span.now now.xs.now before now.c now.i history now.s
+      × (now.i ≤ now.f.fields.n_matches)
+      × (now.s.distance ≤ 262139);
+  commands-measure = λ now. now.f.fields.n_matches - now.i;
+}

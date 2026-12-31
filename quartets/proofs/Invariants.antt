@@ -1,0 +1,16 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.quartets.crate.given {𝓁} as given
+from Rattle.literals.specs use Prefix
+from Rattle.packed.specs use literals
+from Rattle.steps.specs use Inside
+from native.List use take
+from RattleGenerated.Prelude use length, ◌*◌, ◌≡◌, ◌≤◌
+
+abbrev pub groups : given.groups-given
+groups = record {
+  loop-g = λ now.
+      (length now.out ≡ now.f.fields.n_literals) × (now.p ≤ 8 * length now.span.now) × Inside now.s
+      × (now.g * 4 ≤ now.f.fields.n_literals)
+      × Prefix now.f (literals now.rows.now) now.span.now now.c (now.g * 4) (take (now.g * 4) now.out) now.p now.s;
+}

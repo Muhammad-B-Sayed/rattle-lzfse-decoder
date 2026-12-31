@@ -1,0 +1,135 @@
+//! Four independent literal states, one backward bit stream.
+#![targets("x86_64-linux")]
+#![total]
+
+use steps::Lanes;
+use wire::{Frame, LitRec, Reason, Row};
+use backward::Cache;
+
+ghost { use Rattle.steps.types as st_types };
+ghost { use Rattle.steps.specs as st };
+ghost { use Rattle.dictionary.specs as book };
+ghost { use Rattle.backward.specs as bits };
+
+fn read(f: Frame, rows: &[Row], span: &[u8], i: usize, p: usize, s: Lanes)
+    -> Result<(u8, usize, Lanes), (Reason, usize)>
+    requires table { book.Table 3 rows.now }
+    requires lanes { st.Inside s }
+    requires range { (length span.now ≤ 4294967295) × (p ≤ 8 * length span.now) }
+    requires base { f.header_end + length span.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ specs.read f rows.now span.now i p s }
+    ensures ready { specs.Safe span.now result }
+{
+    let lane = i % 4;
+    let row = dictionary::lookup(rows, 3, steps::lane(s, lane));
+    match backward::pull(span, p, 0, row.width) {
+        None => Err((Reason::LiteralBits, steps::anchor(f.header_end, p))),
+        Some((z, q)) => Ok((row.symbol as u8, q, steps::update(s, lane, row.base + z))),
+    }
+}
+
+fn cached(f: Frame, rows: &[Row], span: &[u8], i: usize, cache: &mut Cache, s: Lanes)
+    -> Result<(u8, usize, Lanes), (Reason, usize)>
+    requires table { book.Table 3 rows.now }
+    requires lanes { st.Inside s }
+    requires range { length span.now ≤ 4294967295 }
+    requires base { f.header_end + length span.now ≤ 18446744073709551615 }
+    requires before { bits.Valid span.now cache.old 0 }
+    ensures exact { result ≡ specs.read f rows.now span.now i cache.old.pos s }
+    ensures ready { specs.Safe span.now result }
+    ensures after { bits.Valid span.now cache.new 0 }
+    ensures cursor { (b q : ℕ) (t : st_types.Lanes) → result ≡ Ok (b, q, t) → cache.new.pos ≡ q }
+{
+    let lane = i % 4;
+    let row = dictionary::lookup(rows, 3, steps::lane(s, lane));
+    let p = cache.pos;
+    match backward::cached(span, cache, 0, row.width) {
+        None => Err((Reason::LiteralBits, steps::anchor(f.header_end, p))),
+        Some((z, q)) => Ok((row.symbol as u8, q, steps::update(s, lane, row.base + z))),
+    }
+}
+
+fn entry(f: Frame, i: usize, p: usize, b: u8, q: usize, s: Lanes) -> LitRec
+    ensures { result ≡ specs.entry f i p b q s }
+{
+    LitRec {
+        block: f.start, index: i, lane: i % 4, byte: b, origin: f.header_end,
+        before: p, after: q, s0: s.s0, s1: s.s1, s2: s.s2, s3: s.s3,
+    }
+}
+
+fn walk(f: Frame, rows: &[Row], span: &[u8], c: usize, inspect: bool)
+    -> (Result<Vec<u8>, (Reason, usize)>, Vec<LitRec>)
+    requires ready { st.Ready f.fields }
+    requires table { book.Table 3 rows.now }
+    requires range { (length span.now ≤ 4294967295) × (c ≤ 8 * length span.now) }
+    requires base { f.header_end + length span.now ≤ 18446744073709551615 }
+    ensures exact { result.0 ≡ specs.answer (specs.run f rows.now span.now c f.fields.n_literals).0 }
+    ensures trace { result.1 ≡ cond inspect (specs.run f rows.now span.now c f.fields.n_literals).1 [] }
+    ensures size { (xs : List ℕ) → result.0 ≡ Ok xs → length xs ≡ f.fields.n_literals }
+    ensures count { length result.1 ≤ f.fields.n_literals }
+{
+    let mut out = Vec::new();
+    let mut log = Vec::new();
+    let mut p = c;
+    let mut s = steps::start(f.fields);
+    for i in 0..f.fields.n_literals {
+        let (b, q, t) = match read(f, rows, span, i, p, s) {
+            Ok(v) => v,
+            Err(e) => return (Err(e), log),
+        };
+        if inspect { log.push(entry(f, i, p, b, q, t)); }
+        out.push(b);
+        p = q;
+        s = t;
+    }
+    (Ok(out), log)
+}
+
+fn fast(f: Frame, rows: &[Row], span: &[u8], c: usize) -> Result<Vec<u8>, (Reason, usize)>
+    requires ready { st.Ready f.fields }
+    requires table { book.Table 3 rows.now }
+    requires range { (length span.now ≤ 4294967295) × (c ≤ 8 * length span.now) }
+    requires base { f.header_end + length span.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ specs.answer (specs.run f rows.now span.now c f.fields.n_literals).0 }
+    ensures size { (xs : List ℕ) → result ≡ Ok xs → length xs ≡ f.fields.n_literals }
+{
+    let mut out = Vec::new();
+    let mut cache = backward::cache(span, c, 0);
+    let mut s = steps::start(f.fields);
+    for i in 0..f.fields.n_literals {
+        let (b, _, t) = cached(f, rows, span, i, &mut cache, s)?;
+        out.push(b);
+        s = t;
+    }
+    Ok(out)
+}
+
+pub fn reference(f: Frame, rows: &[Row], span: &[u8], inspect: bool)
+    -> (Result<Vec<u8>, (Reason, usize)>, Vec<LitRec>)
+    requires ready { st.Ready f.fields }
+    requires table { book.Table 3 rows.now }
+    requires range { length span.now ≤ 4294967295 }
+    requires base { f.header_end + length span.now ≤ 18446744073709551615 }
+    ensures exact { result.0 ≡ (specs.decode f rows.now span.now).0 }
+    ensures trace { result.1 ≡ cond inspect (specs.decode f rows.now span.now).1 [] }
+    ensures size { (xs : List ℕ) → result.0 ≡ Ok xs → length xs ≡ f.fields.n_literals }
+    ensures count { length result.1 ≤ f.fields.n_literals }
+{
+    match backward::init(span, f.fields.lit_bits, false, f.header_end) {
+        Ok(c) => walk(f, rows, span, c, inspect),
+        Err(e) => (Err(e), Vec::new()),
+    }
+}
+
+pub fn scalar(f: Frame, rows: &[Row], span: &[u8]) -> Result<Vec<u8>, (Reason, usize)>
+    requires ready { st.Ready f.fields }
+    requires table { book.Table 3 rows.now }
+    requires range { length span.now ≤ 4294967295 }
+    requires base { f.header_end + length span.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ (specs.decode f rows.now span.now).0 }
+    ensures size { (xs : List ℕ) → result ≡ Ok xs → length xs ≡ f.fields.n_literals }
+{
+    let c = backward::init(span, f.fields.lit_bits, false, f.header_end)?;
+    fast(f, rows, span, c)
+}

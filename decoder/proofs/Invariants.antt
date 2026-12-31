@@ -1,0 +1,20 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.decoder.crate.given {𝓁} as given
+from Rattle.format.specs.Stream use Prefix, Connected, walk, decode as answer
+from Rattle.format.specs.Layout use max_output
+use Rattle.format.specs.Reach as fs
+from RattleGenerated.Prelude use length, ◌+◌, ◌≡◌, ◌≤◌
+
+abbrev pub decode : given.decode-given
+decode = record {
+  blocks = λ now.
+      (now.pos + length now.tail.now ≡ length now.args.input.now)
+      × (length now.bytes ≤ now.limit) × (length now.bytes ≤ max_output)
+      × Prefix now.limit now.args.input.now now.bytes now.pos now.tail.now
+      × Connected now.limit now.args.input.now now.bytes now.pos now.tail.now
+      × fs.Connected now.limit now.args.input.now now.bytes now.pos now.tail.now
+      × (walk now.limit now.bytes now.pos now.tail.now ≡ answer now.args.limit now.args.input.now);
+  blocks-measure = λ now. length now.tail;
+}

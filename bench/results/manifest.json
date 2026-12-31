@@ -1,0 +1,323 @@
+{
+  "builds": {
+    "anay-rustc": {
+      "family": "lzfse_rust",
+      "sha256": "d1eaff87c10871e75fb9de8be414427253bcfa125d733bcd366999047abaa4c1"
+    },
+    "apfs-go": {
+      "family": "go-apfs",
+      "sha256": "c4fc0f6358c1ae404f3dfbe36b2857306883e1a9ed87445b6bcc24b74951f0f2"
+    },
+    "apfs3-go": {
+      "family": "go-apfs",
+      "sha256": "096ed33cdaf8b798935ae214ce61bf05c974ee94e65262ea4bb0478d6826de9f"
+    },
+    "apfs_mac": {
+      "family": "apfs-mac",
+      "sha256": "2339b642f20c19046bf9c0d4001380e3d2647467d495e03f45660252b48ac8ff"
+    },
+    "apple-clang": {
+      "family": "apple",
+      "sha256": "e25f01d89cd76da6fbfea46a3f103493108a08cbf937323027aa9961bef4a9a5"
+    },
+    "apple-gcc": {
+      "family": "apple",
+      "sha256": "8f61251d594dae2cc416ed391ebe2350a816bdfcb240dbb0e5a3d8351a0daa41"
+    },
+    "avx2": {
+      "family": "rattle",
+      "sha256": "475337e105b2c1d6c8c3280286f0cc6ffc839d30dfdede0418b026c35dfff862"
+    },
+    "avx512": {
+      "family": "rattle",
+      "sha256": "67e1203c9fcbbef2682bfa1ed667c1781b59d4890290065455b0a0b0d56288f3"
+    },
+    "bitten-clang": {
+      "family": "bitten",
+      "sha256": "fafaf4e7741695a83eace592f36a79b07a2377073820dba608a3aa8da397be06"
+    },
+    "bitten-gcc": {
+      "family": "bitten",
+      "sha256": "7a450a1a93dc88c2e63caf39355944a53fb09d02ab4bdf88ece1a05a026c88e6"
+    },
+    "bytes-swift": {
+      "family": "BytesCompression",
+      "sha256": "e22e4134f5b27b2ccfe0c900831491b8a1d2872aa48b73c2a12038b0fbf508ad"
+    },
+    "cgo-clang": {
+      "family": "cgo",
+      "sha256": "b79d28e1bb158094578c11dd7c3e717af39a08ccb5b36a40320c4de33311f46a"
+    },
+    "cgo-gcc": {
+      "family": "cgo",
+      "sha256": "0cc15b31d9dc032237edbe5c06a6952ab143bd6740160e2fa8e169404a08b449"
+    },
+    "cgo-status-clang": {
+      "family": "cgo",
+      "sha256": "44090b867241a9f0f4477022dd65dbe18eae596f6191c6b1624395a483f5eaaa"
+    },
+    "cgo-status-gcc": {
+      "family": "cgo",
+      "sha256": "19bccea5f75f7202e6f80ca5c7194b2bfb882af4b42586089c6245ded1751e36"
+    },
+    "cloke-clang": {
+      "family": "cloke",
+      "sha256": "42c52d6dcf17eda6ac894b801c1a13e5d29dd27580f5b75c0a84d2a07464172c"
+    },
+    "cloke-gcc": {
+      "family": "cloke",
+      "sha256": "dd27c6c2505fe26f21d52a8044f7ef89d1abe5fe43658c14ff8e588bf70943de"
+    },
+    "compcol-rustc": {
+      "family": "compcol",
+      "sha256": "54c54daed380670691c045066e56129f6e3a346c07cd71a504c9734866c2eb4b"
+    },
+    "crush-clang": {
+      "family": "crush",
+      "sha256": "473d3a4136f61cfac9a5ab09cd014268131057629a3fc528c509162c8ae2c14b"
+    },
+    "crush-clang-rustc": {
+      "family": "crush",
+      "sha256": "a24b376b7cd84933aea08dc29e942943bc39641380054c3911c8223e3ea61b3f"
+    },
+    "crush-gcc": {
+      "family": "crush",
+      "sha256": "7f062b622f913469622d6a337e9aa6ecbd7e3870e2894e7e2089b697fd652c31"
+    },
+    "crush-gcc-rustc": {
+      "family": "crush",
+      "sha256": "e43c1b136465637a524586f17048f2b6b4b3684b9748fb3d5ed3acf903db1267"
+    },
+    "crushhead-clang": {
+      "family": "crush",
+      "sha256": "0ff91099e17b92bb5236d67ccd0546073d6dcd3c84e4ebcd5ea0558897a44c52"
+    },
+    "crushhead-clang-rustc": {
+      "family": "crush",
+      "sha256": "46293ff64f1ccd9aa5dab29ebc176fe4e8ccb6be677ab2349077a978158ebeae"
+    },
+    "crushhead-gcc": {
+      "family": "crush",
+      "sha256": "45874a5b637affc3a31f54e7fb032d5fa34fdc4901532e75f8a874b04d40b6fb"
+    },
+    "crushhead-gcc-rustc": {
+      "family": "crush",
+      "sha256": "139fbcc3e82c8730d4577940791a201cf1f4a1380044747c21526b4947d6db50"
+    },
+    "debar": {
+      "family": "Debar",
+      "sha256": "86a0ca8d445565bfe41417c059795458e5079b1e7298bcf9169d1a5b22628e8e"
+    },
+    "ex-clang": {
+      "family": "ex",
+      "sha256": "98e40304aa67607fe3db990632c9821585f27fb7c8e439b85bd5662e2f3dbd11"
+    },
+    "ex-gcc": {
+      "family": "ex",
+      "sha256": "0614a3e7538e33cd6a9100b8f0b3c19ee47b5722046a6411e892046f16a248e3"
+    },
+    "ex-status-clang": {
+      "family": "ex",
+      "sha256": "ccbc6ebeab216db5e5a6fcbb9fc136e9de58e2e032ebf8c45fa5a11119080792"
+    },
+    "ex-status-gcc": {
+      "family": "ex",
+      "sha256": "aa4d38565c97c1009a6ebff4ab07f01b083b56a5a126f9b5a0748152b5311808"
+    },
+    "ferro1-rustc": {
+      "family": "ferrosys",
+      "sha256": "b13eff08553755e78ad71f25eab797454abd1aed29848ea9db9a6856351b46ef"
+    },
+    "ferro2-rustc": {
+      "family": "ferrosys",
+      "sha256": "b618d3570ee34ea79e173ac805becb121c98136963883ba08bba121ffc1d8926"
+    },
+    "gaster-clang": {
+      "family": "gaster",
+      "sha256": "a2301c0276d7d0cf03cc0aa79bdb4cc9ec9145d4504c27e3a240c7ae735b93be"
+    },
+    "gaster-gcc": {
+      "family": "gaster",
+      "sha256": "22814610463ba6e881d0c401f95a3c7dc410dacc98dceefc559158e2353063f8"
+    },
+    "granny-clang": {
+      "family": "Granny Smith",
+      "sha256": "b2487969ac260c5bdad0d1c045646cb0e51d75ad6ed254285a602f1f4d405f45"
+    },
+    "granny-gcc": {
+      "family": "Granny Smith",
+      "sha256": "14c642a0a4fb307a338bfb16da2cf389135ff030411e11c731f163f4089f5ed1"
+    },
+    "graphyx-clang": {
+      "family": "graphyx",
+      "sha256": "24ff6d551f6b170a54b2b746ab9376c53ae1d5a3d878f132f96f02138c2910f6"
+    },
+    "graphyx-gcc": {
+      "family": "graphyx",
+      "sha256": "d9444c844d8ada37c8b261e20ec235740120d38c9ce9fe73d139267a8451e764"
+    },
+    "hashido": {
+      "family": "Hashido",
+      "sha256": "2e0ab674fcd851fbc13de51325193ffb58a13a40ae1aba88d9dc8de01f1ce201"
+    },
+    "hfsplus-go": {
+      "family": "go-hfsplus",
+      "sha256": "aa0ffc0673c5f114218c4dfa9738662ff29c29ef7f7404d3d08f64304d332272"
+    },
+    "ios-clang": {
+      "family": "iOSStore",
+      "sha256": "b99a724aa46d039f66c4ffef7b56958c14ace675d149faca896acd657a636e35"
+    },
+    "ios-gcc": {
+      "family": "iOSStore",
+      "sha256": "1ace4252371e556f731c9fc000bc394390282b0cc1d9d758065727cbde87ed96"
+    },
+    "keramics-rustc": {
+      "family": "keramics",
+      "sha256": "ca852a5074c826918a91e4333b033bf4b2678c3319d5829d5fe80f80902a3596"
+    },
+    "kerhead-rustc": {
+      "family": "keramics",
+      "sha256": "0772fb3a2bb4f6359b3b6cfa79766af892e64ae49d4ae24997cb6bddc0457f01"
+    },
+    "machlator": {
+      "family": "Machlator",
+      "sha256": "b00b886c652f5ba7d675b342a25a2e8ebdecdeb59d29481e6bc1763ff501d2af"
+    },
+    "nabil-comments-rustc": {
+      "family": "lzfse_rust",
+      "sha256": "46dfce9f5d36e4928632f461ccc196caf7ee5334f3dea053ae886afe26095748"
+    },
+    "orbis-clang": {
+      "family": "Orbiscrude",
+      "sha256": "e958adace3df2a1655c54f6746c23b42188ffcec70da258beddbf4daf1c8fe53"
+    },
+    "orbis-relaxed-gcc": {
+      "family": "Orbiscrude",
+      "sha256": "71f706bb6f6b8bfe2cb3efb0a3623ec33b90b504ad7af005fb2dd19fb854b5c2"
+    },
+    "ote-clang": {
+      "family": "ote",
+      "sha256": "be4c2cdf4ca0ca3e022f82e70956c849c8d7aa1a5f6e0eff25856bb0ebfa710e"
+    },
+    "ote-gcc": {
+      "family": "ote",
+      "sha256": "b33d2eccb591e58b78c0fe874cf9a576ebbb3c92aaeb834e6006dd4916f5f847"
+    },
+    "pascal": {
+      "family": "FreePascalOS",
+      "sha256": "295473f81abe6fe5def8279099019645ef8667b828ffa52b03ee87fbc7aaf6f1"
+    },
+    "prax-clang": {
+      "family": "prax",
+      "sha256": "07282f12bc97d012005ada7f86b12ab28f6cdaf4f28e600a608312a38e254e2b"
+    },
+    "prax-gcc": {
+      "family": "prax",
+      "sha256": "6c57b907d8014ec49bfd17e5cd4522d45285720e57bcb66047b6ad84659c7f3f"
+    },
+    "rushido": {
+      "family": "Rushido",
+      "sha256": "97c0c72efca1c0e016b27c679f7eb98c1b5a6dac4c944b5008795bb8400454eb"
+    },
+    "rust-rustc": {
+      "family": "lzfse_rust",
+      "sha256": "f9d1e1050170ad37d7b9c1b6398dadfd299587ed5057544981669b607d26e198"
+    },
+    "ruvm-rustc": {
+      "family": "ruvm",
+      "sha256": "52ef216a30f96c6e6880cb91a03461fc7554ea711d9ab41996d7ad52170256e4"
+    },
+    "scalar": {
+      "family": "rattle",
+      "sha256": "837984654c650f5d3c20265d9b4637a11498e0306d81a755ce9a5b9a5ebc445a"
+    },
+    "scion-clang": {
+      "family": "scion",
+      "sha256": "8f491a6d8395466cfcc030a0fe08aeea69ddfecf920c388c8430a34700e1aabb"
+    },
+    "scion-gcc": {
+      "family": "scion",
+      "sha256": "d5be8670884d900ce6e7aa455d8efc8a1ab9ceb68a5f9985f1b861ef6051d8c3"
+    },
+    "seven-clang": {
+      "family": "seven",
+      "sha256": "55a937735cdcf08429b254744a3e84277ae54c815faebe225eca96ee55f36c8d"
+    },
+    "seven-gcc": {
+      "family": "seven",
+      "sha256": "1dcff15746e9c3d21ae2474472ffa861a104434cbe3f5c95b4dedda617d682cf"
+    },
+    "verg-rustc": {
+      "family": "lzfse_rust",
+      "sha256": "5e80b629028b502a7b5b235900f299e765d87fec96fc1618e4b5ef17d6816f8c"
+    },
+    "workbench": {
+      "family": "CompressionWorkbench",
+      "sha256": "7443e2630a1fdb1041a4c27ee9ee9898a0ea7f08814643a5a7b08a727f368e45"
+    },
+    "xxfclib-clang": {
+      "family": "xxfclib",
+      "sha256": "9509451c32266401f96ae5160320461e8109c2a4fb3510358a6542f084fd5952"
+    },
+    "xxfclib-gcc": {
+      "family": "xxfclib",
+      "sha256": "c39cbdf30a9b15bdfbacd68f78281503e4161686a592eb3ff1b102d2b49e4759"
+    },
+    "zazz-clang": {
+      "family": "zazz",
+      "sha256": "3fc71fcc6bf483a04a39b4c9e3c743ff99abf8e78953ca5c03a69e06bc653291"
+    },
+    "zazz-gcc": {
+      "family": "zazz",
+      "sha256": "1573c7259d5bc054ac57fc5fce8ba554fe9a334908ab6e40c7e84fa1ea6247f1"
+    }
+  },
+  "calls": 4,
+  "files": 33,
+  "host": "AMD Ryzen 9 8945HS, Linux x86-64",
+  "passes": 30,
+  "selected": {
+    "BytesCompression": "bytes-swift",
+    "CompressionWorkbench": "workbench",
+    "Debar": "debar",
+    "FreePascalOS": "pascal",
+    "Granny Smith": "granny-clang",
+    "Hashido": "hashido",
+    "Machlator": "machlator",
+    "Orbiscrude": "orbis-relaxed-gcc",
+    "Rushido": "rushido",
+    "apfs-mac": "apfs_mac",
+    "apple": "apple-clang",
+    "bitten": "bitten-gcc",
+    "cgo": "cgo-clang",
+    "cloke": "cloke-clang",
+    "compcol": "compcol-rustc",
+    "crush": "crushhead-clang-rustc",
+    "ex": "ex-clang",
+    "ferrosys": "ferro1-rustc",
+    "gaster": "gaster-gcc",
+    "go-apfs": "apfs-go",
+    "go-hfsplus": "hfsplus-go",
+    "graphyx": "graphyx-clang",
+    "iOSStore": "ios-clang",
+    "keramics": "kerhead-rustc",
+    "lzfse_rust": "rust-rustc",
+    "ote": "ote-gcc",
+    "prax": "prax-gcc",
+    "rattle": "avx512",
+    "ruvm": "ruvm-rustc",
+    "scion": "scion-gcc",
+    "seven": "seven-gcc",
+    "xxfclib": "xxfclib-gcc",
+    "zazz": "zazz-clang"
+  },
+  "sha256": {
+    "batches.csv.gz": "fba93d49515a18cd303644a22f46033ab362c8c224d09d1f8196817334461ad5",
+    "files.csv": "e8d7419b629389abf2e512854c00cc34cc5a12822caf0cf9d8a187b94950bc39",
+    "host.json": "4f6686448354b4909be5b4ebdda74f11bff7e5bf417de1a11617e289f6154d9c",
+    "identical.json": "f73acee659283e5163d75a9f1698ba12f468b802217c1366a316e00de020b399",
+    "sensitivity.json": "b38063b16fb522e08aff66b938bf56e5ce565df418a1a5872e7f47bf1fc6da97"
+  },
+  "stage": "development"
+}

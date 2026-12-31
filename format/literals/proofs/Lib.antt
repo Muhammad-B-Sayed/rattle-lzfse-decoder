@@ -1,0 +1,25 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.literals.specs use read_step, begin, preserve, failed
+from Rattle.literals.crate.needs use walk-loop-i-preserved-goal, fast-loop-i-preserved-goal
+
+pub ruleset default_tactic = (with_elements, read_step, begin, failed)
+
+pub walk-loop-i-preserved {𝓁} : walk-loop-i-preserved-goal {𝓁}
+walk-loop-i-preserved k =
+    let a = k.args in
+    let s = k.loop-i in
+    let v = k.in-Ok.field-0 in
+    let next = preserve a.f a.rows.now a.span.now a.c s.i s.out s.p s.s
+                        v.0 v.1 v.2 s.invariant.3 (cc k.in-Ok.is) in
+    grind (with_elements, next)
+
+pub fast-loop-i-preserved {𝓁} : fast-loop-i-preserved-goal {𝓁}
+fast-loop-i-preserved k =
+    let a = k.args in
+    let s = k.loop-i in
+    let v = k.in_ok-b.field-0 in
+    let next = preserve a.f a.rows.now a.span.now a.c s.i s.out s.cache.pos s.s
+                        v.0 v.1 v.2 s.invariant.3 (cc k.in_ok-b.is) in
+    grind (with_elements, next)

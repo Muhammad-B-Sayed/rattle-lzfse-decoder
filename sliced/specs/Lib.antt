@@ -1,0 +1,9 @@
+-- Always interpret the limit as the original destination length.
+pub from Rattle.format.specs.Stream use decode
+from Rattle.format.specs.Layout use Bytes
+from native.List use take, drop, drop-drop
+from RattleGenerated.Prelude use ℕ, ◌-◌, ◌≤◌, ◌≡◌
+
+pub later : (a b : Bytes) (i j : ℕ) → drop i a ≡ drop i b → i ≤ j → drop j a ≡ drop j b
+later a b i j same le =
+    grind (drop-drop (j - i) i a, drop-drop (j - i) i b)

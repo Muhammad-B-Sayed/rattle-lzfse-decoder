@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "backward",
+    visibility = ["//visibility:public"],
+    deps = ["//wire", "@rattle//library/std"],
+)
+
+rattle_test(
+    name = "backward_test",
+    size = "small",
+    crate = ":backward",
+)

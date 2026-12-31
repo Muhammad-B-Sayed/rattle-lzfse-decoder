@@ -1,0 +1,156 @@
+//! A command either supplies all three values and a legal distance or fails
+//! before either copy. Save the position once, before reading L.
+#![targets("x86_64-linux")]
+#![total]
+
+use backward::Cache;
+use dictionary::Book;
+use wire::{Frame, Row, Reason};
+ghost { use Rattle.tables.specs as model };
+ghost { use Rattle.steps.specs as st };
+ghost { use Rattle.backward.specs as bits };
+ghost { use Rattle.dictionary.specs as book };
+
+#[derive(Clone, Copy)]
+pub struct Cursor {
+    pub pos: usize,
+    pub l: usize,
+    pub m: usize,
+    pub d: usize,
+    pub distance: usize,
+    pub used: usize,
+    pub left: usize,
+}
+
+#[derive(Clone, Copy)]
+pub struct Part {
+    pub value: usize,
+    pub state: usize,
+    pub pos: usize,
+}
+
+#[derive(Clone, Copy)]
+pub struct Triple {
+    pub l: Part,
+    pub m: Part,
+    pub d: Part,
+    pub distance: usize,
+}
+
+pub fn start(f: Frame, c: usize) -> Cursor
+    ensures { result ≡ specs.start f c }
+{
+    Cursor {
+        pos: c, l: f.fields.l_state, m: f.fields.m_state, d: f.fields.d_state,
+        distance: 0, used: 0, left: f.raw,
+    }
+}
+
+fn part(span: &[u8], p: usize, kind: u8, r: Row, error: (Reason, usize))
+    -> Result<Part, (Reason, usize)>
+    requires alphabet { kind < 3 }
+    requires row { model.Bounds kind r }
+    requires size { length span.now ≤ 4294967295 }
+    requires cursor { (64 ≤ p) × (p ≤ 8 * length span.now) }
+    ensures exact { result ≡ specs.fetch span.now p r error }
+    ensures bounds { specs.Fits kind p result }
+{
+    let width = r.width + r.extra;
+    let (z, pos) = match backward::pull(span, p, 64, width) {
+        None => return Err(error),
+        Some(pair) => pair,
+    };
+    let (value, state) = steps::unpack(r, z);
+    Ok(Part { value, state, pos })
+}
+
+fn cached_part(span: &[u8], cache: &mut Cache, kind: u8, r: Row, error: (Reason, usize))
+    -> Result<Part, (Reason, usize)>
+    requires alphabet { kind < 3 }
+    requires row { model.Bounds kind r }
+    requires size { length span.now ≤ 4294967295 }
+    requires cursor { bits.Valid span.now cache.old 64 }
+    ensures exact { result ≡ specs.fetch span.now cache.old.pos r error }
+    ensures bounds { specs.Fits kind cache.old.pos result }
+    ensures after { bits.Valid span.now cache.new 64 }
+    ensures position { (v : types.Part) → result ≡ Ok v → cache.new.pos ≡ v.pos }
+{
+    let width = r.width + r.extra;
+    let (z, pos) = match backward::cached(span, cache, 64, width) {
+        None => return Err(error),
+        Some(pair) => pair,
+    };
+    let (value, state) = steps::unpack(r, z);
+    Ok(Part { value, state, pos })
+}
+
+fn checked(f: Frame, s: Cursor, written: usize, at: usize, l: Part, m: Part, d: Part)
+    -> Result<Triple, (Reason, usize)>
+    requires index { s.used ≤ f.fields.n_literals }
+    requires room { written + s.left ≤ 9223372036854775807 }
+    ensures exact { result ≡ specs.checked f s written at l m d }
+    ensures allowed {
+        (t : types.Triple) → result ≡ Ok t →
+        (t.l ≡ l) × (t.m ≡ m) × (t.d ≡ d) × specs.Allowed f s written t
+    }
+{
+    let unused = f.fields.n_literals - s.used;
+    match steps::check(l.value, m.value, d.value, s.distance, unused, s.left, written) {
+        Err(e) => Err((e, at)),
+        Ok(distance) => Ok(Triple { l, m, d, distance }),
+    }
+}
+
+pub fn read(f: Frame, b: &Book, span: &[u8], s: Cursor, written: usize)
+    -> Result<Triple, (Reason, usize)>
+    requires table { book.Good b.now }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires cursor { specs.Inside f span.now s }
+    requires room { written + s.left ≤ 9223372036854775807 }
+    ensures exact { result ≡ specs.read f b.now span.now s written }
+    ensures safe { specs.Safe f span.now s written result }
+{
+    let at = steps::anchor(f.split, s.pos);
+    let lr = dictionary::lookup(&b.l, 0, s.l);
+    let l = part(span, s.pos, 0, lr, (Reason::LBits, at))?;
+    let mr = dictionary::lookup(&b.m, 1, s.m);
+    let m = part(span, l.pos, 1, mr, (Reason::MBits, at))?;
+    let dr = dictionary::lookup(&b.d, 2, s.d);
+    let d = part(span, m.pos, 2, dr, (Reason::DBits, at))?;
+    checked(f, s, written, at, l, m, d)
+}
+
+pub fn cached(f: Frame, b: &Book, span: &[u8], s: Cursor, written: usize, cache: &mut Cache)
+    -> Result<Triple, (Reason, usize)>
+    requires table { book.Good b.now }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires cursor { specs.Inside f span.now s }
+    requires room { written + s.left ≤ 9223372036854775807 }
+    requires before { bits.Valid span.now cache.old 64 × (cache.old.pos ≡ s.pos) }
+    ensures exact { result ≡ specs.read f b.now span.now s written }
+    ensures safe { specs.Safe f span.now s written result }
+    ensures after { bits.Valid span.now cache.new 64 }
+    ensures position { (t : types.Triple) → result ≡ Ok t → cache.new.pos ≡ t.d.pos }
+{
+    let at = steps::anchor(f.split, s.pos);
+    let lr = dictionary::lookup(&b.l, 0, s.l);
+    let l = cached_part(span, cache, 0, lr, (Reason::LBits, at))?;
+    let mr = dictionary::lookup(&b.m, 1, s.m);
+    let m = cached_part(span, cache, 1, mr, (Reason::MBits, at))?;
+    let dr = dictionary::lookup(&b.d, 2, s.d);
+    let d = cached_part(span, cache, 2, dr, (Reason::DBits, at))?;
+    checked(f, s, written, at, l, m, d)
+}
+
+pub fn advance(s: Cursor, t: Triple) -> Cursor
+    requires literals { s.used + t.l.value ≤ 18446744073709551615 }
+    requires raw { t.l.value + t.m.value ≤ s.left }
+    ensures { result ≡ specs.advance s t }
+{
+    Cursor {
+        pos: t.d.pos, l: t.l.state, m: t.m.state, d: t.d.state,
+        distance: t.distance, used: s.used + t.l.value, left: s.left - t.l.value - t.m.value,
+    }
+}

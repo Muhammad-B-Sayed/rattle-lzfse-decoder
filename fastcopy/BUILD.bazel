@@ -1,0 +1,22 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+load("//:variants.bzl", "VARIANTS")
+
+[
+    rattle_library(
+        name = "wide." + v.tag,
+        processor = v.processor,
+        visibility = ["//visibility:public"],
+        deps = ["//lanes:lanes." + v.tag, "//chunks", "//format/copies", "@rattle//library/std"],
+    )
+    for v in VARIANTS
+]
+
+[
+    rattle_test(
+        name = v.tag + "_test",
+        size = "small",
+        crate = ":wide." + v.tag,
+        processor = v.processor,
+    )
+    for v in VARIANTS
+]

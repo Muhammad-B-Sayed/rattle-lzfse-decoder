@@ -1,0 +1,40 @@
+{
+  "hfsplus": {
+    "files": {
+      "go.mod": "8f8e6eb4fb534eb1ad58fd4e632092d3f4b3fee9a500e0b188d0154e8e8c82ce",
+      "lzfse/block.go": "c6deb28cc682dcd0da2a7483ac2380b9df792f7bce72757e53a3623266102953",
+      "lzfse/fse.go": "93574444efd7ecdd7f02395ab48270cd1d766bd1ac7bb16eae423ee002aa9391",
+      "lzfse/lzfse.go": "4857dc51d70d9443a2dd850e4ee663ad4c5d23ba5f6e07f4a09f6e87c48ccce2",
+      "lzvn/lzvn.go": "c9ae6941458dda80870ab3626e98d8242cdad0d6807d23e05c6a97a79434f330"
+    },
+    "repo": "netztronaut/go-hfsplus",
+    "sha": "4a803e9aaecfddd6d89eb3d0e791d0a4ab1931b1"
+  },
+  "apfs3": {
+    "files": {
+      "go.mod": "aabf1a6a631393f43555f11af188ba388fa6688dbe0dae7d319101d563112457",
+      "internal/codec/lzfse/codec.go": "b4ff93111e09927f490a60c02b6fbc71b6418344836e826cf419dc6c3f58b394",
+      "internal/codec/lzfse/decode.go": "1d9e0bc853d911eea0aab9c63017d6b5a42b0087aace089dccc93ccf09f63040",
+      "internal/codec/lzfse/fse.go": "1cd7f8d90c8857c4eb9b64e36fb52f57368132afb4a9d9f542cfe8da1567674d",
+      "internal/codec/lzfse/lzvn_decode.go": "e01c26e410c786af0457f122a9db845b06c87bf6933906ad0373497311014e81",
+      "internal/codec/lzfse/tables.go": "a878f726358572bb2008edb6dcec1c8e7190d1d7d5f3a9a12ebb8f0c561491b9"
+    },
+    "repo": "deploymenttheory/go-apfs-v3",
+    "sha": "16436ccca9e5dcf7ad10b561ffa46e80b8b97769"
+  },
+  "recovery": {
+    "files": {
+      "go.mod": "3631d6f6831f8223df79798c3814c08bfe988e785ec3e0cd3e65ae1cf65b274e",
+      "internal/apfs/lzfse.go": "6d0260f21f2e0e07fb2f4fd02cdcafbaf4f9d62b77ab17b8cc18278842c00864",
+      "internal/apfs/lzfse_v2.go": "5a70358d19431dce741f9cbb5efab8294c28ff4ab51fc7fd29dce131b893391e",
+      "internal/apfs/lzfse_v2_afsctool.go": "131f04004ffafa74368d1ba9d7621de5a839b32d9216b2e75cc14b6cc76fe477",
+      "internal/apfs/lzfse_v2_bitreader.go": "d9536c89eb803f12b62985e799e462cfaf52022c0853ff928f243bead0553793",
+      "internal/apfs/lzfse_v2_decode.go": "53e39456aa0c6ae74940561fc35f891212d9393eb1fe5409b9fa04f116415aad",
+      "internal/apfs/lzfse_v2_freq.go": "c38bce00a1143a95d13d47fa463dcfc0001fa04538ccb4486ecc61b52a7af2a1",
+      "internal/apfs/lzfse_v2_fse.go": "ae27efc793b948b5fd78bcde165f0c04a4a1ceaa54ed8fc49127e6aa75584024",
+      "internal/apfs/lzvn.go": "6f21ca7c00cfbb28dd6e00629e66843fb7f1a613445c43d3672df64f6b5a9e9e"
+    },
+    "repo": "chenkeys/data-recovery-win",
+    "sha": "4ea22cd5103b7b4c4f0af27669a7e12eaaa4a158"
+  }
+}

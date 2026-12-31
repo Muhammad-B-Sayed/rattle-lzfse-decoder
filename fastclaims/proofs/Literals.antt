@@ -1,0 +1,51 @@
+from RattleGenerated.Prelude use
+    Err, Ok, [], pos, refl, ℕ, ◌∷◌, ◌≡◌
+from RattleIntegers.Integer use negative
+from Rattle.dictionary.specs use Rows
+from Rattle.literals.specs use Bytes, decode, entry, read
+from Rattle.steps.specs.Series use after
+from Rattle.tables.specs use runs
+from Rattle.wire.types use Frame, LitRec, Reason
+
+abbrev frame : Frame
+frame = record {
+    tag = 49; start = 0; header_end = 772; payload_end = 794;
+    raw = 12; freq_start = 50; freq_end = 770; split = 786;
+    fields = record {
+        n_literals = 12; n_matches = 1; lit_bits = negative 1; lmd_bits = pos 0;
+        s0 = 0; s1 = 0; s2 = 0; s3 = 0; l_state = 0; m_state = 0; d_state = 0;
+    };
+  }
+
+-- Only X, Y and Z have rows. Number the runs starting at X.
+abbrev rows : Rows
+rows = runs 3 88 [ 1, 1, 1022 ]
+
+abbrev event : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → LitRec
+event i p q b a x y z = entry frame i p b q (record { s0 = a; s1 = x; s2 = y; s3 = z; })
+
+-- Bit 71, the high bit of byte 8, is the last bit of the first group.
+-- The second group starts in the same byte. Only the low 7 bits remain.
+abbrev short : Bytes
+short = [ 123, 101, 73, 5, 0, 2, 8, 0, 128, 0, 2, 8, 32, 0 ]
+
+last_lane : decode frame rows short ≡ (Err (Reason.LiteralBits, 772),
+    [ event 0 111 101 88 1 0 0 0,
+      event 1 101 91 88 1 1 0 0,
+      event 2 91 81 88 1 1 1 0,
+      event 3 81 71 88 1 1 1 1,
+      event 4 71 61 89 0 1 1 1,
+      event 5 61 51 89 0 1 1 1,
+      event 6 51 41 89 0 1 1 1,
+      event 7 41 31 89 0 1 1 0,
+      event 8 31 21 88 42 1 1 0,
+      event 9 21 11 89 42 300 1 0,
+      event 10 11 1 89 42 300 701 0 ])
+unfolding after read
+last_lane = refl
+
+-- Three zero-width Z transitions leave all 31 bits for the last X.
+success : (decode frame rows [ 123, 101, 73, 5, 0, 8, 32, 128, 128, 0, 2, 8, 32, 0 ]).0
+    ≡ Ok [ 88, 88, 88, 88, 89, 89, 89, 89, 90, 90, 90, 88 ]
+unfolding after read
+success = refl

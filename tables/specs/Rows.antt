@@ -1,0 +1,135 @@
+from Prim.Native.Nat use zero, suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌, ◌%◌, ◌/◌
+from RattleGenerated.Prelude use Some, true
+from Rattle.wire.types use Row
+from Rattle.tables.specs.Model use
+    symbols, bits, states, max_bits, max_value, d_code, code,
+    sum, valid, row, segment, runs, build, Bounds, Bounded
+from Rattle.tables.specs.Shifts use scaled, table_size, full_weight, before_split
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_front, at_back
+from native.Bits use two-pow-le-two-pow, two-pow-pos
+from native.Nat use mul-le-mul_right
+from native.List use get_elem?, length, length-append
+from std.List use List, [], append_assoc, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+pub segment_size : (a s f j n : ℕ) → length (segment a s f j n) ≡ n
+segment_size a s f j zero = refl
+segment_size a s f j (suc n) = omega (segment_size a s f (j + 1) n)
+
+pub runs_size : (a s : ℕ) (fs : List ℕ) → length (runs a s fs) ≡ sum fs
+runs_size a s [] = refl
+runs_size a s (f ∷ fs) =
+    omega (length-append (segment a s f 0 f) (runs a (s + 1) fs),
+           segment_size a s f 0 f, runs_size a (s + 1) fs)
+
+pub build_size : (fs : List ℕ) (a : ℕ) → valid fs a ≡ true → length (build fs a) ≡ states a
+build_size fs a good = grind (runs_size a 0 fs)
+
+pub segment_at : (a s f j n i : ℕ) → i < n →
+    get_elem? (segment a s f j n) i ≡ Some (row a s f (j + i))
+segment_at a s f j zero i small = absurd omega
+segment_at a s f j (suc n) zero small = ap (λ z. Some (row a s f z)) (show_zero j)
+  where
+    show_zero : (x : ℕ) → x ≡ x + 0
+    show_zero x = omega
+segment_at a s f j (suc n) (suc i) small =
+    segment_at a s f (j + 1) n i omega ∙ ap (λ z. Some (row a s f z)) (step j i)
+  where
+    step : (x y : ℕ) → x + 1 + y ≡ x + suc y
+    step x y = omega
+
+pub runs_append : (a s : ℕ) (xs ys : List ℕ) →
+    runs a s (xs ++ ys) ≡ runs a s xs ++ runs a (s + length xs) ys
+runs_append a s [] ys = grind
+runs_append a s (x ∷ xs) ys =
+    grind (append_assoc, runs_append a (s + 1) xs ys)
+
+-- This states the row theorem at the absolute offset within the table.
+pub build_at : (a : ℕ) (left right : List ℕ) (f j : ℕ) → j < f →
+    get_elem? (build (left ++ (f ∷ right)) a) (sum left + j) ≡ Some (row a (length left) f j)
+build_at a left right f j lt =
+    let s = length left in
+    let head = segment a s f 0 f in
+    let tail = runs a (s + 1) right in
+    let form : build (left ++ (f ∷ right)) a ≡ runs a 0 left ++ (head ++ tail) =
+        grind (runs_append a 0 left (f ∷ right)) in
+    ap (λ xs. get_elem? xs (sum left + j)) form
+    ∙ at_back (runs a 0 left) (head ++ tail) (sum left + j) j (omega (runs_size a 0 left))
+    ∙ at_front head tail j (omega (segment_size a s f 0 f))
+    ∙ last a s f j lt
+  where
+    last : (a s f j : ℕ) → j < f → get_elem? (segment a s f 0 f) j ≡ Some (row a s f j)
+    last a s f j lt = grind (segment_at a s f 0 f j lt)
+
+pub constant_row : (a s j : ℕ) → j < states a →
+    ((row a s (states a) j).width ≡ 0) × ((row a s (states a) j).base ≡ j)
+constant_row a s j lt =
+    let n = table_size a in
+    let full = full_weight (bits a) in
+    let k : (row a s (states a) j).width ≡ 0 =
+        grind (full.0, full.1, before_split (bits a) (states a) j omega omega (grind full.1)) in
+    (k, grind k)
+
+pub distance_code : (s : ℕ) → s < 64 →
+    ((d_code s).0 ≤ 15) × ((d_code s).1 + 2 ^ (d_code s).0 ≤ 262140)
+distance_code s small =
+    let e = s / 4 in
+    let max : e ≤ 15 = omega in
+    let lower : 4 ≤ 4 + s % 4 = omega in
+    let upper : 4 + s % 4 ≤ 7 = omega in
+    (max, omega (two-pow-pos e, two-pow-le-two-pow e 15 max,
+                 mul-le-mul_right (2 ^ e) lower, mul-le-mul_right (2 ^ e) upper))
+
+abbrev pub CodeBounds : ℕ → ℕ → Type 0
+CodeBounds a s =
+    (bits a + (code a s).0 ≤ max_bits a) × ((code a s).1 + 2 ^ (code a s).0 ≤ max_value a + 1)
+
+pub code_bounds : (a s : ℕ) → s < symbols a → CodeBounds a s
+code_bounds a s valid_symbol =
+    let cases : (a ≡ 0) ⊎ (a ≡ 1) ⊎ (a ≡ 2) ⊎ (3 ≤ a) = omega in
+    elim cases [
+      | inl literal_length ↦ rw literal_length (l_bounds s)
+      | inr rest ↦ elim rest [
+          | inl match_length ↦ rw match_length (m_bounds s)
+          | inr other ↦ elim other [
+              | inl distance ↦ rw distance (grind (distance_code s (grind only (distance, valid_symbol))))
+              | inr literal ↦ grind
+          ]
+      ]
+    ]
+  where
+    l_bounds : (s : ℕ) → CodeBounds 0 s
+    l_bounds s = grind
+    m_bounds : (s : ℕ) → CodeBounds 1 s
+    m_bounds s = grind
+
+pub row_bounds : (a s f j : ℕ) → s < symbols a → f ≤ states a → j < f →
+    Bounds a (row a s f j)
+row_bounds a s f j symbol freq small =
+    let n = table_size a in
+    let range = scaled (bits a) (f + j) omega omega in
+    let extras = code_bounds a s symbol in
+    (symbol, omega, omega (range.0, range.1), omega extras.0, extras.1, refl, refl)
+
+pub runs_bounded : (a s : ℕ) (fs : List ℕ) → s + length fs ≤ symbols a →
+    sum fs ≤ states a → Bounded a (runs a s fs)
+runs_bounded a s [] space sum_ok i r found = absurd (grind only found)
+runs_bounded a s (f ∷ fs) space sum_ok i r found =
+    let head = segment a s f 0 f in
+    let tail = runs a (s + 1) fs in
+    let len = segment_size a s f 0 f in
+    let cases : (i < f) ⊎ (f ≤ i) = omega in
+    elim cases [
+      | inl here ↦
+          let same : r ≡ row a s f i =
+              grind (at_front head tail i (omega len), segment_at a s f 0 f i here) in
+          rw same (row_bounds a s f i omega omega here)
+      | inr later ↦
+          let after = at_back head tail i (i - f) omega in
+          runs_bounded a (s + 1) fs omega omega (i - f) r (sym after ∙ found)
+    ]
+
+pub build_bounded : (fs : List ℕ) (a : ℕ) → length fs ≡ symbols a → valid fs a ≡ true →
+    Bounded a (build fs a)
+build_bounded fs a size good = runs_bounded a 0 fs omega grind

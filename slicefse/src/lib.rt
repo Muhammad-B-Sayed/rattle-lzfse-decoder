@@ -1,0 +1,75 @@
+//! The declared end stays fixed for the whole block. Derive the live
+//! history length from the raw count still owed by the command reader.
+#![targets("x86_64-linux")]
+#![total]
+
+use dictionary::Book;
+use wire::{Frame, Reason};
+ghost { use Rattle.steps.specs as st };
+ghost { use Rattle.dictionary.specs as book };
+
+fn write(out: &mut [u8], start: usize, end: usize, f: Frame, b: &Book,
+         span: &[u8], xs: &[u8], c: usize) -> Result<(), (Reason, usize)>
+    requires ready { st.Ready f.fields }
+    requires table { book.Good b.now }
+    requires literals { length xs.now ≡ f.fields.n_literals }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires bits { (64 ≤ c) × (c ≤ 8 * length span.now) }
+    requires room {
+        (start + f.raw ≡ end) × (end ≤ length out.old) × (end ≤ 9223372036854775807)
+    }
+    ensures exact {
+        (elim result [ Ok _ ↦ Ok (take end out.new) | Err e ↦ Err e ]) ≡
+        specs.answer f (specs.run f b.now span.now xs.now (take start out.old) c f.fields.n_matches).0
+    }
+    ensures kept { drop end out.new ≡ drop end out.old }
+{
+    let mut s = triples::start(f, c);
+    let mut cache = backward::cache(span, c, 64);
+    for i in 0..f.fields.n_matches {
+        let written = end - s.left;
+        let t = triples::cached(f, b, span, s, written, &mut cache)?;
+        wide::emit(out, written, end, xs, s.used, t.l.value, t.m.value, t.distance);
+        s = triples::advance(s, t);
+    }
+    if s.left != 0 { return Err((Reason::RawCount, f.start)); }
+    Ok(())
+}
+
+fn commands(out: &mut [u8], start: usize, end: usize, f: Frame, b: &Book,
+            span: &[u8], xs: &[u8]) -> Result<(), (Reason, usize)>
+    requires ready { st.Ready f.fields }
+    requires table { book.Good b.now }
+    requires literals { length xs.now ≡ f.fields.n_literals }
+    requires size { length span.now ≤ 4294967295 }
+    requires base { f.split + length span.now ≤ 18446744073709551615 }
+    requires room {
+        (start + f.raw ≡ end) × (end ≤ length out.old) × (end ≤ 9223372036854775807)
+    }
+    ensures exact {
+        (elim result [ Ok _ ↦ Ok (take end out.new) | Err e ↦ Err e ]) ≡
+        (specs.decode f b.now span.now xs.now (take start out.old)).0
+    }
+    ensures kept { drop end out.new ≡ drop end out.old }
+{
+    let c = backward::init(span, f.fields.lmd_bits, true, f.split)?;
+    write(out, start, end, f, b, span, xs, c)
+}
+
+pub fn block(out: &mut [u8], start: usize, end: usize, f: Frame,
+             w: &[u8], x: &[u8], c: &[u8]) -> Result<(), (Reason, usize)>
+    requires spans { specs.spans f w.now x.now c.now }
+    requires room {
+        (start + f.raw ≡ end) × (end ≤ length out.old) × (end ≤ 9223372036854775807)
+    }
+    ensures exact {
+        (elim result [ Ok _ ↦ Ok (take end out.new) | Err e ↦ Err e ]) ≡
+        specs.block f (take start out.old) w.now x.now c.now
+    }
+    ensures kept { drop end out.new ≡ drop end out.old }
+{
+    let book = dictionary::read(f, w, true)?;
+    let bytes = literals::scalar(f, &book.x, x)?;
+    commands(out, start, end, f, &book, c, &bytes)
+}

@@ -1,0 +1,57 @@
+pub from Rattle.chunks.specs use splice, Aligned, copy, extend
+from Rattle.chunks.specs use prefix, suffix, stored, broadcast
+from Rattle.copies.specs use Bytes
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌≤◌, ◌<◌
+from native.Nat use min-eq_left
+from native.List use take, drop, take-take, length, length-take_of_le, length-drop, drop-drop,
+    get_or, get_or-take, replicate, replicate-append-replicate, length-replicate
+from std.List use ◌++◌, append_assoc
+from std.Path use ◌≡◌, refl
+from std.Logic use inl
+
+-- Only a prefix of the register is committed. Its remaining bytes can
+-- depend on scratch. They cannot enter the history of the next step.
+pub part : (z x : Bytes) (t w n : ℕ) → t ≤ length z → w ≤ length x → n ≤ w →
+    take (t + n) (splice z t (take w x)) ≡ take t z ++ take n x
+part z x t w n ok fits short =
+    let len = length-take_of_le w x fits in
+    grind_qf (prefix z t (take w x) n ok (omega len), take-take n w x, min-eq_left short)
+
+pub snapshot : (z : Bytes) (t d n w : ℕ) → t + w ≤ length z →
+    0 < d → d ≤ t → n ≤ d → n ≤ w →
+    let x = take w (drop (t - d) z) in
+    take (t + n) (take t z ++ (x ++ drop (t + w) z)) ≡ copy n d (take t z)
+snapshot z t d n w fits positive distance independent short =
+    let history = take t z in
+    let len = length-take_of_le t z (omega fits) in
+    let src = drop (t - d) z in
+    let room : w ≤ length src = omega (length-drop (t - d) z) in
+    let from_history = stored history z 0 d 0 n positive (omega len) (omega len)
+                              (grind_qf len) (inl refl) omega in
+    grind_qf (from_history, len, part z src t w n omega room short,
+              length-take_of_le w src room, drop-drop w t z)
+
+pub snapshot_suffix : (z : Bytes) (t d end w : ℕ) → t + w ≤ end → end ≤ length z →
+    let x = take w (drop (t - d) z) in
+    drop end (take t z ++ (x ++ drop (t + w) z)) ≡ drop end z
+snapshot_suffix z t d end w room fits =
+    let src = drop (t - d) z in
+    let len = length-take_of_le w src (omega (length-drop (t - d) z)) in
+    grind_qf (suffix z t (take w src) end omega (omega len), len, drop-drop w t z)
+
+pub grow : (z h : Bytes) (t k d p n : ℕ) →
+    length h ≡ t → 0 < d → d ≤ t → t + k ≤ length z →
+    take (t + k) z ≡ copy k d h → Aligned k d p → p + n ≤ d + k →
+    take (t + k) z ++ take n (drop (t - d + p) z) ≡ copy (k + n) d h
+grow z h t k d p n count positive fits room current aligned valid =
+    grind_qf (stored h z k d p n positive omega omega (cc (count, current)) aligned valid)
+
+pub more_ones : (z : Bytes) (t k w : ℕ) → 0 < t → t ≤ length z →
+    copy k 1 (take t z) ++ replicate w (get_or z (t - 1) 0) ≡ copy (k + w) 1 (take t z)
+more_ones z t k w positive fits =
+    let h = take t z in
+    let b = get_or z (t - 1) 0 in
+    let len = length-take_of_le t z fits in
+    grind_qf (broadcast h k (omega len), broadcast h (k + w) (omega len),
+              get_or-take t z (t - 1) 0 omega, len, replicate-append-replicate k w b,
+              append_assoc h (replicate k b) (replicate w b))

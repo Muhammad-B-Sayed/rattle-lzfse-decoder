@@ -1,0 +1,16 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.weights.crate.given {𝓁} as given
+from Rattle.weights.specs use Prefix
+from RattleGenerated.Prelude use length, true, ◌*◌, ◌≤◌, ◌≡◌
+
+abbrev pub decode : given.decode-given
+decode = record {
+  loop-n = λ now.
+      (now.bit ≤ 16 * now.n)
+      × (now.v2 ≡ true → now.bit ≤ 14 * now.n)
+      × (now.bit ≤ 8 * length now.input.now)
+      × Prefix now.input.now now.v2 now.n now.bit now.values
+      × (length now.values ≡ now.n);
+}

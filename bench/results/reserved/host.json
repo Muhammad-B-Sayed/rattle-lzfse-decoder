@@ -1,0 +1,1346 @@
+[
+  {
+    "median_MHz": 4940.627,
+    "pass_number": 1,
+    "samples": 363,
+    "sibling_busy_percent": 0.3597122302158273,
+    "sibling_ticks": [
+      7,
+      0,
+      3,
+      4146,
+      9,
+      4,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      67.125,
+      73.875,
+      80.25
+    ]
+  },
+  {
+    "median_MHz": 4940.8475,
+    "pass_number": 2,
+    "samples": 363,
+    "sibling_busy_percent": 0.26582890285161914,
+    "sibling_ticks": [
+      3,
+      0,
+      3,
+      3843,
+      284,
+      4,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      71.0,
+      73.5,
+      79.5
+    ]
+  },
+  {
+    "median_MHz": 4958.0905,
+    "pass_number": 3,
+    "samples": 363,
+    "sibling_busy_percent": 0.2667313288069835,
+    "sibling_ticks": [
+      7,
+      0,
+      1,
+      3962,
+      151,
+      3,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      70.125,
+      72.875,
+      78.125
+    ]
+  },
+  {
+    "median_MHz": 4965.1315,
+    "pass_number": 4,
+    "samples": 363,
+    "sibling_busy_percent": 0.24330900243309003,
+    "sibling_ticks": [
+      4,
+      0,
+      2,
+      3884,
+      216,
+      3,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      69.25,
+      72.375,
+      78.0
+    ]
+  },
+  {
+    "median_MHz": 4965.4205,
+    "pass_number": 5,
+    "samples": 363,
+    "sibling_busy_percent": 0.1695736434108527,
+    "sibling_ticks": [
+      3,
+      0,
+      2,
+      3947,
+      174,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      70.0,
+      72.0,
+      77.875
+    ]
+  },
+  {
+    "median_MHz": 4965.597,
+    "pass_number": 6,
+    "samples": 363,
+    "sibling_busy_percent": 0.31476997578692495,
+    "sibling_ticks": [
+      10,
+      0,
+      1,
+      4108,
+      9,
+      1,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      68.75,
+      71.5,
+      77.25
+    ]
+  },
+  {
+    "median_MHz": 4965.583,
+    "pass_number": 7,
+    "samples": 363,
+    "sibling_busy_percent": 0.1449625513409036,
+    "sibling_ticks": [
+      3,
+      0,
+      1,
+      4130,
+      3,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      69.875,
+      72.125,
+      77.875
+    ]
+  },
+  {
+    "median_MHz": 4985.3485,
+    "pass_number": 8,
+    "samples": 363,
+    "sibling_busy_percent": 0.09737098344693282,
+    "sibling_ticks": [
+      2,
+      0,
+      2,
+      4054,
+      50,
+      0,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      69.0,
+      71.75,
+      77.75
+    ]
+  },
+  {
+    "median_MHz": 4973.1745,
+    "pass_number": 9,
+    "samples": 363,
+    "sibling_busy_percent": 0.1705653021442495,
+    "sibling_ticks": [
+      5,
+      0,
+      1,
+      3939,
+      158,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.5,
+      71.5,
+      77.75
+    ]
+  },
+  {
+    "median_MHz": 4979.4215,
+    "pass_number": 10,
+    "samples": 363,
+    "sibling_busy_percent": 0.21903139449987832,
+    "sibling_ticks": [
+      6,
+      0,
+      2,
+      4030,
+      70,
+      0,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      69.5,
+      71.625,
+      77.5
+    ]
+  },
+  {
+    "median_MHz": 4983.1165,
+    "pass_number": 11,
+    "samples": 363,
+    "sibling_busy_percent": 0.29296875,
+    "sibling_ticks": [
+      8,
+      0,
+      2,
+      3921,
+      163,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.375,
+      71.25,
+      77.75
+    ]
+  },
+  {
+    "median_MHz": 4969.477,
+    "pass_number": 12,
+    "samples": 363,
+    "sibling_busy_percent": 1.0638297872340425,
+    "sibling_ticks": [
+      26,
+      0,
+      14,
+      3733,
+      359,
+      3,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      70.375,
+      71.75,
+      77.875
+    ]
+  },
+  {
+    "median_MHz": 4983.5625,
+    "pass_number": 13,
+    "samples": 363,
+    "sibling_busy_percent": 0.3416300634455832,
+    "sibling_ticks": [
+      7,
+      0,
+      3,
+      3938,
+      146,
+      3,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      69.0,
+      71.125,
+      77.375
+    ]
+  },
+  {
+    "median_MHz": 4990.0785,
+    "pass_number": 14,
+    "samples": 363,
+    "sibling_busy_percent": 0.1219809709685289,
+    "sibling_ticks": [
+      2,
+      0,
+      2,
+      4083,
+      11,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      67.75,
+      71.125,
+      77.125
+    ]
+  },
+  {
+    "median_MHz": 4987.61,
+    "pass_number": 15,
+    "samples": 363,
+    "sibling_busy_percent": 0.2931834839970682,
+    "sibling_ticks": [
+      6,
+      0,
+      3,
+      3866,
+      215,
+      2,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      69.0,
+      71.25,
+      77.0
+    ]
+  },
+  {
+    "median_MHz": 4984.1955,
+    "pass_number": 16,
+    "samples": 363,
+    "sibling_busy_percent": 0.19478938397857318,
+    "sibling_ticks": [
+      5,
+      0,
+      1,
+      3939,
+      160,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      67.625,
+      71.0,
+      77.375
+    ]
+  },
+  {
+    "median_MHz": 4959.806,
+    "pass_number": 17,
+    "samples": 363,
+    "sibling_busy_percent": 1.5075376884422111,
+    "sibling_ticks": [
+      46,
+      0,
+      15,
+      3781,
+      335,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      70.375,
+      73.375,
+      80.125
+    ]
+  },
+  {
+    "median_MHz": 4989.9735,
+    "pass_number": 18,
+    "samples": 363,
+    "sibling_busy_percent": 0.1942690626517727,
+    "sibling_ticks": [
+      5,
+      0,
+      1,
+      3947,
+      163,
+      1,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      69.625,
+      71.375,
+      77.25
+    ]
+  },
+  {
+    "median_MHz": 4990.301,
+    "pass_number": 19,
+    "samples": 363,
+    "sibling_busy_percent": 0.2194586686174104,
+    "sibling_ticks": [
+      5,
+      0,
+      2,
+      3686,
+      406,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.125,
+      71.5,
+      76.875
+    ]
+  },
+  {
+    "median_MHz": 4990.111,
+    "pass_number": 20,
+    "samples": 363,
+    "sibling_busy_percent": 0.09765625,
+    "sibling_ticks": [
+      2,
+      0,
+      1,
+      4068,
+      24,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.375,
+      70.875,
+      77.375
+    ]
+  },
+  {
+    "median_MHz": 4989.9315,
+    "pass_number": 21,
+    "samples": 363,
+    "sibling_busy_percent": 0.17077335935594048,
+    "sibling_ticks": [
+      3,
+      0,
+      2,
+      4081,
+      11,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.375,
+      70.875,
+      77.5
+    ]
+  },
+  {
+    "median_MHz": 4990.2015,
+    "pass_number": 22,
+    "samples": 363,
+    "sibling_busy_percent": 0.09737098344693282,
+    "sibling_ticks": [
+      1,
+      0,
+      1,
+      4104,
+      0,
+      1,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      68.75,
+      71.0,
+      77.25
+    ]
+  },
+  {
+    "median_MHz": 4989.8805,
+    "pass_number": 23,
+    "samples": 363,
+    "sibling_busy_percent": 1.044449842118047,
+    "sibling_ticks": [
+      29,
+      0,
+      11,
+      4044,
+      30,
+      3,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.125,
+      71.0,
+      77.375
+    ]
+  },
+  {
+    "median_MHz": 4965.788,
+    "pass_number": 24,
+    "samples": 363,
+    "sibling_busy_percent": 0.6319883325230918,
+    "sibling_ticks": [
+      12,
+      0,
+      10,
+      3941,
+      147,
+      3,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      69.0,
+      71.625,
+      77.625
+    ]
+  },
+  {
+    "median_MHz": 4965.5045,
+    "pass_number": 25,
+    "samples": 363,
+    "sibling_busy_percent": 0.6289308176100629,
+    "sibling_ticks": [
+      16,
+      0,
+      6,
+      3680,
+      428,
+      3,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      69.125,
+      72.0,
+      77.625
+    ]
+  },
+  {
+    "median_MHz": 4965.71,
+    "pass_number": 26,
+    "samples": 363,
+    "sibling_busy_percent": 0.7040543821315853,
+    "sibling_ticks": [
+      22,
+      0,
+      5,
+      3904,
+      186,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      69.75,
+      71.125,
+      77.375
+    ]
+  },
+  {
+    "median_MHz": 4988.228,
+    "pass_number": 27,
+    "samples": 363,
+    "sibling_busy_percent": 0.29332681495966756,
+    "sibling_ticks": [
+      6,
+      0,
+      4,
+      4034,
+      45,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      69.125,
+      71.5,
+      78.0
+    ]
+  },
+  {
+    "median_MHz": 4984.998,
+    "pass_number": 28,
+    "samples": 363,
+    "sibling_busy_percent": 0.4158512720156556,
+    "sibling_ticks": [
+      11,
+      0,
+      3,
+      4071,
+      0,
+      2,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      68.875,
+      71.375,
+      77.125
+    ]
+  },
+  {
+    "median_MHz": 4990.2945,
+    "pass_number": 29,
+    "samples": 363,
+    "sibling_busy_percent": 0.19559902200489,
+    "sibling_ticks": [
+      4,
+      0,
+      3,
+      4082,
+      0,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.625,
+      70.875,
+      77.0
+    ]
+  },
+  {
+    "median_MHz": 4990.338,
+    "pass_number": 30,
+    "samples": 363,
+    "sibling_busy_percent": 0.268685881778212,
+    "sibling_ticks": [
+      7,
+      0,
+      2,
+      4059,
+      24,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.25,
+      71.125,
+      77.0
+    ]
+  },
+  {
+    "median_MHz": 4990.386,
+    "pass_number": 31,
+    "samples": 363,
+    "sibling_busy_percent": 0.22069641981363414,
+    "sibling_ticks": [
+      4,
+      0,
+      2,
+      4052,
+      17,
+      3,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.75,
+      70.625,
+      77.0
+    ]
+  },
+  {
+    "median_MHz": 4968.788,
+    "pass_number": 32,
+    "samples": 363,
+    "sibling_busy_percent": 0.14742014742014742,
+    "sibling_ticks": [
+      2,
+      0,
+      3,
+      4064,
+      0,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.75,
+      70.875,
+      77.25
+    ]
+  },
+  {
+    "median_MHz": 4978.2075,
+    "pass_number": 33,
+    "samples": 363,
+    "sibling_busy_percent": 0.3422146174529455,
+    "sibling_ticks": [
+      9,
+      0,
+      2,
+      4026,
+      51,
+      2,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      68.5,
+      71.0,
+      77.125
+    ]
+  },
+  {
+    "median_MHz": 4990.0885,
+    "pass_number": 34,
+    "samples": 363,
+    "sibling_busy_percent": 0.1462701121404193,
+    "sibling_ticks": [
+      2,
+      0,
+      2,
+      3791,
+      305,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      69.125,
+      70.75,
+      77.0
+    ]
+  },
+  {
+    "median_MHz": 4990.1245,
+    "pass_number": 35,
+    "samples": 363,
+    "sibling_busy_percent": 0.3428011753183154,
+    "sibling_ticks": [
+      8,
+      0,
+      3,
+      3991,
+      79,
+      3,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      69.25,
+      70.875,
+      77.0
+    ]
+  },
+  {
+    "median_MHz": 4990.245,
+    "pass_number": 36,
+    "samples": 363,
+    "sibling_busy_percent": 0.31777071620630654,
+    "sibling_ticks": [
+      7,
+      0,
+      2,
+      3914,
+      164,
+      2,
+      2,
+      0
+    ],
+    "temperatures_C": [
+      68.875,
+      70.875,
+      76.75
+    ]
+  },
+  {
+    "median_MHz": 4982.9275,
+    "pass_number": 37,
+    "samples": 363,
+    "sibling_busy_percent": 0.24408103490358798,
+    "sibling_ticks": [
+      3,
+      0,
+      5,
+      3713,
+      374,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      67.375,
+      71.625,
+      77.25
+    ]
+  },
+  {
+    "median_MHz": 4983.3565,
+    "pass_number": 38,
+    "samples": 363,
+    "sibling_busy_percent": 0.1457725947521866,
+    "sibling_ticks": [
+      4,
+      0,
+      1,
+      4031,
+      79,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      69.0,
+      71.0,
+      78.5
+    ]
+  },
+  {
+    "median_MHz": 4965.7715,
+    "pass_number": 39,
+    "samples": 363,
+    "sibling_busy_percent": 0.1212709192335678,
+    "sibling_ticks": [
+      1,
+      0,
+      1,
+      4103,
+      15,
+      2,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      69.125,
+      72.125,
+      81.125
+    ]
+  },
+  {
+    "median_MHz": 4985.0525,
+    "pass_number": 40,
+    "samples": 363,
+    "sibling_busy_percent": 0.242600679281902,
+    "sibling_ticks": [
+      6,
+      0,
+      2,
+      4091,
+      21,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      67.875,
+      71.125,
+      77.125
+    ]
+  },
+  {
+    "median_MHz": 4983.2245,
+    "pass_number": 41,
+    "samples": 363,
+    "sibling_busy_percent": 0.09699321047526673,
+    "sibling_ticks": [
+      2,
+      0,
+      1,
+      4115,
+      5,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      69.125,
+      70.625,
+      76.5
+    ]
+  },
+  {
+    "median_MHz": 4982.6365,
+    "pass_number": 42,
+    "samples": 363,
+    "sibling_busy_percent": 0.0970638194612958,
+    "sibling_ticks": [
+      1,
+      0,
+      1,
+      3677,
+      440,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.0,
+      70.25,
+      76.375
+    ]
+  },
+  {
+    "median_MHz": 4980.718,
+    "pass_number": 43,
+    "samples": 363,
+    "sibling_busy_percent": 0.14591439688715954,
+    "sibling_ticks": [
+      3,
+      0,
+      1,
+      4106,
+      0,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.5,
+      70.75,
+      76.875
+    ]
+  },
+  {
+    "median_MHz": 4975.1315,
+    "pass_number": 44,
+    "samples": 363,
+    "sibling_busy_percent": 0.09727626459143969,
+    "sibling_ticks": [
+      1,
+      0,
+      1,
+      3882,
+      226,
+      1,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      68.0,
+      70.875,
+      76.875
+    ]
+  },
+  {
+    "median_MHz": 4976.6755,
+    "pass_number": 45,
+    "samples": 363,
+    "sibling_busy_percent": 0.0970873786407767,
+    "sibling_ticks": [
+      2,
+      0,
+      0,
+      4116,
+      0,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.5,
+      70.75,
+      76.75
+    ]
+  },
+  {
+    "median_MHz": 4979.466,
+    "pass_number": 46,
+    "samples": 363,
+    "sibling_busy_percent": 0.12103606874848705,
+    "sibling_ticks": [
+      3,
+      0,
+      1,
+      4017,
+      109,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.125,
+      70.875,
+      75.5
+    ]
+  },
+  {
+    "median_MHz": 4972.8005,
+    "pass_number": 47,
+    "samples": 363,
+    "sibling_busy_percent": 0.2674446875759786,
+    "sibling_ticks": [
+      6,
+      0,
+      2,
+      3880,
+      222,
+      2,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      66.5,
+      70.5,
+      76.75
+    ]
+  },
+  {
+    "median_MHz": 4990.4185,
+    "pass_number": 48,
+    "samples": 363,
+    "sibling_busy_percent": 0.19545565599804543,
+    "sibling_ticks": [
+      3,
+      0,
+      3,
+      3966,
+      119,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.5,
+      70.875,
+      76.75
+    ]
+  },
+  {
+    "median_MHz": 4990.325,
+    "pass_number": 49,
+    "samples": 363,
+    "sibling_busy_percent": 0.2690144289557349,
+    "sibling_ticks": [
+      4,
+      0,
+      3,
+      3786,
+      292,
+      3,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      67.875,
+      70.875,
+      77.0
+    ]
+  },
+  {
+    "median_MHz": 4990.4295,
+    "pass_number": 50,
+    "samples": 363,
+    "sibling_busy_percent": 0.12251899044351874,
+    "sibling_ticks": [
+      3,
+      0,
+      1,
+      4076,
+      0,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      67.75,
+      70.625,
+      77.25
+    ]
+  },
+  {
+    "median_MHz": 4990.369,
+    "pass_number": 51,
+    "samples": 363,
+    "sibling_busy_percent": 0.1212709192335678,
+    "sibling_ticks": [
+      3,
+      0,
+      1,
+      4000,
+      118,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.625,
+      70.5,
+      75.25
+    ]
+  },
+  {
+    "median_MHz": 4990.337,
+    "pass_number": 52,
+    "samples": 363,
+    "sibling_busy_percent": 0.21951219512195122,
+    "sibling_ticks": [
+      5,
+      0,
+      1,
+      4054,
+      37,
+      2,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      67.625,
+      70.8125,
+      76.5
+    ]
+  },
+  {
+    "median_MHz": 4990.3815,
+    "pass_number": 53,
+    "samples": 363,
+    "sibling_busy_percent": 0.14691478942213515,
+    "sibling_ticks": [
+      3,
+      0,
+      2,
+      4078,
+      0,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.375,
+      70.75,
+      76.875
+    ]
+  },
+  {
+    "median_MHz": 4976.771,
+    "pass_number": 54,
+    "samples": 363,
+    "sibling_busy_percent": 0.17102369899828976,
+    "sibling_ticks": [
+      4,
+      0,
+      1,
+      4018,
+      68,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.125,
+      70.25,
+      76.625
+    ]
+  },
+  {
+    "median_MHz": 4979.813,
+    "pass_number": 55,
+    "samples": 363,
+    "sibling_busy_percent": 0.41534326899584656,
+    "sibling_ticks": [
+      9,
+      0,
+      3,
+      4049,
+      27,
+      4,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      67.5,
+      70.125,
+      76.25
+    ]
+  },
+  {
+    "median_MHz": 4978.952,
+    "pass_number": 56,
+    "samples": 363,
+    "sibling_busy_percent": 0.2202104232933692,
+    "sibling_ticks": [
+      5,
+      0,
+      1,
+      4023,
+      55,
+      2,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      67.625,
+      69.875,
+      76.625
+    ]
+  },
+  {
+    "median_MHz": 4989.8565,
+    "pass_number": 57,
+    "samples": 363,
+    "sibling_busy_percent": 0.19516955354964627,
+    "sibling_ticks": [
+      5,
+      0,
+      2,
+      3905,
+      186,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.0,
+      70.375,
+      76.5
+    ]
+  },
+  {
+    "median_MHz": 4976.3945,
+    "pass_number": 58,
+    "samples": 363,
+    "sibling_busy_percent": 0.17152658662092624,
+    "sibling_ticks": [
+      4,
+      0,
+      1,
+      3818,
+      256,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.125,
+      70.25,
+      76.625
+    ]
+  },
+  {
+    "median_MHz": 4978.934,
+    "pass_number": 59,
+    "samples": 363,
+    "sibling_busy_percent": 0.19540791402051783,
+    "sibling_ticks": [
+      1,
+      0,
+      4,
+      3899,
+      187,
+      2,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      68.75,
+      70.625,
+      76.5
+    ]
+  },
+  {
+    "median_MHz": 4959.7515,
+    "pass_number": 60,
+    "samples": 363,
+    "sibling_busy_percent": 2.358604091456077,
+    "sibling_ticks": [
+      76,
+      0,
+      19,
+      4040,
+      17,
+      3,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      67.5,
+      71.5,
+      80.125
+    ]
+  },
+  {
+    "median_MHz": 4980.697,
+    "pass_number": 61,
+    "samples": 363,
+    "sibling_busy_percent": 0.09782342871117633,
+    "sibling_ticks": [
+      2,
+      0,
+      1,
+      4042,
+      43,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.625,
+      71.5,
+      77.125
+    ]
+  },
+  {
+    "median_MHz": 4990.366,
+    "pass_number": 62,
+    "samples": 363,
+    "sibling_busy_percent": 0.1952648279228704,
+    "sibling_ticks": [
+      3,
+      0,
+      2,
+      4083,
+      6,
+      2,
+      1,
+      0
+    ],
+    "temperatures_C": [
+      67.375,
+      71.125,
+      76.875
+    ]
+  },
+  {
+    "median_MHz": 4990.382,
+    "pass_number": 63,
+    "samples": 363,
+    "sibling_busy_percent": 0.21978021978021978,
+    "sibling_ticks": [
+      5,
+      0,
+      2,
+      4083,
+      3,
+      2,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      68.25,
+      70.9375,
+      76.875
+    ]
+  },
+  {
+    "median_MHz": 4990.4315,
+    "pass_number": 64,
+    "samples": 363,
+    "sibling_busy_percent": 0.14570179698882954,
+    "sibling_ticks": [
+      3,
+      0,
+      2,
+      4020,
+      92,
+      1,
+      0,
+      0
+    ],
+    "temperatures_C": [
+      67.125,
+      70.25,
+      75.75
+    ]
+  }
+]

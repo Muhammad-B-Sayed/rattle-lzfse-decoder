@@ -1,0 +1,91 @@
+//! Fixed FSE fields for inspection. The caller handles framing and spans.
+
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::Fields;
+
+fn le16(x: &[u8], i: usize) -> u16
+    requires { i + 2 ≤ length x.now }
+    ensures { result ≡ specs.le16 x.now i }
+{
+    x[i] as u16 + 256 * x[i + 1] as u16
+}
+
+fn le32(x: &[u8], i: usize) -> u32
+    requires { i + 4 ≤ length x.now }
+    ensures { result ≡ specs.le32 x.now i }
+{
+    le16(x, i) as u32 + 65536 * le16(x, i + 2) as u32
+}
+
+fn le64(x: &[u8], i: usize) -> u64
+    requires { i + 8 ≤ length x.now }
+    ensures { result ≡ specs.le64 x.now i }
+{
+    le32(x, i) as u64 + 4294967296 * le32(x, i + 4) as u64
+}
+
+// Widen before subtracting so the most negative i32 also fits.
+fn signed32(n: u32) -> i32
+    ensures { result ≡ specs.signed32 n }
+{
+    if n < 0x80000000 {
+        n as i32
+    } else {
+        (n as i64 - 4294967296) as i32
+    }
+}
+
+pub fn v1(x: &[u8]) -> Fields
+    requires { 772 ≤ length x.now }
+    ensures { result ≡ specs.v1 x.now }
+{
+    Fields {
+        n_literals: le32(x, 12) as usize,
+        n_matches: le32(x, 16) as usize,
+        lit_bits: signed32(le32(x, 28)),
+        lmd_bits: signed32(le32(x, 40)),
+        s0: le16(x, 32) as usize,
+        s1: le16(x, 34) as usize,
+        s2: le16(x, 36) as usize,
+        s3: le16(x, 38) as usize,
+        l_state: le16(x, 44) as usize,
+        m_state: le16(x, 46) as usize,
+        d_state: le16(x, 48) as usize,
+    }
+}
+
+pub fn v2(x: &[u8]) -> Fields
+    requires { 32 ≤ length x.now }
+    ensures { result ≡ specs.v2 x.now }
+{
+    let a = le64(x, 8);
+    let b = le64(x, 16);
+    let c = le64(x, 24);
+    Fields {
+        n_literals: (a % 1048576) as usize,
+        n_matches: ((a >> 40) % 1048576) as usize,
+        lit_bits: ((a >> 60) % 8) as i32 - 7,
+        lmd_bits: ((b >> 60) % 8) as i32 - 7,
+        s0: (b % 1024) as usize,
+        s1: ((b >> 10) % 1024) as usize,
+        s2: ((b >> 20) % 1024) as usize,
+        s3: ((b >> 30) % 1024) as usize,
+        l_state: ((c >> 32) % 1024) as usize,
+        m_state: ((c >> 42) % 1024) as usize,
+        d_state: ((c >> 52) % 1024) as usize,
+    }
+}
+
+/// Literal bytes followed by command bytes.
+pub fn sizes_v2(x: &[u8]) -> (usize, usize)
+    requires { 32 ≤ length x.now }
+    ensures { result ≡ specs.sizes_v2 x.now }
+    ensures literals { result.0 ≤ 1048575 }
+    ensures commands { result.1 ≤ 1048575 }
+{
+    let a = le64(x, 8);
+    let b = le64(x, 16);
+    (((a >> 20) % 1048576) as usize, ((b >> 40) % 1048576) as usize)
+}

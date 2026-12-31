@@ -1,0 +1,73 @@
+from RattleGenerated.Prelude use Err, Ok, [], pos, refl, ℕ, ◌++◌, ◌∷◌, ◌≡◌
+from RattleIntegers.Integer use negative
+from Rattle.dictionary.specs use complete
+from Rattle.dictionary.types use Book
+from Rattle.triples.specs use Bytes, advance, read, start
+from Rattle.triples.types use Cursor, Triple
+from Rattle.wire.types use Frame, Reason
+from native.List use replicate
+
+abbrev frame : Frame
+frame = record {
+    tag = 49; start = 0; header_end = 772; payload_end = 796;
+    raw = 744; freq_start = 50; freq_end = 770; split = 772;
+    fields = record {
+        n_literals = 120; n_matches = 3; lit_bits = pos 0; lmd_bits = negative 3;
+        s0 = 0; s1 = 0; s2 = 0; s3 = 0; l_state = 63; m_state = 63; d_state = 255;
+    };
+  }
+
+abbrev book : Book
+book = complete ([ 63 ] ++ replicate 18 0 ++ [ 1, 63 ] ++ replicate 18 0 ++
+    [ 1, 0, 255 ] ++ replicate 61 0 ++ [ 1 ] ++ replicate 88 0 ++ [ 1024 ] ++ replicate 167 0)
+
+-- The first command consumes the high bit of byte 16. Bit 1 of that
+-- byte selects the L state for the third command.
+abbrev span : ℕ → Bytes
+span b = [ 209, 226, 243, 164, 181, 198, 151, 136, 255, 255, 1, 0,
+           255, 0, 248, 1, b, 63, 192, 63, 0, 126, 128, 31 ]
+
+abbrev first : Triple
+first = record {
+    l = record { value = 60; state = 63; pos = 175; };
+    m = record { value = 312; state = 63; pos = 158; };
+    d = record { value = 229499; state = 255; pos = 135; };
+    distance = 229499;
+  }
+
+abbrev second : ℕ → Triple
+second l = record {
+    l = record { value = 60; state = l; pos = 121; };
+    m = record { value = 312; state = 63; pos = 104; };
+    d = record { value = 229372; state = 255; pos = 81; };
+    distance = 229372;
+  }
+
+abbrev middle : Cursor
+middle = advance (start frame 189) first
+
+first_m : read frame book (span 128) (start frame 189) 229499 ≡ Ok first
+unfolding read replicate
+first_m = refl
+
+first_d : read frame book (span 130) (start frame 189) 229499 ≡ Ok first
+unfolding read replicate
+first_d = refl
+
+second_m : read frame book (span 128) middle 229871 ≡ Ok (second 0)
+unfolding read replicate
+second_m = refl
+
+second_d : read frame book (span 130) middle 229871 ≡ Ok (second 1)
+unfolding read replicate
+second_d = refl
+
+-- Save the byte at cursor 81 before L. The failing pulls themselves
+-- start at 80 or 64, which would give different absolute addresses.
+short_m : read frame book (span 128) (advance middle (second 0)) 230243 ≡ Err (Reason.MBits, 782)
+unfolding read replicate
+short_m = refl
+
+short_d : read frame book (span 130) (advance middle (second 1)) 230243 ≡ Err (Reason.DBits, 782)
+unfolding read replicate
+short_d = refl

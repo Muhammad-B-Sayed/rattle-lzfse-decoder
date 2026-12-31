@@ -1,0 +1,158 @@
+//! Shared values at the boundary between parsing, decoding and inspection.
+
+#![targets("x86_64-linux")]
+#![total]
+
+#[derive(Clone, Copy)]
+pub enum Reason {
+    MissingEos,
+    ShortTag,
+    BadTag,
+    Trailing,
+    ShortHeader,
+    HeaderSize,
+    PayloadOverflow,
+    PayloadTotal,
+    ShortPayload,
+    ShortLiterals,
+    ShortLmd,
+    EmptyLzvn,
+    LzvnSize,
+    OutputOverflow,
+    Limit,
+    Undefined,
+    ShortEnd,
+    EarlyEnd,
+    RawCount,
+    ShortOperand,
+    ShortLiteral,
+    MissingEnd,
+    LiteralOverrun,
+    MatchOverrun,
+    UnsetDistance,
+    ZeroDistance,
+    FarDistance,
+    LiteralCount,
+    LiteralGroup,
+    CommandCount,
+    LiteralState,
+    LState,
+    MState,
+    DState,
+    MissingWeights,
+    ShortWeight,
+    ExtraWeights,
+    LSum,
+    MSum,
+    DSum,
+    LiteralSum,
+    LiteralOffset,
+    LiteralCursor,
+    LiteralPadding,
+    LiteralBits,
+    CommandPrefix,
+    CommandOffset,
+    CommandCursor,
+    CommandPadding,
+    LBits,
+    MBits,
+    DBits,
+    LiteralOverdraw,
+}
+
+/// One decoding state. The high bits update the state, the low bits add to value.
+#[derive(Clone, Copy)]
+pub struct Row {
+    pub symbol: usize,
+    pub width: usize,
+    pub base: usize,
+    pub extra: usize,
+    pub value: usize,
+}
+
+/// One literal, with all four lane states after the transition.
+#[derive(Clone, Copy)]
+pub struct LitRec {
+    pub block: usize,
+    pub index: usize,
+    pub lane: usize,
+    pub byte: u8,
+    pub origin: usize,
+    pub before: usize,
+    pub after: usize,
+    pub s0: usize,
+    pub s1: usize,
+    pub s2: usize,
+    pub s3: usize,
+}
+
+/// One committed command. Bit positions are relative to the command span.
+#[derive(Clone, Copy)]
+pub struct CmdRec {
+    pub block: usize,
+    pub index: usize,
+    pub origin: usize,
+    pub before: usize,
+    pub after_l: usize,
+    pub after_m: usize,
+    pub after_d: usize,
+    pub literals: usize,
+    pub matches: usize,
+    pub coded: usize,
+    pub distance: usize,
+    pub l_state: usize,
+    pub m_state: usize,
+    pub d_state: usize,
+    pub used: usize,
+    pub written: usize,
+}
+
+#[derive(Clone, Copy)]
+pub struct Fields {
+    pub n_literals: usize,
+    pub n_matches: usize,
+    pub lit_bits: i32,
+    pub lmd_bits: i32,
+    pub s0: usize,
+    pub s1: usize,
+    pub s2: usize,
+    pub s3: usize,
+    pub l_state: usize,
+    pub m_state: usize,
+    pub d_state: usize,
+}
+
+#[derive(Clone, Copy)]
+pub struct Frame {
+    /// Fourth character of the tag, after the common bvx prefix.
+    pub tag: u8,
+    pub start: usize,
+    pub header_end: usize,
+    pub payload_end: usize,
+    pub raw: usize,
+    pub freq_start: usize,
+    pub freq_end: usize,
+    pub split: usize,
+    pub fields: Fields,
+}
+
+/// One committed LZVN instruction, with absolute stream positions.
+/// A zero remembered distance means that no distance has been set.
+#[derive(Clone, Copy)]
+pub struct Op {
+    pub block: usize,
+    pub pos: usize,
+    pub end: usize,
+    pub before: usize,
+    pub after: usize,
+    pub literals: u16,
+    pub matches: u16,
+    pub distance: u16,
+    pub opcode: u8,
+    pub source: u8,
+}
+
+pub const KEEP: u8 = 0;
+pub const SET: u8 = 1;
+pub const REUSE: u8 = 2;
+pub const END: u8 = 3;

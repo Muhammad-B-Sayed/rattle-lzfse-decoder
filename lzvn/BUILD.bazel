@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "lzvn",
+    deps = ["//wire", "//format", "@rattle//library/std"],
+    visibility = ["//visibility:public"],
+)
+
+rattle_test(
+    name = "lzvn_test",
+    size = "small",
+    crate = ":lzvn",
+)

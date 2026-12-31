@@ -1,0 +1,186 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Group {𝓁} ⦃this_target : ThisTarget⦄ where
+from RattleGenerated.Prelude use
+    length, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌
+from Rattle.backward.specs use bits
+from Rattle.four.specs use Words, slot, Good, Cursor, width, read, step
+from Rattle.four.crate.proofs.Call {𝓁} use Call, At, Start, Fixed, Holds
+from Rattle.four.crate.proofs.Window use open_window, offset, word, transition, sub, successor
+from Rattle.four.crate.proofs.Stores use one
+from RattleAssembly.Proofs.Running use Contents, run, within
+from RattleAssembly.State use
+    Registers, r10, r11, r12, r13, r14, r15, r8, r9, rax, rcx, rdi, rdx, rsi
+from native.Bits use bit_and-two-pow-sub-one
+from native.List use length-set, set
+from std.Path use refl, ap, sym, ◌∙◌
+
+mod _ (it : Call) where
+  -- The start and length of the one loaded word stay fixed across a group.
+  -- The lane registers change from packed rows into plain indices, in order.
+  abbrev Live : (i j lo p a b c d : ℕ) → Registers → Type 0
+  Live i j lo p a b c d s =
+      Fixed it i s
+      × (s.general r10 ≡ j)
+      × (s.general r11 ≡ bits it.span (8 * j) 64)
+      × (8 * j + s.general rcx % 256 ≡ p)
+      × (lo ≤ s.general rcx % 256) × (s.general rcx % 256 ≤ 64)
+      × (s.general r12 ≡ a) × (s.general r13 ≡ b)
+      × (s.general r14 ≡ c) × (s.general r15 ≡ d)
+
+  lane0 : (i j p a b c d : ℕ) (out : Words) (s : Registers) (mem : Contents) →
+      (length out ≡ length it.out) × (i + 4 ≤ length out) →
+      Holds it out mem → Live i j 57 p a b c d s → Good a → a < 2 ^ 32 →
+      ((t : Registers) (after : Contents) →
+          Holds it (set out i (a % 256)) after →
+          Live i j 47 (read it.span p a).2 (read it.span p a).1 b c d t →
+          At it 3 t after) →
+      At it 2 s mem
+  lane0 i j p a b c d out s mem room holds live good bound later =
+      let fits = it.fits in
+      let fixed = live.0 in
+      let same = live.6 in
+      let change = transition it.span j (s.general rcx) p a bound good
+                       (omega live.4) live.5 live.3 in
+      let result : successor (s.general r11) (s.general rcx) (s.general r12)
+                    ≡ (read it.span p a).1 = rw (live.2, same) change.0 in
+      let store = one out i (s.general r12) (mem 2) omega holds.2 in
+      run (within 2 i omega
+          (later _ _ (holds.0, holds.1, rw (← same) store, holds.3)
+              (fixed, live.1, live.2, rw same change.3,
+               rw same (omega (live.4,good.0,change.2)),
+               rw same (omega (live.5,change.2)),
+               result, live.7, live.8, live.9)))
+
+  lane1 : (i j p a b c d : ℕ) (out : Words) (s : Registers) (mem : Contents) →
+      (length out ≡ length it.out) × (i + 4 ≤ length out) →
+      Holds it out mem → Live i j 47 p a b c d s → Good b → b < 2 ^ 32 →
+      ((t : Registers) (after : Contents) →
+          Holds it (set out (i + 1) (b % 256)) after →
+          Live i j 37 (read it.span p b).2 a (read it.span p b).1 c d t →
+          At it 4 t after) →
+      At it 3 s mem
+  lane1 i j p a b c d out s mem room holds live good bound later =
+      let fits = it.fits in
+      let fixed = live.0 in
+      let same = live.7 in
+      let change = transition it.span j (s.general rcx) p b bound good
+                       (omega live.4) live.5 live.3 in
+      let result : successor (s.general r11) (s.general rcx) (s.general r13)
+                    ≡ (read it.span p b).1 = rw (live.2, same) change.0 in
+      let store = one out (i + 1) (s.general r13) (mem 2) omega holds.2 in
+      run (within 2 (i + 1) omega
+          (later _ _ (holds.0, holds.1, rw (← same) store, holds.3)
+              (fixed, live.1, live.2, rw same change.3,
+               rw same (omega (live.4,good.0,change.2)),
+               rw same (omega (live.5,change.2)),
+               live.6, result, live.8, live.9)))
+
+  lane2 : (i j p a b c d : ℕ) (out : Words) (s : Registers) (mem : Contents) →
+      (length out ≡ length it.out) × (i + 4 ≤ length out) →
+      Holds it out mem → Live i j 37 p a b c d s → Good c → c < 2 ^ 32 →
+      ((t : Registers) (after : Contents) →
+          Holds it (set out (i + 2) (c % 256)) after →
+          Live i j 27 (read it.span p c).2 a b (read it.span p c).1 d t →
+          At it 5 t after) →
+      At it 4 s mem
+  lane2 i j p a b c d out s mem room holds live good bound later =
+      let fits = it.fits in
+      let fixed = live.0 in
+      let same = live.8 in
+      let change = transition it.span j (s.general rcx) p c bound good
+                       (omega live.4) live.5 live.3 in
+      let result : successor (s.general r11) (s.general rcx) (s.general r14)
+                    ≡ (read it.span p c).1 = rw (live.2, same) change.0 in
+      let store = one out (i + 2) (s.general r14) (mem 2) omega holds.2 in
+      run (within 2 (i + 2) omega
+          (later _ _ (holds.0, holds.1, rw (← same) store, holds.3)
+              (fixed, live.1, live.2, rw same change.3,
+               rw same (omega (live.4,good.0,change.2)),
+               rw same (omega (live.5,change.2)),
+               live.6, live.7, result, live.9)))
+
+  lane3 : (i j p a b c d : ℕ) (out : Words) (s : Registers) (mem : Contents) →
+      (length out ≡ length it.out) × (i + 4 ≤ length out) →
+      Holds it out mem → Live i j 27 p a b c d s → Good d → d < 2 ^ 32 →
+      ((t : Registers) (after : Contents) →
+          Holds it (set out (i + 3) (d % 256)) after →
+          Live i j 17 (read it.span p d).2 a b c (read it.span p d).1 t →
+          At it 6 t after) →
+      At it 5 s mem
+  lane3 i j p a b c d out s mem room holds live good bound later =
+      let fits = it.fits in
+      let fixed = live.0 in
+      let same = live.9 in
+      let change = transition it.span j (s.general rcx) p d bound good
+                       (omega live.4) live.5 live.3 in
+      let result : successor (s.general r11) (s.general rcx) (s.general r15)
+                    ≡ (read it.span p d).1 = rw (live.2, same) change.0 in
+      let store = one out (i + 3) (s.general r15) (mem 2) omega holds.2 in
+      run (within 2 (i + 3) omega
+          (later _ _ (holds.0, holds.1, rw (← same) store, holds.3)
+              (fixed, live.1, live.2, rw same change.3,
+               rw same (omega (live.4,good.0,change.2)),
+               rw same (omega (live.5,change.2)),
+               live.6, live.7, live.8, result)))
+
+  restore : (i j p a b c d : ℕ) (s : Registers) (mem : Contents) →
+      i + 4 ≤ length it.out → p ≤ 8 * length it.span →
+      Live i j 17 p a b c d s →
+      ((t : Registers) → Fixed it (i + 4) t →
+          (t.general r10 ≡ p) × (t.general r12 ≡ a) × (t.general r13 ≡ b)
+          × (t.general r14 ≡ c) × (t.general r15 ≡ d) →
+          At it 1 t mem) →
+      At it 6 s mem
+  restore i j p a b c d s mem room pos live later =
+      let fixed = live.0 in
+      let fits = it.fits in
+      let mask = bit_and-two-pow-sub-one 8 (s.general rcx) in
+      run (later _ (omega fixed)
+          (omega (mask,live.1,live.3), live.6,live.7,live.8,live.9))
+
+  pub by_group : (i : ℕ) (out state : Words) (s : Registers) (mem : Contents) →
+      (length out ≡ length it.out) × (i + 4 ≤ length out) →
+      Cursor it.span state → 64 ≤ slot state 0 →
+      Holds it out mem → Start it i state s →
+      ((t : Registers) (after : Contents) →
+          let z = step it.rows it.span i out state in
+          Holds it z.1 after → Start it z.0 z.2 t → At it 1 t after) →
+      At it 7 s mem
+  unfolding step
+  by_group i out state s mem room cursor enough holds start later =
+      let fits = it.fits in
+      let fixed = start.0 in
+      let j = offset (slot state 0) in
+      let a = slot it.rows (slot state 1) in
+      let b = slot it.rows (slot state 2) in
+      let c = slot it.rows (slot state 3) in
+      let d = slot it.rows (slot state 4) in
+      let x = read it.span (slot state 0) a in
+      let y = read it.span x.2 b in
+      let z = read it.span y.2 c in
+      let w = read it.span z.2 d in
+      let t = open_window it.span (slot state 0) enough cursor.1 (omega (fits,cursor.1)) in
+      let table = it.table in
+      let eq = word it.span j 8 (mem 1) holds.1 in
+      let row_a = holds.0 (slot state 1) in
+      let row_b = holds.0 (slot state 2) in
+      let row_c = holds.0 (slot state 3) in
+      let row_d = holds.0 (slot state 4) in
+      run (within 0 (slot state 1) omega (
+        within 0 (slot state 2) omega (
+          within 0 (slot state 3) omega (
+            within 0 (slot state 4) omega (
+              within 1 j (omega (fits,fixed,start.1,t.0,t.1))
+                (lane0 i j (slot state 0) a b c d out _ _ room holds
+                  (fixed, rw start.1 t.1, eq, rw start.1 (omega t),
+                   rw start.1 (omega t), rw start.1 (omega t),
+                   row_a, row_b, row_c, row_d)
+                  (table.1 _ cursor.2) (it.row _ cursor.2) λ s1 m1 h1 l1.
+                 lane1 i j x.2 x.1 b c d _ s1 m1 (grind (length-set)) h1 l1
+                  (table.1 _ cursor.3) (it.row _ cursor.3) λ s2 m2 h2 l2.
+                 lane2 i j y.2 x.1 y.1 c d _ s2 m2 (grind (length-set)) h2 l2
+                  (table.1 _ cursor.4) (it.row _ cursor.4) λ s3 m3 h3 l3.
+                 lane3 i j z.2 x.1 y.1 z.1 d _ s3 m3 (grind (length-set)) h3 l3
+                  (table.1 _ cursor.5) (it.row _ cursor.5) λ s4 m4 h4 l4.
+                 restore i j w.2 x.1 y.1 z.1 w.1 s4 m4 omega (omega cursor.1) l4 λ s5 keep regs.
+                   later s5 m4 h4 (keep,regs.0,regs.1,regs.2,regs.3,regs.4)))))))

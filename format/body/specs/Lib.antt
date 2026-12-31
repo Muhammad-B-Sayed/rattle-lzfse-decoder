@@ -1,0 +1,64 @@
+-- A block produces an answer and at most one set of observations. A
+-- downstream failure keeps the tables and the successful step prefixes.
+from RattleGenerated.Prelude use
+    Err, List, None, Ok, Option, Result, Some, [], cond, eqb, length, refl, ℕ,
+    ◌+◌, ◌≡◌, ◌≤◌, ◌⊎◌, ⊤
+from Rattle.wire.types use Reason, Frame, LitRec, CmdRec
+from Rattle.body.types use Batch
+from Rattle.dictionary.types use Book
+from Rattle.dictionary.specs use read, Good
+use Rattle.literals.specs as lit
+use Rattle.commands.specs as cmd
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+abbrev pub Failure : Type 0
+Failure = Reason × ℕ
+
+abbrev pub Answer : Type 0
+Answer = Result Bytes Failure
+
+abbrev pub ResultLog : Type 0
+ResultLog = Answer × Option (Book × List LitRec × List CmdRec)
+
+abbrev pub finish : Book → List LitRec → Answer × List CmdRec → ResultLog
+finish b ls (answer, cs) = (answer, Some (b, ls, cs))
+
+abbrev pub literals : Frame → Book → Bytes → Bytes → Answer × List LitRec → ResultLog
+literals f b y c (Err e, ls) = (Err e, Some (b, ls, []))
+literals f b y c (Ok xs, ls) = finish b ls (cmd.decode f b c xs y)
+
+abbrev pub dispatch_book : Frame → Bytes → Bytes → Bytes → Result Book Failure → ResultLog
+dispatch_book f y x c (Err e) = (Err e, None)
+dispatch_book f y x c (Ok b) = literals f b y c (lit.decode f b.x x)
+
+unfoldable pub run : Frame → Bytes → Bytes → Bytes → Bytes → ResultLog
+run f y w x c = dispatch_book f y x c (read f w)
+
+pub equation : (f : Frame) (y w x c : Bytes) → run f y w x c ≡ dispatch_book f y x c (read f w)
+unfolding run
+equation f y w x c = refl
+
+abbrev pub block : Frame → Bytes → Bytes → Bytes → Bytes → Answer
+block f y w x c = (run f y w x c).0
+
+abbrev pub select : ℕ → Frame → Option (Book × List LitRec × List CmdRec) → Batch
+select mode f None = Batch.Empty
+select mode f (Some (b, ls, cs)) =
+    cond (eqb mode 3) (Batch.Tables f b)
+      (cond (eqb mode 4) (Batch.Commands f ls cs) Batch.Empty)
+
+abbrev pub observe : ℕ → Frame → Bytes → Bytes → Bytes → Bytes → Batch
+observe mode f y w x c = select mode f (run f y w x c).1
+
+abbrev pub Bounded : Batch → Type 0
+Bounded Batch.Empty = ⊤
+Bounded (Batch.Tables f b) = Good b
+Bounded (Batch.Commands f ls cs) = (length ls ≤ 40000) × (length cs ≤ 10000)
+
+abbrev pub spans : Frame → Bytes → Bytes → Bytes → Type 0
+spans f w x c =
+    (f.freq_start + length w ≡ f.freq_end) × (f.header_end + length x ≡ f.split)
+    × (f.split + length c ≡ f.payload_end) × (length x ≤ 4294967295) × (length c ≤ 4294967295)
+    × (f.tag ≡ 49 → length w ≡ 720) × ((f.tag ≡ 49) ⊎ (f.tag ≡ 50))

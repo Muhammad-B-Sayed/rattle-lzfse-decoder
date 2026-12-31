@@ -1,0 +1,89 @@
+//! Scalar LZVN. Use bulk literal writes and read matches from a fixed period
+//! in the pre-match history, even when the match overlaps its destination.
+
+#![targets("x86_64-linux")]
+#![total]
+
+use format::opcode::{Instruction, read};
+use wire::{Reason, END};
+
+fn repeat(out: &mut Vec<u8>, n: usize, distance: usize)
+    requires valid { (0 < distance) × (distance ≤ length out.old) }
+    requires room { length out.old + n ≤ specs.max_output }
+    ensures exact { out.new ≡ specs.copy n distance out.old }
+    ensures size { length out.new ≡ length out.old + n }
+{
+    let origin = out.len();
+    for k in 0..n {
+        let source = origin - distance + k % distance;
+        out.push(out[source]);
+    }
+}
+
+fn execute(out: &mut Vec<u8>, bytes: &[u8], i: Instruction)
+    requires spans { i.width + i.literals ≤ length bytes.now }
+    requires distance { (i.distance ≤ length out.old + i.literals) × (0 < i.matches → 0 < i.distance) }
+    requires room { length out.old + i.literals + i.matches ≤ specs.max_output }
+    ensures exact { out.new ≡ specs.extend out.old bytes.now i }
+    ensures count { length out.new ≡ length out.old + i.literals + i.matches }
+{
+    let literals = bytes.split_at(i.width).1.split_at(i.literals as usize).0;
+    out.extend_from_slice(literals);
+    if i.matches != 0 {
+        repeat(out, i.matches as usize, i.distance as usize);
+    }
+}
+
+/// The outer decoder provides an exact payload slice and admits the complete
+/// declared output before this function runs. Do not carry D across calls.
+pub fn block(out: &mut Vec<u8>, input: &[u8], at: usize, size: usize)
+    -> Result<(), (Reason, usize)>
+    requires input_span { at + length input.now ≤ 18446744073709551615 }
+    requires output_span { length out.old + size ≤ specs.max_output }
+    ensures exact { (elim result [ Ok _ ↦ Ok out.new | Err e ↦ Err e ]) ≡ specs.block out.old size at input.now }
+    ensures size { result ≡ Ok tt → length out.new ≡ length out.old + size }
+{
+    let mut remaining = size;
+    let mut last: u16 = 0;
+    let mut bytes = input;
+    let mut offset = at;
+    'body: loop {
+        let op = match read(bytes, remaining, out.len(), last) {
+            Ok(op) => op,
+            Err(e) => return Err((e, offset)),
+        };
+        if op.source == END { return Ok(()); }
+        execute(out, bytes, op);
+        let consumed = op.width + op.literals as usize;
+        offset += consumed;
+        bytes = bytes.split_at(consumed).1;
+        remaining -= op.literals as usize;
+        remaining -= op.matches as usize;
+        last = op.distance;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::repeat;
+
+    #[test]
+    fn period_two() {
+        let mut bytes = Vec::new();
+        bytes.push(b'a');
+        bytes.push(b'b');
+        repeat(&mut bytes, 6, 2);
+        assert!(bytes.as_slice() == b"abababab");
+    }
+
+    #[test]
+    fn partial_period() {
+        let mut bytes = Vec::new();
+        bytes.push(b'!');
+        bytes.push(b'a');
+        bytes.push(b'b');
+        bytes.push(b'c');
+        repeat(&mut bytes, 5, 3);
+        assert!(bytes.as_slice() == b"!abcabcab");
+    }
+}

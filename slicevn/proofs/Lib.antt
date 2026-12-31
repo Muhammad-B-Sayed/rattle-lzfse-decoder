@@ -1,0 +1,5 @@
+from Rattle.format.specs.Opcode use reveal
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.format.specs.Lzvn use equation_step, initial, preserve
+from native.List use take-append-drop, length-take_of_le
+pub ruleset default_tactic = (auto, reveal, take-append-drop, length-take_of_le, equation_step, initial, preserve)

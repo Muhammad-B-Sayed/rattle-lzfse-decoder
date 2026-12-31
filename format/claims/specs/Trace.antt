@@ -1,0 +1,53 @@
+-- In the outer fold the second step contributes no records. It either
+-- consumes the end tag or rejects the second frame's missing weights.
+from RattleGenerated.Prelude use Ok, Err, List, [], refl, ℕ, ◌∷◌, ◌≡◌
+from Rattle.claims.specs.Inputs use Bytes, basic, eos, later, omitted
+from Rattle.claims.specs.Streams use basic_step, first_step, second_step
+from Rattle.claims.specs.Inspection use events, tables, basic_batch, first_events, first_tables, second_empty, show
+from Rattle.claims.specs.Records use expected, lines, exact_text
+from Rattle.format.specs.Stream use Answer, decode_step
+from Rattle.format.specs.Batches use single, collect, observe, progress
+from Rattle.format.specs.Inspection use batch
+from Rattle.format.specs.Fold use equation, next, stop, resume, total
+from Rattle.body.types use Batch
+from Rattle.wire.types use Reason
+from native.List use drop
+from std.Path use ap, ◌∙◌
+from text.TextBytes use bytes
+
+two : (mode limit : ℕ) (input rest : Bytes) (b : Batch) (answer : Answer)
+    → decode_step limit 0 input [] ≡ next 136 (bytes "XXXX")
+    → batch mode limit 0 input [] ≡ b
+    → drop 136 input ≡ rest
+    → decode_step limit 136 rest (bytes "XXXX") ≡ stop answer
+    → batch mode limit 136 rest (bytes "XXXX") ≡ Batch.Empty
+    → collect single mode limit input ≡ (answer, [ b, Batch.Empty ])
+two mode limit input rest b answer move1 log1 tail move2 log2 =
+    let step = observe single mode limit in
+    let shrinks = progress single mode limit in
+    let run = total step shrinks in
+    let first : step 0 input ([], []) ≡ next 136 (bytes "XXXX", [ b ]) =
+          rw (move1, log1) refl in
+    let second : step 136 rest (bytes "XXXX", [ b ]) ≡ stop (answer, [ b, Batch.Empty ]) =
+          rw (move2, log2) refl in
+    equation step shrinks ([], []) 0 input
+    ∙ ap (resume (λ a. a) run 0 input) first
+    ∙ ap (run (bytes "XXXX", [ b ]) 136) tail
+    ∙ equation step shrinks (bytes "XXXX", [ b ]) 136 rest
+    ∙ ap (resume (λ a. a) run 136 rest) second
+
+pub basic_trace : collect single 4 4 basic ≡ (Ok (bytes "XXXX"), [ events, Batch.Empty ])
+basic_trace = two 4 4 basic eos events (Ok (bytes "XXXX")) basic_step basic_batch refl refl refl
+
+pub all_lines : lines show (collect single 4 4 basic).1 ≡ expected
+all_lines = ap (λ (result : Answer × List Batch). lines show result.1) basic_trace ∙ exact_text
+
+pub commands_retained : collect single 4 8 later
+    ≡ (Err (Reason.MissingWeights, 168), [ events, Batch.Empty ])
+commands_retained = two 4 8 later omitted events (Err (Reason.MissingWeights, 168))
+    first_step first_events refl second_step (second_empty 4)
+
+pub tables_retained : collect single 3 8 later
+    ≡ (Err (Reason.MissingWeights, 168), [ tables, Batch.Empty ])
+tables_retained = two 3 8 later omitted tables (Err (Reason.MissingWeights, 168))
+    first_step first_tables refl second_step (second_empty 3)

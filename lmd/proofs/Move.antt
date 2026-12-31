@@ -1,0 +1,84 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Move {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    length, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌, take, drop
+from Rattle.lmd.specs use Words, slot, matched
+from Rattle.lmd.crate.proofs.Call {𝓁} use Call, At, Fixed, Holds, Tail
+from Rattle.lmd.crate.proofs.Memory use Bytes, Exact, snapshot, exact, put, moved
+from Rattle.lmd.crate.proofs.Ordered use chunk, Progress, extend, last
+from RattleAssembly.Proofs.Running use Contents, run, within, stored
+from RattleAssembly.Calls use word_at
+from RattleAssembly.State use
+    Registers, lane, joined, size8, size64, r9, r10, r11, r12, r13, r14, r15, rax, rbp, rbx, rcx
+from std.Path use refl
+
+abbrev pub copied : (c : ℕ → ℕ) (t d : ℕ) → ℕ → ℕ
+copied c t d = stored size8 t 32 (joined size8 32 (λ j. c (t - d + j))) c
+
+pub memory : (z : Words) (t d : ℕ) (c : ℕ → ℕ) → t + 32 ≤ length z →
+    Bytes z → Exact c z → Exact (copied c t d) (moved z (t - d) t 32)
+memory z t d c room bytes match_bytes =
+    rw (snapshot z (t - d) t 32 omega)
+        (put z z t (t - d) 32 _ c room omega match_bytes
+          (exact z (t - d) 32 c bytes match_bytes))
+
+mod _ (it : Call) where
+  -- The output index is still a sum. The remaining count is decremented
+  -- at label 10, after the final store has completed.
+  abbrev pub Finish : Words → Registers → Type 0
+  Finish state s =
+      Fixed it s × (s.general r9 ≡ slot state 0) × (s.general r12 ≡ slot state 1)
+      × (s.general r13 ≡ slot state 2) × (s.general r14 ≡ slot state 3)
+      × (s.general rbx ≡ word_at it.entry 6 + slot state 4)
+      × (s.general rcx + s.general rax ≡ slot state 5) × (s.general r15 ≡ slot state 6)
+      × (lane size64 0 (s.vector 10) ≡ slot state 7 + 1)
+
+  abbrev pub Resume : Words → Words → Type 0
+  Resume z state = (s : Registers) (c : Contents) →
+      Holds it z c → Tail state c → Finish state s → At it 10 s c
+
+  mod _ (state z : Words) (t m d : ℕ) where
+    abbrev pub Range : Type 0
+    Range = (32 ≤ d) × (d ≤ t) × (32 < m) × (t + m ≤ length z) × (length z ≡ length it.out)
+
+    abbrev pub Live : ℕ → Registers → Type 0
+    Live k s =
+        Finish state s × (s.general r11 ≡ t + m - 32) × (s.general r15 ≡ d)
+          × (s.general rbp ≡ t + k) × (s.general r10 ≡ t + k - d)
+
+    final : (k : ℕ) (b : Words) (s : Registers) (c : Contents) →
+        Range → m - 32 ≤ k → Progress z t m d k b →
+        Holds it b c → Tail state c → Live k s → Resume (matched z t m d) state →
+        At it 13 s c
+    final k b s c range enough past holds tail live later =
+        let fits = it.fits in
+        let fixed = live.0.0 in
+        let at = t + (m - 32) in
+        let ready = last z t m d k b range.0 range.1 range.3 range.2 enough past in
+        let placed = memory b at d (c 2) (omega past.0) past.1 holds.2 in
+        let exact : Exact (copied (c 2) at d) (matched z t m d) = rw (← ready.0) placed in
+        run (within 2 (at - d) omega (within 2 at omega (
+            later _ _ (holds.0,holds.1,exact,holds.3,holds.4,holds.5,holds.6) tail live.0)))
+
+    pub repeat : (fuel k : ℕ) (b : Words) (s : Registers) (c : Contents) →
+        Range → k + 32 < m → m ≤ k + fuel → Progress z t m d k b →
+        Holds it b c → Tail state c → Live k s → Resume (matched z t m d) state →
+        At it 12 s c
+    repeat zero k b s c range room left past holds tail live later = absurd omega
+    repeat (suc fuel) k b s c range room left past holds tail live later =
+        let fits = it.fits in
+        let fixed = live.0.0 in
+        let at = t + k in
+        let p = extend z t m d k b range.0 range.1 range.3 omega past in
+        let placed = memory b at d (c 2) (omega past.0) past.1 holds.2 in
+        run (within 2 (at - d) omega (
+             within 2 at omega (
+              λ again. repeat fuel (k + 32) (chunk b t d k) _ _
+                  range (grind_qf (live.1,live.3,fits,range)) omega p
+                  (holds.0,holds.1,placed,holds.3,holds.4,holds.5,holds.6) tail
+                  (live.0,live.1,live.2,omega,omega) later,
+              λ done. final (k + 32) (chunk b t d k) _ _
+                  range (grind_qf (live.1,live.3,fits,range)) p
+                  (holds.0,holds.1,placed,holds.3,holds.4,holds.5,holds.6) tail
+                  (live.0,live.1,live.2,omega,omega) later)))

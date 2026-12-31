@@ -1,0 +1,145 @@
+-- CLI records. Fields include their leading ASCII space.
+from RattleGenerated.Prelude use List, cond, eqb, ltb, ℕ, ℤ, ◌-◌, ◌++◌, ◌∷◌, ◌||◌, []
+from Rattle.core.specs.Numbers.Decimal use of_integer, of_natural
+from Rattle.wire.types use
+    Frame, Fields, Op, Reason, Row, LitRec, CmdRec,
+    LiteralCount, LiteralGroup, CommandCount, LiteralState, LState, MState, DState,
+    MissingWeights, ShortWeight, ExtraWeights, LSum, MSum, DSum, LiteralSum,
+    LiteralOffset, LiteralCursor, LiteralPadding, LiteralBits, CommandPrefix,
+    CommandOffset, CommandCursor, CommandPadding, LBits, MBits, DBits, LiteralOverdraw,
+    MissingEos,
+    ShortTag, ShortHeader, ShortPayload, ShortLiterals, ShortLmd,
+    BadTag,
+    HeaderSize, PayloadTotal, EmptyLzvn, LzvnSize,
+    PayloadOverflow, OutputOverflow,
+    Trailing,
+    Limit,
+    Undefined, ShortEnd, EarlyEnd, RawCount, ShortOperand, ShortLiteral, MissingEnd,
+    LiteralOverrun, MatchOverrun, UnsetDistance, ZeroDistance, FarDistance
+
+abbrev pub number : ℕ → List ℕ
+number n = 32 ∷ of_natural n
+
+abbrev pub bits : ℤ → List ℕ
+bits n = 32 ∷ of_integer n
+
+abbrev pub states : Fields → List ℕ
+states s =
+    number s.s0 ++ number s.s1 ++ number s.s2 ++ number s.s3
+    ++ number s.l_state ++ number s.m_state ++ number s.d_state
+
+abbrev pub extra : Frame → List ℕ
+extra f =
+    let s = f.fields in
+    number f.freq_start ++ number f.freq_end ++ number f.split
+    ++ number s.n_literals ++ number s.n_matches ++ bits s.lit_bits ++ bits s.lmd_bits
+    ++ states s
+
+abbrev pub frame : Frame → List ℕ
+frame f =
+    [ 70, 32, 98, 118, 120, f.tag ] ++ number f.start ++ number f.header_end
+    ++ number f.payload_end ++ number f.raw
+    ++ cond (eqb f.tag 49 || eqb f.tag 50) (extra f) [] ++ [ 10 ]
+
+abbrev pub alphabet : ℕ → ℕ
+alphabet a = cond (eqb a 0) 76 (cond (eqb a 1) 77 (cond (eqb a 2) 68 88))
+
+abbrev pub column : ℕ → ℕ → ℕ → ℕ → List ℕ
+column tag p a i = [ tag ] ++ number p ++ [ 32, alphabet a ] ++ number i
+
+abbrev pub weight : ℕ → ℕ → ℕ → ℕ → List ℕ
+weight p a i w = column 87 p a i ++ number w ++ [ 10 ]
+
+abbrev pub frequency : ℕ → ℕ → ℕ → List ℕ
+frequency p i w =
+    cond (ltb i 20) (weight p 0 i w)
+    (cond (ltb i 40) (weight p 1 (i - 20) w)
+    (cond (ltb i 104) (weight p 2 (i - 40) w) (weight p 3 (i - 104) w)))
+
+abbrev pub table : ℕ → ℕ → ℕ → Row → List ℕ
+table p a i r = column 84 p a i ++ number r.symbol ++ number r.width
+    ++ number r.base ++ number r.extra ++ number r.value ++ [ 10 ]
+
+abbrev pub literal : LitRec → List ℕ
+literal i = [ 88 ] ++ number i.block ++ number i.index ++ number i.lane ++ number i.byte
+    ++ number i.origin ++ number i.before ++ number i.after
+    ++ number i.s0 ++ number i.s1 ++ number i.s2 ++ number i.s3 ++ [ 10 ]
+
+abbrev pub command : CmdRec → List ℕ
+command i = [ 67 ] ++ number i.block ++ number i.index ++ number i.origin
+    ++ number i.before ++ number i.after_l ++ number i.after_m ++ number i.after_d
+    ++ number i.literals ++ number i.matches ++ number i.coded ++ number i.distance
+    ++ number i.l_state ++ number i.m_state ++ number i.d_state
+    ++ number i.used ++ number i.written ++ [ 10 ]
+
+abbrev pub label : Reason → ℕ × List ℕ
+label MissingEos = (11, [ 109, 105, 115, 115, 105, 110, 103, 95, 101, 111, 115 ])
+label ShortTag = (12, [ 115, 104, 111, 114, 116, 95, 116, 97, 103 ])
+label ShortHeader = (12, [ 115, 104, 111, 114, 116, 95, 104, 101, 97, 100, 101, 114 ])
+label ShortPayload = (12, [ 115, 104, 111, 114, 116, 95, 112, 97, 121, 108, 111, 97, 100 ])
+label ShortLiterals = (12, [ 115, 104, 111, 114, 116, 95, 108, 105, 116, 101, 114, 97, 108, 115 ])
+label ShortLmd = (12, [ 115, 104, 111, 114, 116, 95, 108, 109, 100 ])
+label BadTag = (13, [ 98, 97, 100, 95, 116, 97, 103 ])
+label HeaderSize = (14, [ 104, 101, 97, 100, 101, 114, 95, 115, 105, 122, 101 ])
+label PayloadTotal = (14, [ 112, 97, 121, 108, 111, 97, 100, 95, 116, 111, 116, 97, 108 ])
+label EmptyLzvn = (14, [ 101, 109, 112, 116, 121, 95, 108, 122, 118, 110 ])
+label LzvnSize = (14, [ 108, 122, 118, 110, 95, 115, 105, 122, 101 ])
+label PayloadOverflow = (15, [ 112, 97, 121, 108, 111, 97, 100, 95, 111, 118, 101, 114, 102, 108, 111, 119 ])
+label OutputOverflow = (15, [ 111, 117, 116, 112, 117, 116, 95, 111, 118, 101, 114, 102, 108, 111, 119 ])
+label Trailing = (16, [ 116, 114, 97, 105, 108, 105, 110, 103 ])
+label Limit = (17, [ 108, 105, 109, 105, 116 ])
+
+label Undefined = (18, [ 117, 110, 100, 101, 102, 105, 110, 101, 100 ])
+label ShortEnd = (20, [ 115, 104, 111, 114, 116, 95, 101, 110, 100 ])
+label EarlyEnd = (20, [ 101, 97, 114, 108, 121, 95, 101, 110, 100 ])
+label RawCount = (14, [ 114, 97, 119, 95, 99, 111, 117, 110, 116 ])
+label ShortOperand = (12, [ 115, 104, 111, 114, 116, 95, 111, 112, 101, 114, 97, 110, 100 ])
+label ShortLiteral = (12, [ 115, 104, 111, 114, 116, 95, 108, 105, 116, 101, 114, 97, 108 ])
+label MissingEnd = (20, [ 109, 105, 115, 115, 105, 110, 103, 95, 101, 110, 100 ])
+label LiteralOverrun = (14, [ 108, 105, 116, 101, 114, 97, 108, 95, 111, 118, 101, 114, 114, 117, 110 ])
+label MatchOverrun = (14, [ 109, 97, 116, 99, 104, 95, 111, 118, 101, 114, 114, 117, 110 ])
+label UnsetDistance = (19, [ 117, 110, 115, 101, 116, 95, 100, 105, 115, 116, 97, 110, 99, 101 ])
+label ZeroDistance = (19, [ 122, 101, 114, 111, 95, 100, 105, 115, 116, 97, 110, 99, 101 ])
+label FarDistance = (19, [ 102, 97, 114, 95, 100, 105, 115, 116, 97, 110, 99, 101 ])
+label LiteralCount = (14, [ 108, 105, 116, 101, 114, 97, 108, 95, 99, 111, 117, 110, 116 ])
+label LiteralGroup = (14, [ 108, 105, 116, 101, 114, 97, 108, 95, 103, 114, 111, 117, 112 ])
+label CommandCount = (14, [ 99, 111, 109, 109, 97, 110, 100, 95, 99, 111, 117, 110, 116 ])
+label LiteralState = (14, [ 108, 105, 116, 101, 114, 97, 108, 95, 115, 116, 97, 116, 101 ])
+label LState = (14, [ 108, 95, 115, 116, 97, 116, 101 ])
+label MState = (14, [ 109, 95, 115, 116, 97, 116, 101 ])
+label DState = (14, [ 100, 95, 115, 116, 97, 116, 101 ])
+label MissingWeights = (14, [ 109, 105, 115, 115, 105, 110, 103, 95, 119, 101, 105, 103, 104, 116, 115 ])
+label ShortWeight = (12, [ 115, 104, 111, 114, 116, 95, 119, 101, 105, 103, 104, 116 ])
+label ExtraWeights = (14, [ 101, 120, 116, 114, 97, 95, 119, 101, 105, 103, 104, 116, 115 ])
+label LSum = (14, [ 108, 95, 115, 117, 109 ])
+label MSum = (14, [ 109, 95, 115, 117, 109 ])
+label DSum = (14, [ 100, 95, 115, 117, 109 ])
+label LiteralSum = (14, [ 108, 105, 116, 101, 114, 97, 108, 95, 115, 117, 109 ])
+label LiteralOffset = (14, [ 108, 105, 116, 101, 114, 97, 108, 95, 111, 102, 102, 115, 101, 116 ])
+label LiteralCursor = (14, [ 108, 105, 116, 101, 114, 97, 108, 95, 99, 117, 114, 115, 111, 114 ])
+label LiteralPadding = (14, [ 108, 105, 116, 101, 114, 97, 108, 95, 112, 97, 100, 100, 105, 110, 103 ])
+label LiteralBits = (12, [ 108, 105, 116, 101, 114, 97, 108, 95, 98, 105, 116, 115 ])
+label CommandPrefix = (12, [ 99, 111, 109, 109, 97, 110, 100, 95, 112, 114, 101, 102, 105, 120 ])
+label CommandOffset = (14, [ 99, 111, 109, 109, 97, 110, 100, 95, 111, 102, 102, 115, 101, 116 ])
+label CommandCursor = (14, [ 99, 111, 109, 109, 97, 110, 100, 95, 99, 117, 114, 115, 111, 114 ])
+label CommandPadding = (14, [ 99, 111, 109, 109, 97, 110, 100, 95, 112, 97, 100, 100, 105, 110, 103 ])
+label LBits = (12, [ 108, 95, 98, 105, 116, 115 ])
+label MBits = (12, [ 109, 95, 98, 105, 116, 115 ])
+label DBits = (12, [ 100, 95, 98, 105, 116, 115 ])
+label LiteralOverdraw = (14, [ 108, 105, 116, 101, 114, 97, 108, 95, 111, 118, 101, 114, 100, 114, 97, 119 ])
+
+abbrev pub error : Reason → ℕ → ℕ × List ℕ
+error reason offset =
+    let entry = label reason in
+    (entry.0, [ 69, 82, 82, 32 ] ++ entry.1 ++ number offset ++ [ 10 ])
+
+abbrev pub source : ℕ → List ℕ
+source k = cond (eqb k 1) [ 32, 115, 101, 116 ]
+          (cond (eqb k 2) [ 32, 114, 101, 117, 115, 101 ]
+          (cond (eqb k 3) [ 32, 101, 110, 100 ] [ 32, 107, 101, 101, 112 ]))
+
+abbrev pub instruction : Op → List ℕ
+instruction i =
+    [ 79 ] ++ number i.block ++ number i.pos ++ number i.end ++ number i.opcode
+    ++ number i.literals ++ number i.matches ++ source i.source ++ number i.distance
+    ++ number i.before ++ number i.after ++ [ 10 ]

@@ -1,0 +1,19 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.commands.specs use begin, preserve, failed
+from Rattle.body.specs use equation
+from native.List use length-take_of_le
+from Rattle.slicefse.crate.needs use write-loop-i-preserved-goal
+from native.List use take
+from Prim.Native.Nat use ◌-◌
+pub ruleset default_tactic = (with_elements, begin, preserve, failed, equation, length-take_of_le)
+
+pub write-loop-i-preserved {𝓁} : write-loop-i-preserved-goal {𝓁}
+write-loop-i-preserved k =
+    let a = k.args in
+    let s = k.loop-i in
+    let history = take (a.end - s.s.left) s.out in
+    let next = preserve a.f a.b.now a.span.now a.xs.now (take a.start a.out.old) a.c s.i history s.s
+                        k.in_ok-t.field-0 s.invariant.3 (grind (length-take_of_le, k.in_ok-t.is)) in
+    grind (with_elements, length-take_of_le, next)

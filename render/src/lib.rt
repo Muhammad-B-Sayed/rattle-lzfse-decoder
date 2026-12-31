@@ -1,0 +1,354 @@
+//! Pure CLI records, including the final LF.
+
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::{CmdRec, Fields, Frame, LitRec, Op, Reason, Row, SET, REUSE, END};
+
+ghost { from Rattle.core.specs.Numbers.Decimal use of_natural };
+
+// At most 20 calls for a 64-bit offset. Write the most significant digit first.
+fn digits(out: &mut Vec<u8>, n: usize)
+    ensures { out.new ≡ out.old ++ of_natural n }
+{
+    if n >= 10 {
+        digits(out, n / 10);
+    }
+    out.push(b'0' + (n % 10) as u8);
+}
+
+fn number(out: &mut Vec<u8>, n: usize)
+    ensures { out.new ≡ out.old ++ specs.number n }
+{
+    out.push(b' ');
+    digits(out, n);
+}
+
+fn bits(out: &mut Vec<u8>, n: i32)
+    ensures { out.new ≡ out.old ++ specs.bits n }
+{
+    out.push(b' ');
+    if n < 0 {
+        out.push(b'-');
+        digits(out, (-(n as i64)) as usize);
+    } else {
+        digits(out, n as usize);
+    }
+}
+
+fn states(out: &mut Vec<u8>, s: Fields)
+    ensures { out.new ≡ out.old ++ specs.states s }
+{
+    number(out, s.s0);
+    number(out, s.s1);
+    number(out, s.s2);
+    number(out, s.s3);
+    number(out, s.l_state);
+    number(out, s.m_state);
+    number(out, s.d_state);
+}
+
+fn extra(out: &mut Vec<u8>, f: Frame)
+    ensures { out.new ≡ out.old ++ specs.extra f }
+{
+    number(out, f.freq_start);
+    number(out, f.freq_end);
+    number(out, f.split);
+    number(out, f.fields.n_literals);
+    number(out, f.fields.n_matches);
+    bits(out, f.fields.lit_bits);
+    bits(out, f.fields.lmd_bits);
+    states(out, f.fields);
+}
+
+pub fn frame(f: Frame) -> Vec<u8>
+    ensures { result ≡ specs.frame f }
+{
+    let mut out = Vec::new();
+    out.push(b'F');
+    out.push(b' ');
+    out.push(b'b');
+    out.push(b'v');
+    out.push(b'x');
+    out.push(f.tag);
+    number(&mut out, f.start);
+    number(&mut out, f.header_end);
+    number(&mut out, f.payload_end);
+    number(&mut out, f.raw);
+    if f.tag == b'1' || f.tag == b'2' {
+        extra(&mut out, f);
+    }
+    out.push(b'\n');
+    out
+}
+
+fn source(kind: u8) -> &'static [u8]
+    ensures { result.now ≡ specs.source kind }
+{
+    if kind == SET { return b" set"; }
+    if kind == REUSE { return b" reuse"; }
+    if kind == END { return b" end"; }
+    b" keep"
+}
+
+pub fn instruction(i: Op) -> Vec<u8>
+    ensures { result ≡ specs.instruction i }
+{
+    let mut out = Vec::new();
+    out.push(b'O');
+    number(&mut out, i.block);
+    number(&mut out, i.pos);
+    number(&mut out, i.end);
+    number(&mut out, i.opcode as usize);
+    number(&mut out, i.literals as usize);
+    number(&mut out, i.matches as usize);
+    out.extend_from_slice(source(i.source));
+    number(&mut out, i.distance as usize);
+    number(&mut out, i.before);
+    number(&mut out, i.after);
+    out.push(b'\n');
+    out
+}
+
+fn alphabet(kind: u8) -> u8
+    ensures { result ≡ specs.alphabet kind }
+{
+    match kind {
+        0 => b'L',
+        1 => b'M',
+        2 => b'D',
+        _ => b'X',
+    }
+}
+
+fn column(tag: u8, block: usize, kind: u8, index: usize) -> Vec<u8>
+    ensures { result ≡ specs.column tag block kind index }
+{
+    let mut out = Vec::new();
+    out.push(tag);
+    number(&mut out, block);
+    out.push(b' ');
+    out.push(alphabet(kind));
+    number(&mut out, index);
+    out
+}
+
+pub fn weight(block: usize, kind: u8, index: usize, count: u16) -> Vec<u8>
+    ensures { result ≡ specs.weight block kind index count }
+{
+    let mut out = column(b'W', block, kind, index);
+    number(&mut out, count as usize);
+    out.push(b'\n');
+    out
+}
+
+/// Convert the on-wire index to the alphabet and its local symbol number.
+pub fn frequency(block: usize, i: usize, count: u16) -> Vec<u8>
+    ensures { result ≡ specs.frequency block i count }
+{
+    if i < 20 { return weight(block, 0, i, count); }
+    if i < 40 { return weight(block, 1, i - 20, count); }
+    if i < 104 { return weight(block, 2, i - 40, count); }
+    weight(block, 3, i - 104, count)
+}
+
+pub fn table(block: usize, kind: u8, index: usize, row: Row) -> Vec<u8>
+    ensures { result ≡ specs.table block kind index row }
+{
+    let mut out = column(b'T', block, kind, index);
+    number(&mut out, row.symbol);
+    number(&mut out, row.width);
+    number(&mut out, row.base);
+    number(&mut out, row.extra);
+    number(&mut out, row.value);
+    out.push(b'\n');
+    out
+}
+
+pub fn literal(i: LitRec) -> Vec<u8>
+    ensures { result ≡ specs.literal i }
+{
+    let mut out = Vec::new();
+    out.push(b'X');
+    number(&mut out, i.block);
+    number(&mut out, i.index);
+    number(&mut out, i.lane);
+    number(&mut out, i.byte as usize);
+    number(&mut out, i.origin);
+    number(&mut out, i.before);
+    number(&mut out, i.after);
+    number(&mut out, i.s0);
+    number(&mut out, i.s1);
+    number(&mut out, i.s2);
+    number(&mut out, i.s3);
+    out.push(b'\n');
+    out
+}
+
+pub fn command(i: CmdRec) -> Vec<u8>
+    ensures { result ≡ specs.command i }
+{
+    let mut out = Vec::new();
+    out.push(b'C');
+    number(&mut out, i.block);
+    number(&mut out, i.index);
+    number(&mut out, i.origin);
+    number(&mut out, i.before);
+    number(&mut out, i.after_l);
+    number(&mut out, i.after_m);
+    number(&mut out, i.after_d);
+    number(&mut out, i.literals);
+    number(&mut out, i.matches);
+    number(&mut out, i.coded);
+    number(&mut out, i.distance);
+    number(&mut out, i.l_state);
+    number(&mut out, i.m_state);
+    number(&mut out, i.d_state);
+    number(&mut out, i.used);
+    number(&mut out, i.written);
+    out.push(b'\n');
+    out
+}
+
+fn label(reason: Reason) -> (u8, &'static str)
+    ensures { (result.0, result.1.now) ≡ specs.label reason }
+{
+    match reason {
+        Reason::MissingEos => return (11, "missing_eos"),
+        Reason::ShortTag => return (12, "short_tag"),
+        Reason::BadTag => return (13, "bad_tag"),
+        Reason::Trailing => return (16, "trailing"),
+        Reason::ShortHeader => return (12, "short_header"),
+        Reason::HeaderSize => return (14, "header_size"),
+        Reason::PayloadOverflow => return (15, "payload_overflow"),
+        Reason::PayloadTotal => return (14, "payload_total"),
+        Reason::ShortPayload => return (12, "short_payload"),
+        Reason::ShortLiterals => return (12, "short_literals"),
+        Reason::ShortLmd => return (12, "short_lmd"),
+        Reason::EmptyLzvn => return (14, "empty_lzvn"),
+        Reason::LzvnSize => return (14, "lzvn_size"),
+        Reason::OutputOverflow => return (15, "output_overflow"),
+        Reason::Limit => return (17, "limit"),
+        Reason::Undefined => return (18, "undefined"),
+        Reason::ShortEnd => return (20, "short_end"),
+        Reason::EarlyEnd => return (20, "early_end"),
+        Reason::RawCount => return (14, "raw_count"),
+        Reason::ShortOperand => return (12, "short_operand"),
+        Reason::ShortLiteral => return (12, "short_literal"),
+        Reason::MissingEnd => return (20, "missing_end"),
+        Reason::LiteralOverrun => return (14, "literal_overrun"),
+        Reason::MatchOverrun => return (14, "match_overrun"),
+        Reason::UnsetDistance => return (19, "unset_distance"),
+        Reason::ZeroDistance => return (19, "zero_distance"),
+        Reason::FarDistance => return (19, "far_distance"),
+        Reason::LiteralCount => return (14, "literal_count"),
+        Reason::LiteralGroup => return (14, "literal_group"),
+        Reason::CommandCount => return (14, "command_count"),
+        Reason::LiteralState => return (14, "literal_state"),
+        Reason::LState => return (14, "l_state"),
+        Reason::MState => return (14, "m_state"),
+        Reason::DState => return (14, "d_state"),
+        Reason::MissingWeights => return (14, "missing_weights"),
+        Reason::ShortWeight => return (12, "short_weight"),
+        Reason::ExtraWeights => return (14, "extra_weights"),
+        Reason::LSum => return (14, "l_sum"),
+        Reason::MSum => return (14, "m_sum"),
+        Reason::DSum => return (14, "d_sum"),
+        Reason::LiteralSum => return (14, "literal_sum"),
+        Reason::LiteralOffset => return (14, "literal_offset"),
+        Reason::LiteralCursor => return (14, "literal_cursor"),
+        Reason::LiteralPadding => return (14, "literal_padding"),
+        Reason::LiteralBits => return (12, "literal_bits"),
+        Reason::CommandPrefix => return (12, "command_prefix"),
+        Reason::CommandOffset => return (14, "command_offset"),
+        Reason::CommandCursor => return (14, "command_cursor"),
+        Reason::CommandPadding => return (14, "command_padding"),
+        Reason::LBits => return (12, "l_bits"),
+        Reason::MBits => return (12, "m_bits"),
+        Reason::DBits => return (12, "d_bits"),
+        Reason::LiteralOverdraw => return (14, "literal_overdraw"),
+    }
+}
+
+pub fn error(reason: Reason, offset: usize) -> (u8, Vec<u8>)
+    ensures { result ≡ specs.error reason offset }
+{
+    let (code, name) = label(reason);
+    let mut out = String::from("ERR ");
+    out.push_str(name);
+    let mut bytes = out.into_bytes();
+    number(&mut bytes, offset);
+    bytes.push(b'\n');
+    (code, bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{command, error, frame, frequency, instruction, literal, table, weight};
+    use wire::{CmdRec, Fields, Frame, LitRec, Op, Reason, Row, REUSE};
+
+    #[test]
+    fn alphabet_boundaries() {
+        assert!(frequency(8, 19, 1).as_slice() == b"W 8 L 19 1\n");
+        assert!(frequency(8, 20, 2).as_slice() == b"W 8 M 0 2\n");
+        assert!(frequency(8, 39, 3).as_slice() == b"W 8 M 19 3\n");
+        assert!(frequency(8, 40, 4).as_slice() == b"W 8 D 0 4\n");
+        assert!(frequency(8, 103, 5).as_slice() == b"W 8 D 63 5\n");
+        assert!(frequency(8, 104, 6).as_slice() == b"W 8 X 0 6\n");
+        assert!(frequency(8, 359, 7).as_slice() == b"W 8 X 255 7\n");
+    }
+
+    #[test]
+    fn fse_records() {
+        assert!(weight(8, 3, 255, 0).as_slice() == b"W 8 X 255 0\n");
+        let row = Row { symbol: 4, width: 5, base: 32, extra: 0, value: 4 };
+        assert!(table(0, 0, 0, row).as_slice() == b"T 0 L 0 4 5 32 0 4\n");
+        let x = LitRec {
+            block: 8, index: 7, lane: 3, byte: 88, origin: 136, before: 9, after: 2,
+            s0: 100, s1: 200, s2: 300, s3: 400,
+        };
+        assert!(literal(x).as_slice() == b"X 8 7 3 88 136 9 2 100 200 300 400\n");
+        let c = CmdRec {
+            block: 8, index: 1, origin: 144, before: 99, after_l: 98, after_m: 96, after_d: 93,
+            literals: 2, matches: 10, coded: 0, distance: 3, l_state: 31, m_state: 63,
+            d_state: 255, used: 4, written: 21,
+        };
+        assert!(command(c).as_slice() == b"C 8 1 144 99 98 96 93 2 10 0 3 31 63 255 4 21\n");
+    }
+
+    #[test]
+    fn previous_distance() {
+        let line = instruction(Op {
+            block: 10, pos: 29, end: 30, opcode: 244, literals: 0, matches: 4,
+            source: REUSE, distance: 2, before: 11, after: 15,
+        });
+        assert!(line.as_slice() == b"O 10 29 30 244 0 4 reuse 2 11 15\n");
+    }
+
+    #[test]
+    fn maximum_offset() -> u8
+        ensures { result ≡ 0 }
+    {
+        let (code, bytes) = error(Reason::OutputOverflow, usize::MAX);
+        let expected = b"ERR output_overflow 18446744073709551615\n";
+        if code == 15 && bytes.as_slice() == expected { 0 } else { 1 }
+    }
+
+    #[test]
+    fn minimum_bit_offset() -> u8
+        ensures { result ≡ 0 }
+    {
+        let fields = Fields {
+            n_literals: 2147483649, n_matches: 2147483650,
+            lit_bits: 1, lmd_bits: i32::MIN,
+            s0: 32769, s1: 32770, s2: 32771, s3: 32772,
+            l_state: 32773, m_state: 32774, d_state: 32775,
+        };
+        let bytes = frame(Frame {
+            tag: b'1', start: 0, header_end: 772, payload_end: 772, raw: 3,
+            freq_start: 50, freq_end: 770, split: 772, fields,
+        });
+        let expected = b"F bvx1 0 772 772 3 50 770 772 2147483649 2147483650 1 -2147483648 32769 32770 32771 32772 32773 32774 32775\n";
+        if bytes.as_slice() == expected { 0 } else { 1 }
+    }
+}

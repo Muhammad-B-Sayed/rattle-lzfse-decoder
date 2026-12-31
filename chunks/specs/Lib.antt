@@ -1,0 +1,93 @@
+-- A vector may include scratch bytes. Only its committed part is history.
+pub from Rattle.copies.specs use Bytes, copy, extend
+from Rattle.copies.specs use original, periodic, from_period
+from Prim.Native.Nat use ℕ, zero, suc, ◌+◌, ◌-◌, ◌%◌, ◌<◌, ◌≤◌
+from native.Nat use mod-eq_of_lt, mod-eq-sub-mod, mod-add-mod, zero-mod, mod-one
+from native.List use take, drop, get_or, length, lengths, length-take_of_le, length-drop,
+    take_of_length-le, take-append, take-append_of_le, take-length, drop-drop, drop-append, drop_of_length-le,
+    get_or-take, get_or-drop, take-suc, replicate, replicate-append-replicate
+from std.List use ◌++◌, append_assoc, append-nil, [], ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use refl, ◌≡◌
+
+abbrev pub splice : Bytes → ℕ → Bytes → Bytes
+splice z t xs = take t z ++ (xs ++ drop (length xs) (drop t z))
+
+pub prefix : (z : Bytes) (t : ℕ) (xs : Bytes) (n : ℕ) →
+    t ≤ length z → n ≤ length xs →
+    take (t + n) (splice z t xs) ≡ take t z ++ take n xs
+prefix z t xs n fits part =
+    let left = take t z in
+    let tail = drop (length xs) (drop t z) in
+    let len = length-take_of_le t z fits in
+    grind (take-append (t + n) left (xs ++ tail), take-append_of_le n xs tail part,
+           take-length left, len, take_of_length-le left {i = t + n} (omega len))
+
+pub suffix : (z : Bytes) (t : ℕ) (xs : Bytes) (end : ℕ) →
+    t ≤ length z → t + length xs ≤ end → drop end (splice z t xs) ≡ drop end z
+suffix z t xs end fits room =
+    let front = take t z ++ xs in
+    let tail = drop (length xs) (drop t z) in
+    let count : length front ≡ t + length xs = grind (lengths, length-take_of_le t z fits) in
+    grind (append_assoc (take t z) xs tail, drop-append end front tail,
+           drop_of_length-le front {i = end} (omega count), drop-drop (length xs) t z,
+           drop-drop (end - length front) (t + length xs) z)
+
+-- At offsets below d read the seed. Further offsets in the committed
+-- part of the destination are already repetitions of the same seed.
+at_source : (h z : Bytes) (k d j : ℕ) → 0 < d → d ≤ length h →
+    take (length h + k) z ≡ copy k d h → j < d + k →
+    get_or z (length h - d + j) 0 ≡ get_or h (length h - d + j % d) 0
+at_source h z k d j positive fits history small =
+    let read = get_or-take (length h + k) z (length h - d + j) 0 omega in
+    let cases : (j < d) ⊎ (d ≤ j) = omega in
+    elim cases [
+      | inl seed ↦ grind_qf (read, original k d h (length h - d + j) omega, mod-eq_of_lt seed)
+      | inr made ↦ grind_qf (read, periodic k d h positive fits (j - d) omega, mod-eq-sub-mod made)
+    ]
+
+-- p is the offset of the load relative to the first source byte.
+-- A moving source uses p=k and a fixed source uses p=0 at a period boundary.
+abbrev pub Aligned : ℕ → ℕ → ℕ → Type 0
+Aligned k d p = (p ≡ k) ⊎ ((p ≡ 0) × (k % d ≡ 0))
+
+phase : (k d p j : ℕ) → Aligned k d p → (p + j) % d ≡ (k + j) % d
+phase k d p j (inl moving) = cc moving
+phase k d p j (inr fixed) = grind_qf (mod-add-mod k d j, fixed.0, fixed.1)
+
+pub stored : (h z : Bytes) (k d p n : ℕ) → 0 < d → d ≤ length h →
+    length h + k ≤ length z → take (length h + k) z ≡ copy k d h →
+    Aligned k d p → p + n ≤ d + k →
+    copy (k + n) d h ≡ copy k d h ++ take n (drop (length h - d + p) z)
+stored h z k d p zero positive fits room history aligned within =
+    grind_qf (append-nil (copy k d h))
+stored h z k d p (suc n) positive fits room history aligned within =
+    let source = length h - d + p in
+    let prev = stored h z k d p n positive fits room history aligned omega in
+    let old = at_source h z k d (p + n) positive fits history omega in
+    let next = take-suc (drop source z) n 0 (omega (length-drop source z)) in
+    grind_qf (prev, old, next, phase k d p n aligned,
+              from_period (k + n) d h positive fits, get_or-drop source z n 0,
+              append_assoc (copy k d h) (take n (drop source z)) [ get_or (drop source z) n 0 ])
+
+pub resume : (k n d : ℕ) (h : Bytes) → copy n d (copy k d h) ≡ copy (k + n) d h
+resume k zero d h = grind_qf
+resume k (suc n) d h =
+    let eq : k + suc n ≡ suc (k + n) = omega in
+    rw eq (grind_qf (resume k n d h))
+
+pub multiple : (k step d : ℕ) → k % d ≡ 0 → step % d ≡ 0 → (k + step) % d ≡ 0
+multiple k step d a b = grind_qf (mod-add-mod k d step)
+
+pub self : (d : ℕ) → d % d ≡ 0
+self d = grind_qf (mod-eq-sub-mod {n = d} {m = d} omega, zero-mod d)
+
+pub broadcast : (h : Bytes) (n : ℕ) → 0 < length h →
+    copy n 1 h ≡ h ++ replicate n (get_or h (length h - 1) 0)
+unfolding replicate
+broadcast h zero ok = grind_qf (append-nil h)
+broadcast h (suc n) ok =
+    let b = get_or h (length h - 1) 0 in
+    let next : suc n ≡ n + 1 = omega in
+    grind_qf (broadcast h n ok, from_period n 1 h omega ok, mod-one n, next,
+              replicate-append-replicate n 1 b, append_assoc h (replicate n b) [ b ])

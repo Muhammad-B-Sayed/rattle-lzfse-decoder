@@ -1,0 +1,171 @@
+//! One process, one file and one batch. Mode zero is untimed.
+#![targets("x86_64-linux")]
+
+use std::env;
+use std::ffi::OsString;
+use std::fs::File;
+use std::io::{self, Error, ErrorKind, Read};
+use std::time::Instant;
+
+const GUARD: u8 = 0xda;
+const FILL: u8 = 0xa5;
+const MAX: u32 = 8 << 20;
+const COLD: u8 = 2;
+const CLOCK: u8 = 3;
+const BLANK: u8 = 4;
+
+fn invalid() -> Error {
+    Error::from(ErrorKind::InvalidData)
+}
+
+#[derive(Drop)]
+struct Slot {
+    bytes: Vec<u8>,
+    start: usize,
+    end: usize,
+    observed: usize,
+}
+
+impl Slot {
+    fn new(n: u32, offset: u8) -> Slot {
+        let bytes = vec![GUARD; n as usize + 191];
+        let base = bytes.as_slice().as_ptr().addr() % 64;
+        let start = 64 + (offset as usize + 64 - base) % 64;
+        Slot { bytes, start, end: start + n as usize, observed: usize::MAX }
+    }
+
+    fn body(&mut self) -> io::Result<&mut [u8]> {
+        self.bytes.as_mut_slice().get_mut(self.start..self.end).ok_or(invalid())
+    }
+
+    fn prepare(n: u32, offset: u8, pattern: &[u8]) -> io::Result<Slot> {
+        let mut slot = Slot::new(n, offset);
+        let body = slot.body()?;
+        if pattern.len() > body.len() { return Err(invalid()); }
+        let (front, rest) = body.split_at_mut(pattern.len());
+        front.copy_from_slice(pattern);
+        rest.fill(FILL);
+        Ok(slot)
+    }
+
+    fn check(&self, offset: u8, expected: &[u8]) -> bool {
+        let x = self.bytes.as_slice();
+        if self.end < self.start || self.end > x.len() || self.start < 64 ||
+            x.len() - self.end < 64 { return false; }
+        let (before, rest) = x.split_at(self.start);
+        let (body, after) = rest.split_at(self.end - self.start);
+        if rest.as_ptr().addr() % 64 != offset as usize || expected.len() > body.len() {
+            return false;
+        }
+        for &b in before { if b != GUARD { return false; } }
+        for &b in after { if b != GUARD { return false; } }
+        let (written, spare) = body.split_at(expected.len());
+        for &b in spare { if b != FILL { return false; } }
+        written == expected
+    }
+}
+
+#[inline(never)]
+fn decode(src: &[u8], dst: &mut [u8]) -> usize {
+    match sliced::decode_into(src, dst) {
+        Ok(n) => n,
+        Err(_) => usize::MAX,
+    }
+}
+
+#[unconfined]
+fn word(file: &mut File) -> io::Result<u32> {
+    let mut x = [0u8; 4];
+    file.read_exact(&mut x)?;
+    Ok(u32::from_le_bytes(x))
+}
+
+#[unconfined]
+fn run(path: &[u8]) -> io::Result<u8> {
+    let mut file = File::open(OsString::from_vec(path.to_vec()))?;
+    let mut h = [0u8; 8];
+    file.read_exact(&mut h)?;
+    let mode = h[4];
+    let (src, dst) = (h[5], h[6]);
+    let compressed = word(&mut file)?;
+    let raw = word(&mut file)?;
+    let cap = word(&mut file)?;
+    let count = word(&mut file)?;
+    if !h.starts_with(b"LBT1") || mode > BLANK || src >= 64 || dst >= 64 || h[7] != 0 ||
+        compressed == 0 || compressed > MAX || raw == 0 || raw > MAX || cap < raw ||
+        cap > 2 * MAX + 64 || count == 0 || count > 65536 || (mode == COLD && count != 1) {
+        return Err(invalid());
+    }
+    let warm = if mode == COLD { 0u32 } else { 1u32 };
+    if (count as u64 + warm as u64) * (cap as u64 + 191) > 134217728 {
+        return Err(invalid());
+    }
+    let mut input = Slot::new(compressed, src);
+    file.read_exact(input.body()?)?;
+    let mut reference: Vec<u8> = Vec::zeroed(raw as usize);
+    file.read_exact(reference.as_mut_slice())?;
+    let mut extra = [0u8; 1];
+    if file.read(&mut extra)? != 0 { return Err(invalid()); }
+    file.close()?;
+    let original = input.body()?.to_vec();
+    let mut pattern = reference.as_slice().to_vec();
+    for x in pattern.as_mut_slice() { *x = !*x; }
+    let mut slots = Vec::with_capacity(count as usize);
+    for _ in 0..count { slots.push(Slot::prepare(cap, dst, pattern.as_slice())?); }
+    let mut warmup = Vec::new();
+    if mode != COLD { warmup.push(Slot::prepare(cap, dst, pattern.as_slice())?); }
+    let source = input.body()?;
+    let mut prior = [0usize; 3];
+    for slot in warmup.as_mut_slice() {
+        for result in &mut prior { *result = decode(source, slot.body()?); }
+    }
+
+    let mut elapsed = 0u128;
+    if mode == 0 {
+        for slot in slots.as_mut_slice() {
+            slot.observed = decode(source, slot.body()?);
+        }
+    } else {
+        let start = Instant::now();
+        if mode == BLANK {
+            for slot in slots.as_mut_slice() {
+                slot.observed = core::hint::black_box(slot.body()?).len();
+            }
+        } else if mode != CLOCK {
+            for slot in slots.as_mut_slice() {
+                slot.observed = decode(source, slot.body()?);
+            }
+        }
+        elapsed = start.elapsed().as_nanos();
+        if elapsed == 0 { return Ok(5); }
+    }
+
+    if !input.check(src, original.as_slice()) { return Ok(4); }
+    if mode != COLD {
+        for &n in &prior { if n != raw as usize { return Ok(4); } }
+        for slot in warmup.as_slice() {
+            if !slot.check(dst, reference.as_slice()) { return Ok(4); }
+        }
+    }
+    let untouched = mode == BLANK || mode == CLOCK;
+    let expected = if untouched { pattern.as_slice() } else { reference.as_slice() };
+    let result = if mode == CLOCK { usize::MAX } else if mode == BLANK { cap as usize } else { raw as usize };
+    for slot in slots.as_slice() {
+        if slot.observed != result || !slot.check(dst, expected) { return Ok(4); }
+    }
+    io::write_all(1, format!("OK {} {} {} {} {}\n", elapsed, src, dst, cap, count).as_bytes())?;
+    Ok(0)
+}
+
+#[unconfined]
+fn main() -> u8 {
+    let mut args = env::args();
+    let _program = args.next_bytes();
+    match (args.next_bytes(), args.next_bytes()) {
+        (Some(path), None) => match run(path) {
+            Ok(status) => status,
+            Err(_) => 3,
+        },
+        _ => 2,
+    }
+}

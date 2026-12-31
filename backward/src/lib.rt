@@ -1,0 +1,230 @@
+//! Backward FSE reads within one literal or command span.
+
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::Reason;
+ghost { from RattleIntegers.Integer use negative_part };
+ghost { from native.List use get_or };
+
+/// The unread cache covers [q, pos). The next byte ends at bit q.
+#[derive(Clone, Copy)]
+pub struct Cache {
+    pub pos: usize,
+    pub q: usize,
+    pub v: usize,
+    pub word: usize,
+}
+
+/// Validate the reserved prefix, signed offset, cursor and high padding in order.
+/// The offset came from a signed v1 word or a v2 field already in -7..=0.
+pub fn init(span: &[u8], offset: i32, command: bool, at: usize) -> Result<usize, (Reason, usize)>
+    requires { length span.now ≤ 4294967295 }
+    requires { at + length span.now ≤ 18446744073709551615 }
+    ensures { result ≡ specs.init span.now offset command at }
+    ensures cursor {
+        (c : ℕ) → result ≡ Ok c →
+        (specs.floor command ≤ c) × (c ≤ 8 * length span.now) ×
+        (c + negative_part offset ≡ 8 * length span.now)
+    }
+{
+    let size = span.len();
+    if command && size < 8 {
+        return Err((Reason::CommandPrefix, at));
+    }
+    if offset < -8 || offset > 0 {
+        return Err((if command { Reason::CommandOffset } else { Reason::LiteralOffset }, at));
+    }
+    let low = if command { 64usize } else { 0usize };
+    let pad = (-offset) as usize;
+    if 8 * size < low + pad {
+        return Err((if command { Reason::CommandCursor } else { Reason::LiteralCursor }, at));
+    }
+    if pad > 0 {
+        let byte = load(span, low, size - 1, pad);
+        if byte >> (8 - pad) != 0 {
+            let reason = if command { Reason::CommandPadding } else { Reason::LiteralPadding };
+            return Err((reason, at + size - 1));
+        }
+    }
+    Ok(8 * size - pad)
+}
+
+// The only input access, including padding checks. Prove both ends of
+// the byte are in the readable range and at least one bit is needed.
+fn load(span: &[u8], floor: usize, i: usize, width: usize) -> usize
+    requires { 0 < width }
+    requires { floor ≤ i * 8 }
+    requires { i < length span.now }
+    ensures { result ≡ get_or span.now i 0 }
+    ensures byte { result < 256 }
+{
+    span[i] as usize
+}
+
+/// Read the bits just below pos, starting with the least significant bit.
+pub fn pull(span: &[u8], pos: usize, floor: usize, width: usize) -> Option<(usize, usize)>
+    requires { length span.now ≤ 4294967295 }
+    requires { (floor ≡ 0) ⊎ (floor ≡ 64) }
+    requires { floor ≤ pos }
+    requires { pos ≤ 8 * length span.now }
+    requires { width ≤ 23 }
+    ensures { result ≡ specs.pull span.now pos floor width }
+    ensures bounds {
+        (b c : ℕ) → result ≡ Some (b, c) →
+        (b < 2 ^ width) × (floor ≤ c) × (c + width ≡ pos)
+    }
+{
+    if pos < floor + width {
+        return None;
+    }
+    let next = pos - width;
+    let mut out = 0usize;
+    let mut n = 0usize;
+    while n < width {
+        let i = next + n;
+        let byte = load(span, floor, i / 8, width);
+        let bit = (byte >> (i % 8)) % 2;
+        out += bit * (1usize << n);
+        n += 1;
+    }
+    Some((out, next))
+}
+
+/// Begin at any admitted cursor, keeping only the low part of a partial byte.
+pub fn cache(span: &[u8], pos: usize, floor: usize) -> Cache
+    requires { length span.now ≤ 4294967295 }
+    requires { (floor ≡ 0) ⊎ (floor ≡ 64) }
+    requires { floor ≤ pos }
+    requires { pos ≤ 8 * length span.now }
+    ensures { specs.Valid span.now result floor }
+    ensures cursor { result.pos ≡ pos }
+{
+    let v = pos % 8;
+    let q = pos - v;
+    if v == 0 {
+        return Cache { pos, q, v, word: 0 };
+    }
+    let byte = load(span, floor, q / 8, v);
+    Cache { pos, q, v, word: byte % (1usize << v) }
+}
+
+// A refill joins the preceding byte below the old bits. At most 22
+// bits remain when we refill, so the enlarged word fits in 30 bits.
+fn refill(span: &[u8], s: Cache, floor: usize, width: usize) -> Cache
+    requires { specs.Valid span.now s floor }
+    requires { floor + width ≤ s.pos }
+    requires { s.v < width }
+    requires { width ≤ 23 }
+    ensures { specs.Valid span.now result floor }
+    ensures cursor { result.pos ≡ s.pos }
+    ensures boundary { result.q + 8 ≡ s.q }
+    ensures progress { result.v ≡ s.v + 8 }
+{
+    let q = s.q - 8;
+    let byte = load(span, floor, q / 8, width);
+    Cache { pos: s.pos, q, v: 8 + s.v, word: byte + 256 * s.word }
+}
+
+/// Return the same pair as pull and keep any unused low bits for the next call.
+/// Neither a short read nor a zero-width read changes the cache.
+pub fn cached(span: &[u8], s: &mut Cache, floor: usize, width: usize) -> Option<(usize, usize)>
+    requires { length span.now ≤ 4294967295 }
+    requires { specs.Valid span.now s.old floor }
+    requires { width ≤ 23 }
+    ensures { result ≡ specs.pull span.now s.old.pos floor width }
+    ensures valid { specs.Valid span.now s.new floor }
+    ensures bounds {
+        (b c : ℕ) → result ≡ Some (b, c) →
+        (b < 2 ^ width) × (floor ≤ c) × (c + width ≡ s.old.pos) × (s.new.pos ≡ c)
+    }
+    ensures short { result ≡ None → s.new ≡ s.old }
+    ensures empty { width ≡ 0 → s.new ≡ s.old }
+{
+    if s.pos < floor + width {
+        return None;
+    }
+    if width == 0 {
+        return Some((0, s.pos));
+    }
+    'fill: while s.v < width {
+        *s = refill(span, *s, floor, width);
+    }
+    let left = s.v - width;
+    let out = s.word >> left;
+    let next = s.pos - width;
+    *s = Cache { pos: next, q: s.q, v: left, word: s.word % (1usize << left) };
+    Some((out, next))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{cache, cached, init, pull};
+    use wire::Reason;
+
+    #[test]
+    fn literal_start() {
+        assert!(matches!(init(b"", 0, false, 20), Ok(0)));
+        assert!(matches!(init(b"", -1, false, 20), Err((Reason::LiteralCursor, 20))));
+        assert!(matches!(init(b"", i32::MIN, false, 20), Err((Reason::LiteralOffset, 20))));
+        assert!(matches!(init(b"\x00", -8, false, 20), Ok(0)));
+        assert!(matches!(init(b"\x81\x01", -8, false, 20), Err((Reason::LiteralPadding, 21))));
+        assert!(matches!(init(b"\x81\x01", -7, false, 20), Ok(9)));
+        assert!(matches!(init(b"\xff", 0, false, usize::MAX - 1), Ok(8)));
+    }
+
+    #[test]
+    fn command_start() {
+        assert!(matches!(init(b"JUNKTES", 1, true, 12), Err((Reason::CommandPrefix, 12))));
+        assert!(matches!(init(b"JUNKTEST", 1, true, 12), Err((Reason::CommandOffset, 12))));
+        assert!(matches!(init(b"JUNKTEST", -9, true, 12), Err((Reason::CommandOffset, 12))));
+        assert!(matches!(init(b"JUNKTES\x80", -1, true, 12), Err((Reason::CommandCursor, 12))));
+        assert!(matches!(init(b"JUNKTEST\x80", -1, true, 12), Err((Reason::CommandPadding, 20))));
+        assert!(matches!(init(b"JUNKTEST\x00", -8, true, 12), Ok(64)));
+        assert!(matches!(init(b"JUNKTEST", 0, true, 12), Ok(64)));
+    }
+
+    #[test]
+    fn empty_span() {
+        let mut s = cache(b"", 0, 0);
+        assert!(matches!(pull(b"", 0, 0, 0), Some((0, 0))));
+        assert!(matches!(cached(b"", &mut s, 0, 0), Some((0, 0))));
+        assert!(matches!(pull(b"", 0, 0, 1), None));
+        assert!(matches!(cached(b"", &mut s, 0, 1), None));
+    }
+
+    #[test]
+    fn full_cache() {
+        // Six bits to start, then three whole bytes make the maximum 30.
+        let x = b"\xff\xff\xff\x3f";
+        let mut s = cache(x, 30, 0);
+        assert!(matches!(pull(x, 30, 0, 23), Some((8388607, 7))));
+        assert!(matches!(cached(x, &mut s, 0, 23), Some((8388607, 7))));
+        assert!(matches!(cached(x, &mut s, 0, 7), Some((127, 0))));
+    }
+
+    #[test]
+    fn refill_after_partial_read() {
+        let x = b"\x89\xff\xff\x80";
+        let mut s = cache(x, 32, 0);
+        assert!(matches!(cached(x, &mut s, 0, 1), Some((1, 31))));
+        assert!(matches!(cached(x, &mut s, 0, 23), Some((65535, 8))));
+        assert!(matches!(cached(x, &mut s, 0, 8), Some((137, 0))));
+    }
+
+    #[test]
+    fn partial_then_three_refills() {
+        let x = b"JUNKTEST\x35\xb4\x6c\x15";
+        assert!(matches!(init(x, -3, true, 100), Ok(93)));
+        let mut s = cache(x, 93, 64);
+        assert!(matches!(pull(x, 93, 64, 23), Some((0x55b2d0, 70))));
+        assert!(matches!(cached(x, &mut s, 64, 23), Some((0x55b2d0, 70))));
+        assert!(matches!(cached(x, &mut s, 64, 0), Some((0, 70))));
+        assert!(matches!(cached(x, &mut s, 64, 7), None));
+        assert!(matches!(pull(x, 70, 64, 2), Some((3, 68))));
+        assert!(matches!(cached(x, &mut s, 64, 2), Some((3, 68))));
+        assert!(matches!(cached(x, &mut s, 64, 4), Some((5, 64))));
+        assert!(matches!(cached(x, &mut s, 64, 0), Some((0, 64))));
+        assert!(matches!(cached(x, &mut s, 64, 1), None));
+    }
+}

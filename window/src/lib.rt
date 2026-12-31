@@ -1,0 +1,161 @@
+//! One backward FSE read group. Reopen at the returned cursor for each group.
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { use Rattle.backward.specs as back };
+
+#[derive(Clone, Copy)]
+pub struct Reader {
+    pub pos: usize,
+    pub left: usize,
+    // One choice per group. The bit count v justifies the shifts,
+    // but the decoder never needs to test it again after open.
+    loaded: bool,
+    v: usize,
+    word: u64,
+}
+
+#[inline(always)]
+fn byte(span: &[u8], i: usize, floor: usize) -> u8
+    requires { floor ≤ 8 * i }
+    requires { i < length span.now }
+    ensures { result ≡ specs.chunk span.now i 8 }
+{
+    span[i]
+}
+
+#[inline(always)]
+fn load(span: &[u8], i: usize, floor: usize) -> u64
+    requires { floor ≤ 8 * i }
+    requires { i + 8 ≤ length span.now }
+    ensures { result ≡ specs.chunk span.now i 64 }
+{
+    u64::from_le_bytes([
+        byte(span, i, floor), byte(span, i + 1, floor),
+        byte(span, i + 2, floor), byte(span, i + 3, floor),
+        byte(span, i + 4, floor), byte(span, i + 5, floor),
+        byte(span, i + 6, floor), byte(span, i + 7, floor),
+    ])
+}
+
+/// A nonempty group needs at most 54 bits. Rounding up to the end
+/// byte can discard at most seven of the 64 loaded bits.
+#[inline(always)]
+pub fn open(span: &[u8], pos: usize, floor: usize, need: usize) -> Reader
+    requires { length span.now ≤ 4294967295 }
+    requires { (floor ≡ 0) ⊎ (floor ≡ 64) }
+    requires { floor ≤ pos }
+    requires { pos ≤ 8 * length span.now }
+    requires { need ≤ 54 }
+    ensures { specs.Valid span.now result floor }
+    ensures cursor { result.pos ≡ pos }
+    ensures left { result.left ≡ need }
+    ensures full { 0 < need → floor + 64 ≤ pos → result.loaded ≡ true }
+    ensures exact { ((need ≡ 0) ⊎ (pos < floor + 64)) → result.loaded ≡ false }
+{
+    if need == 0 || pos - floor < 64 {
+        return Reader { pos, left: need, loaded: false, v: 0, word: 0 };
+    }
+    let end = (pos + 7) / 8;
+    let trim = 8 * end - pos;
+    let word = load(span, end - 8, floor) << trim;
+    Reader { pos, left: need, loaded: true, v: 64 - trim, word }
+}
+
+// Keep the per-bit loop out of the four literal and three command pulls.
+// Enter it only for a nonzero width in a short group.
+#[inline(never)]
+fn exact(span: &[u8], pos: usize, floor: usize, width: usize) -> Option<(usize, usize)>
+    requires { length span.now ≤ 4294967295 }
+    requires { (floor ≡ 0) ⊎ (floor ≡ 64) }
+    requires { floor ≤ pos }
+    requires { pos ≤ 8 * length span.now }
+    requires { (0 < width) × (width ≤ 23) }
+    ensures { result ≡ back.pull span.now pos floor width }
+    ensures bounds {
+        (b c : ℕ) → result ≡ Some (b, c) →
+        (b < 2 ^ width) × (floor ≤ c) × (c + width ≡ pos)
+    }
+{
+    backward::pull(span, pos, floor, width)
+}
+
+/// A zero width never shifts. On a short window only an individual
+/// exact pull can fail, and failure spends none of the group budget.
+#[inline(always)]
+pub fn pull(span: &[u8], s: &mut Reader, floor: usize, width: usize) -> Option<(usize, usize)>
+    requires { length span.now ≤ 4294967295 }
+    requires { specs.Valid span.now s.old floor }
+    requires { width ≤ 23 }
+    requires { width ≤ s.old.left }
+    ensures { result ≡ back.pull span.now s.old.pos floor width }
+    ensures valid { specs.Valid span.now s.new floor }
+    ensures mode { s.new.loaded ≡ s.old.loaded }
+    ensures bounds {
+        (b c : ℕ) → result ≡ Some (b, c) →
+        (b < 2 ^ width) × (floor ≤ c) × (c + width ≡ s.old.pos) × (s.new.pos ≡ c)
+    }
+    ensures left {
+        (b c : ℕ) → result ≡ Some (b, c) → s.new.left ≡ s.old.left - width
+    }
+    ensures short { result ≡ None → s.new ≡ s.old }
+    ensures empty { width ≡ 0 → s.new ≡ s.old }
+{
+    if s.loaded {
+        if width == 0 { return Some((0, s.pos)); }
+        let out = (s.word >> (64 - width)) as usize;
+        let next = s.pos - width;
+        *s = Reader {
+            loaded: true,
+            pos: next, left: s.left - width, v: s.v - width, word: s.word << width,
+        };
+        return Some((out, next));
+    }
+    if width == 0 { return Some((0, s.pos)); }
+    let (out, next) = match exact(span, s.pos, floor, width) {
+        None => return None,
+        Some(pair) => pair,
+    };
+    *s = Reader { pos: next, left: s.left - width, loaded: false, v: 0, word: 0 };
+    Some((out, next))
+}
+
+// A command can be extracted as one nonempty field, then split into
+// L, M and D. The low part is always the last part in decoding order.
+#[inline(always)]
+fn halves(span: &[u8], pos: usize, z: usize, low: usize, high: usize) -> (usize, usize)
+    requires width { low + high ≤ 54 }
+    requires value { z ≡ back.bits span.now pos (low + high) }
+    ensures fields {
+        (result.0 ≡ back.bits span.now pos low) ×
+        (result.1 ≡ back.bits span.now (pos + low) high)
+    }
+{
+    (z % (1usize << low), z >> low)
+}
+
+#[inline(always)]
+pub fn command(span: &[u8], s: Reader, l: usize, m: usize, d: usize) -> Option<(usize, usize, usize)>
+    requires valid { specs.Valid span.now s 64 }
+    requires size { l + m + d ≡ s.left }
+    requires has { s.loaded ≡ true → 0 < s.left }
+    ensures full { result ≡ None → s.loaded ≡ false }
+    ensures exact {
+        (x y z : ℕ) → result ≡ Some (x, y, z) →
+        (64 + s.left ≤ s.pos) ×
+        (back.pull span.now s.pos 64 l ≡ Some (x, s.pos - l)) ×
+        (back.pull span.now (s.pos - l) 64 m ≡ Some (y, s.pos - l - m)) ×
+        (back.pull span.now (s.pos - l - m) 64 d ≡ Some (z, s.pos - s.left)) ×
+        (x < 2 ^ l) × (y < 2 ^ m) × (z < 2 ^ d)
+    }
+{
+    if !s.loaded { return None; }
+    let start = s.pos - s.left;
+    let v = (s.word >> (64 - s.left)) as usize;
+    let (z, lm) = halves(span, start, v, d, m + l);
+    let (y, x) = halves(span, start + d, lm, m, l);
+    Some((x, y, z))
+}
+
+#[cfg(test)]
+mod tests;

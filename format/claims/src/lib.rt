@@ -1,0 +1,3 @@
+//! Fixed Phase 3 examples live entirely in the public AnTT specifications.
+#![targets("x86_64-linux")]
+#![total]

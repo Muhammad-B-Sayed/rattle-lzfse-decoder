@@ -1,0 +1,169 @@
+//! LP4Q memory probe. Keep all allocations live through the last call.
+#![targets("x86_64-linux")]
+
+use std::env;
+use std::ffi::OsString;
+use std::fs::File;
+use std::io::{self, Error, ErrorKind, Read, Write};
+use std::os::fd::FromRawFd;
+
+const MAX_SLICE: u32 = 8388608;
+const MAX_TOTAL: u32 = 33554432;
+
+#[derive(Drop)]
+struct Buffer {
+    bytes: Vec<u8>,
+    start: usize,
+    end: usize,
+}
+
+impl Buffer {
+    fn new(size: u32, wanted: u8, guard: u8) -> Buffer {
+        let bytes = vec![guard; size as usize + 191];
+        let base = bytes.as_slice().as_ptr().addr() % 64;
+        let start = 64 + (wanted as usize + 64 - base) % 64;
+        Buffer { bytes, start, end: start + size as usize }
+    }
+
+    fn body(&mut self) -> io::Result<&mut [u8]> {
+        self.bytes.as_mut_slice().get_mut(self.start..self.end)
+            .ok_or(Error::from(ErrorKind::InvalidData))
+    }
+
+    // Check the full guard regions, including the alignment slack. Only
+    // the adjacent 64 bytes on each side go on the wire.
+    fn observe(&self, guard: u8) -> Option<(u8, &[u8])> {
+        let bytes = self.bytes.as_slice();
+        let start = self.start;
+        let end = self.end;
+        if start < 64 || end < start || end > bytes.len() || bytes.len() - end < 64 {
+            return None;
+        }
+        for &b in bytes.split_at(start).0 {
+            if b != guard { return None; }
+        }
+        for &b in bytes.split_at(end).1 {
+            if b != guard { return None; }
+        }
+        // The suffix starts at a real guard byte even for an empty body.
+        let address = bytes.split_at(start).1.as_ptr().addr();
+        Some(((address % 64) as u8, &bytes[start - 64..end + 64]))
+    }
+}
+
+#[derive(Drop)]
+struct Request {
+    guard: u8,
+    count: u32,
+    inputs: Vec<Buffer>,
+    output: Buffer,
+}
+
+#[unconfined]
+fn word(file: &mut File) -> io::Result<u32> {
+    let mut bytes = [0u8; 4];
+    file.read_exact(&mut bytes)?;
+    Ok(u32::from_le_bytes(bytes))
+}
+
+#[unconfined]
+fn parse(file: &mut File) -> io::Result<Option<Request>> {
+    let mut header = [0u8; 8];
+    file.read_exact(&mut header)?;
+    let src = header[4];
+    let dst = header[5];
+    let fill = header[6];
+    let guard = header[7];
+    let size = word(file)?;
+    let count = word(file)?;
+    if !header.starts_with(b"LP4Q") || src >= 64 || dst >= 64 || size > MAX_SLICE
+        || count == 0 || count > 8 {
+        return Ok(None);
+    }
+    let mut inputs = Vec::new();
+    let mut left = MAX_TOTAL;
+    for _ in 0..count {
+        let length = word(file)?;
+        if length > MAX_SLICE || length > left { return Ok(None); }
+        left -= length;
+        let mut input = Buffer::new(length, src, guard);
+        file.read_exact(input.body()?)?;
+        inputs.push(input);
+    }
+    let mut extra = [0u8; 1];
+    if file.read(&mut extra)? != 0 { return Ok(None); }
+    let mut output = Buffer::new(size, dst, guard);
+    output.body()?.fill(fill);
+    Ok(Some(Request { guard, count, inputs, output }))
+}
+
+#[unconfined]
+fn read(path: &[u8]) -> io::Result<Option<Request>> {
+    let mut file = File::open(OsString::from_vec(path.to_vec()))?;
+    let request = parse(&mut file);
+    file.close()?;
+    match request {
+        Err(e) => {
+            if e.kind() == ErrorKind::UnexpectedEof { return Ok(None); }
+            Err(e)
+        }
+        Ok(value) => Ok(value),
+    }
+}
+
+#[unconfined]
+fn respond(request: Request) -> io::Result<bool> {
+    let Request { guard, count, mut inputs, mut output } = request;
+    // As in the CLI, the single-threaded driver owns unbuffered stdout.
+    let mut stdout = unsafe { File::from_raw_fd(1) };
+    stdout.write_all(b"LP4R")?;
+    stdout.write_all(&count.to_le_bytes())?;
+    for input in inputs.as_mut_slice() {
+        let result = sliced::decode_into(input.body()?, output.body()?);
+        let (src, input_view) = match input.observe(guard) {
+            Some(view) => view,
+            None => return Ok(false),
+        };
+        let (dst, output_view) = match output.observe(guard) {
+            Some(view) => view,
+            None => return Ok(false),
+        };
+        stdout.write_all(&[src, dst])?;
+        match result {
+            Ok(n) => stdout.write_all(format!("OK {}\n", n).as_bytes())?,
+            Err((reason, pos)) => stdout.write_all(&render::error(reason, pos).1)?,
+        }
+        stdout.write_all(input_view)?;
+        stdout.write_all(output_view)?;
+    }
+    stdout.close()?;
+    Ok(true)
+}
+
+#[unconfined]
+fn report(status: u8, message: &[u8]) -> u8 {
+    match io::write_all(2, message) {
+        Ok(()) => status,
+        Err(_) => 3,
+    }
+}
+
+#[unconfined]
+fn main() -> u8 {
+    let mut args = env::args();
+    let _program = args.next_bytes();
+    let path = match (args.next_bytes(), args.next_bytes()) {
+        (Some(path), None) => path,
+        _ => return report(2, b"USAGE\n"),
+    };
+    let request = match read(path) {
+        Ok(Some(request)) => request,
+        Ok(None) => return report(2, b"USAGE\n"),
+        Err(_) => return report(3, b"IO\n"),
+    };
+    match respond(request) {
+        Ok(true) => 0,
+        Ok(false) => report(4, b"GUARD\n"),
+        Err(_) => report(3, b"IO\n"),
+    }
+}

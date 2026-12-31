@@ -1,0 +1,20 @@
+from RattleGenerated.Prelude use
+    List, length, false, true, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌^◌, ◌≡◌, ◌≤◌, ◌⊎◌
+from Rattle.backward.specs use bits
+from Rattle.window.types use Reader
+
+-- The top v bits cover [pos - v, pos). Bits below them are zero.
+unfoldable pub Packed : List ℕ → Reader → ℕ → Type 0
+Packed span s low =
+    (low + s.v ≤ s.pos) × (s.left ≤ s.v) × (s.v ≤ 64) ×
+    (s.word ≡ bits span (s.pos - s.v) s.v * 2 ^ (64 - s.v))
+
+abbrev pub Valid : List ℕ → Reader → ℕ → Type 0
+Valid span s low =
+    ((low ≡ 0) ⊎ (low ≡ 64)) × (low ≤ s.pos) × (s.pos ≤ 8 * length span) ×
+    (s.left ≤ 54) ×
+    (((s.loaded ≡ false) × (s.v ≡ 0)) ⊎ ((s.loaded ≡ true) × Packed span s low))
+
+-- Keep a full constant-size interval opaque to the automatic tactic.
+unfoldable pub chunk : List ℕ → ℕ → ℕ → ℕ
+chunk span i n = bits span (8 * i) n

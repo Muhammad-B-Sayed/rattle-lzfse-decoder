@@ -1,0 +1,46 @@
+-- Fixed claims on the mathematical decoder, independent of the executable.
+from Rattle.format.specs.Stream use decode, walk, log_walk, ops
+from Rattle.format.specs.Opcode use read
+use Rattle.format.specs.Lzvn as vn
+from Rattle.wire.types use Reason
+from RattleGenerated.Prelude use Err, Ok, None, Some, List, ℕ, [], ◌∷◌, ◌++◌, refl, ◌≡◌
+
+abbrev ending : List ℕ
+ending = [ 6, 0, 0, 0, 0, 0, 0, 0, 98, 118, 120, 36 ]
+
+abbrev history : List ℕ
+history = [ 98, 118, 120, 45, 2, 0, 0, 0, 97, 98 ]
+
+pub overlap :
+    decode 8 ([ 98, 118, 120, 110, 8, 0, 0, 0, 12, 0, 0, 0, 152, 2, 97, 98 ] ++ ending)
+        ≡ Ok [ 97, 98, 97, 98, 97, 98, 97, 98 ]
+unfolding walk vn.walk read
+overlap = refl
+
+pub sticky :
+    decode 13 ([ 98, 118, 120, 110, 13, 0, 0, 0, 16, 0, 0, 0,
+                 152, 2, 97, 98, 225, 33, 14, 244 ] ++ ending)
+        ≡ Ok [ 97, 98, 97, 98, 97, 98, 97, 98, 33, 98, 33, 98, 33 ]
+unfolding walk vn.walk read
+sticky = refl
+
+pub earlier_block :
+    decode 8 (history ++ [ 98, 118, 120, 110, 6, 0, 0, 0, 10, 0, 0, 0, 24, 2 ] ++ ending)
+        ≡ Ok [ 97, 98, 97, 98, 97, 98, 97, 98 ]
+unfolding walk vn.walk read
+earlier_block = refl
+
+pub unset :
+    decode 6 (history ++ [ 98, 118, 120, 110, 4, 0, 0, 0, 9, 0, 0, 0, 244 ] ++ ending)
+        ≡ Err (Reason.UnsetDistance, 22)
+unfolding walk vn.walk read
+unset = refl
+
+pub partial_trace :
+    ops 3 [ 98, 118, 120, 110, 3, 0, 0, 0, 8, 0, 0, 0, 227, 97, 98, 99,
+            6, 0, 0, 0, 98, 118, 120, 36 ]
+        ≡ ([ record { block = 0; pos = 12; end = 16; before = 0; after = 3;
+                     literals = 3; matches = 0; opcode = 227; source = 0; distance = 0 } ],
+           Some (Reason.ShortEnd, 16))
+unfolding walk vn.walk log_walk vn.trace read
+partial_trace = refl

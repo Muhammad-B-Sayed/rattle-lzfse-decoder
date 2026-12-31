@@ -1,0 +1,15 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "commands",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//wire",
+        "//format/copies",
+        "//format/dictionary",
+        "//format/steps",
+        "//format/triples",
+        "//backward",
+        "@rattle//library/std",
+    ],
+)

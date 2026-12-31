@@ -1,0 +1,175 @@
+//! FSE decode tables for L, M, D and X. Validate all four sums first.
+
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::Row;
+
+ghost { from Prim.Native.Nat use log2 };
+
+pub fn parameters(kind: u8) -> (usize, usize)
+    ensures size { result.0 ≡ specs.states kind }
+    ensures bits { result.1 ≡ specs.bits kind }
+    ensures power { result.0 ≡ 2 ^ result.1 }
+    ensures bound { result.1 ≤ 10 }
+{
+    if kind < 2 { (64, 6) } else if kind == 2 { (256, 8) } else { (1024, 10) }
+}
+
+/// Compare the sum with the state count. Accumulate in a full word.
+pub fn valid(counts: &[u16], kind: u8) -> bool
+    requires alphabet { kind < 4 }
+    requires size { length counts.now ≡ specs.symbols kind }
+    ensures { result ≡ specs.valid counts.now kind }
+{
+    let mut total: usize = 0;
+    for &f in counts {
+        total += f as usize;
+    }
+    total == parameters(kind).0
+}
+
+pub fn code(kind: u8, s: usize) -> (usize, usize)
+    requires { s < specs.symbols kind }
+    ensures { result ≡ specs.code kind s }
+{
+    if kind == 0 {
+        if s < 16 { (0, s) } else if s == 16 { (2, 16) } else if s == 17 {
+            (3, 20)
+        } else if s == 18 { (5, 28) } else { (8, 60) }
+    } else if kind == 1 {
+        if s < 16 { (0, s) } else if s == 16 { (3, 16) } else if s == 17 {
+            (5, 24)
+        } else if s == 18 { (8, 56) } else { (11, 312) }
+    } else if kind == 2 {
+        let e = s / 4;
+        (e, ((4 + s % 4) << e) - 4)
+    } else {
+        (0, s)
+    }
+}
+
+fn shift(b: usize, u: usize) -> usize
+    requires range { (0 < u) × (u < 2 * 2 ^ b) }
+    requires bits { b ≤ 10 }
+    ensures exact { result ≡ specs.shift b u }
+    ensures fits { result ≤ b }
+{
+    let zeros = u.leading_zeros() as usize;
+    prove! { (log2 u + 1 + zeros ≡ 64) × (log2 u ≤ b) };
+    b - (63 - zeros)
+}
+
+pub fn divide(b: usize, n: usize, f: usize) -> (usize, usize)
+    requires bits { b ≤ 10 }
+    requires power { n ≡ 2 ^ b }
+    requires range { (0 < f) × (f ≤ n) }
+    ensures width { result.0 ≡ specs.shift b f }
+    ensures split { result.1 ≡ specs.split b f }
+{
+    let k = shift(b, f);
+    prove! { f ≤ 2 * n / 2 ^ k };
+    (k, ((2 * n) >> k) - f)
+}
+
+pub fn choose(b: usize, f: usize, k: usize, cut: usize, j: usize) -> usize
+    requires power { f ≤ 2 ^ b }
+    requires range { j < f }
+    requires width { k ≡ specs.shift b f }
+    requires split { cut ≡ specs.split b f }
+    ensures exact { result ≡ specs.shift b (f + j) }
+{
+    if j < cut { return k; }
+    k - 1
+}
+
+pub fn base(b: usize, n: usize, u: usize, width: usize) -> usize
+    requires bits { b ≤ 10 }
+    requires power { n ≡ 2 ^ b }
+    requires range { (0 < u) × (u < 2 * n) }
+    requires width { width ≡ specs.shift b u }
+    ensures exact { result ≡ u * 2 ^ width - n }
+{
+    prove! { (n ≤ u * 2 ^ width) × ((u + 1) * 2 ^ width ≤ 2 * n) };
+    (u << width) - n
+}
+
+fn direct_run(rows: &mut Vec<Row>, kind: u8, s: usize, f: usize)
+    requires symbol { s < specs.symbols kind }
+    requires fits { f ≤ specs.states kind }
+    ensures exact { rows.new ≡ rows.old ++ specs.segment kind s f 0 f }
+    ensures size { length rows.new ≡ length rows.old + f }
+{
+    let (n, b) = parameters(kind);
+    let (extra, value) = code(kind, s);
+    for j in 0..f {
+        let width = shift(b, f + j);
+        let base = base(b, n, f + j, width);
+        rows.push(Row { symbol: s, width, base, extra, value });
+    }
+}
+
+fn split_run(rows: &mut Vec<Row>, kind: u8, s: usize, f: usize)
+    requires symbol { s < specs.symbols kind }
+    requires fits { f ≤ specs.states kind }
+    ensures exact { rows.new ≡ rows.old ++ specs.segment kind s f 0 f }
+    ensures size { length rows.new ≡ length rows.old + f }
+{
+    if f == 0 { return; }
+    let (n, b) = parameters(kind);
+    let (extra, value) = code(kind, s);
+    let (k, cut) = divide(b, n, f);
+    for j in 0..f {
+        let width = choose(b, f, k, cut, j);
+        let base = base(b, n, f + j, width);
+        rows.push(Row { symbol: s, width, base, extra, value });
+    }
+}
+
+fn construct(counts: &[u16], kind: u8, scalar_path: bool) -> Vec<Row>
+    requires alphabet { kind < 4 }
+    requires size { length counts.now ≡ specs.symbols kind }
+    requires sum { specs.valid counts.now kind ≡ true }
+    ensures exact { result ≡ specs.build counts.now kind }
+    ensures size { length result ≡ specs.states kind }
+    ensures bounds { specs.Bounded kind result }
+{
+    let mut rows = Vec::with_capacity(parameters(kind).0);
+    let mut s: usize = 0;
+    for &f in counts {
+        if scalar_path {
+            split_run(&mut rows, kind, s, f as usize);
+        } else {
+            direct_run(&mut rows, kind, s, f as usize);
+        }
+        s += 1;
+    }
+    rows
+}
+
+/// Compute the least width separately for every row.
+pub fn reference(counts: &[u16], kind: u8) -> Vec<Row>
+    requires alphabet { kind < 4 }
+    requires size { length counts.now ≡ specs.symbols kind }
+    requires sum { specs.valid counts.now kind ≡ true }
+    ensures exact { result ≡ specs.build counts.now kind }
+    ensures size { length result ≡ specs.states kind }
+    ensures bounds { specs.Bounded kind result }
+{
+    construct(counts, kind, false)
+}
+
+/// Compute the split once for each nonzero weight.
+pub fn scalar(counts: &[u16], kind: u8) -> Vec<Row>
+    requires alphabet { kind < 4 }
+    requires size { length counts.now ≡ specs.symbols kind }
+    requires sum { specs.valid counts.now kind ≡ true }
+    ensures exact { result ≡ specs.build counts.now kind }
+    ensures size { length result ≡ specs.states kind }
+    ensures bounds { specs.Bounded kind result }
+{
+    construct(counts, kind, true)
+}
+
+#[cfg(test)]
+mod tests;

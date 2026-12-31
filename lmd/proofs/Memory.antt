@@ -1,0 +1,73 @@
+-- Full physical effects. Both halves read the same original bytes.
+from RattleGenerated.Prelude use
+    ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌++◌, length, cond, ltb, leb, inl, inr, ◌⊎◌
+from Rattle.chunks.specs use splice
+from Rattle.lmd.specs use slot, Words
+from RattleAssembly.State use lane, size8, joined
+from RattleAssembly.Proofs.Lanes use lane-joined
+from RattleAssembly.Proofs.Running use stored
+from native.List use length-take_of_le, length-drop, lengths, get_or, get_or-append, get_or-append_right,
+    get_or-take, get_or-drop, get_or-eq_default, drop-drop, take, drop
+from std.Bool use ◌&&◌
+from std.Path use refl, sym, ap, ◌∙◌
+
+abbrev pub Bytes : Words → Type 0
+Bytes xs = (j : ℕ) → slot xs j < 256
+
+abbrev pub Exact : (ℕ → ℕ) → Words → Type 0
+Exact f xs = (j : ℕ) → f j ≡ slot xs j
+
+abbrev pub moved : Words → ℕ → ℕ → ℕ → Words
+moved z q t n = take t z ++ (take n (drop q z) ++ drop (t + n) z)
+
+point : (z xs : Words) (t n i : ℕ) → t + n ≤ length z → length xs ≡ n →
+    slot (splice z t xs) i ≡
+    cond (leb t i && ltb i (t + n)) (slot xs (i - t)) (slot z i)
+point z xs t n i room width =
+    let len = length-take_of_le t z omega in
+    grind (len, get_or-append, get_or-append_right, get_or-take, get_or-drop)
+
+pub valid : (z x : Words) (t q n : ℕ) → t + n ≤ length z → q + n ≤ length x →
+    Bytes z → Bytes x →
+    let b = splice z t (take n (drop q x)) in
+    (length b ≡ length z) × Bytes b
+valid z x t q n room source old fresh =
+    let src = drop q x in
+    let len = length-take_of_le n src (omega (length-drop q x)) in
+    (grind (lengths,len,length-take_of_le t z omega),
+     λ j. grind (point z (take n src) t n j room len,old j,
+          fresh (q + (j - t)), get_or-take, get_or-drop))
+
+pub exact : (xs : Words) (q n : ℕ) (mem : ℕ → ℕ) →
+    Bytes xs → Exact mem xs → (i : ℕ) → i < n →
+    lane size8 i (joined size8 n (λ j. mem (q + j))) ≡ slot xs (q + i)
+exact xs q n mem bytes matches i h =
+    grind_qf (lane-joined size8 i n (λ j. mem (q + j)), matches (q + i),bytes (q + i))
+
+pub put : (z x : Words) (t q n v : ℕ) (c : ℕ → ℕ) →
+    t + n ≤ length z → q + n ≤ length x → Exact c z →
+    ((k : ℕ) → k < n → lane size8 k v ≡ slot x (q + k)) →
+    Exact (stored size8 t n v c) (splice z t (take n (drop q x)))
+unfolding stored
+put z x t q n v c room source old from_x j =
+    let src = drop q x in
+    let len = length-take_of_le n src (omega (length-drop q x)) in
+    grind (point z (take n src) t n j room len,old j,from_x (j - t),get_or-take,get_or-drop)
+
+pub snapshot : (z : Words) (q t n : ℕ) → q + n ≤ length z →
+    moved z q t n ≡ splice z t (take n (drop q z))
+snapshot z q t n fits = grind_qf (length-take_of_le n (drop q z) (omega (length-drop q z)),drop-drop n t z)
+
+pub pair : (z : Words) (q t low high : ℕ) (mem : ℕ → ℕ) →
+    q + 64 ≤ length z → t + 64 ≤ length z → Exact mem z →
+    ((k : ℕ) → k < 32 → lane size8 k low ≡ slot z (q + k)) →
+    ((k : ℕ) → k < 32 → lane size8 k high ≡ slot z (q + 32 + k)) →
+    Exact (stored size8 (t + 32) 32 high (stored size8 t 32 low mem)) (moved z q t 64)
+unfolding stored
+pair z q t low high mem source room old a b j =
+    let src = drop q z in
+    let len = length-take_of_le 64 src (omega (length-drop q z)) in
+    let placed = point z (take 64 src) t 64 j room len in
+    let split : (j < t + 32) ⊎ (t + 32 ≤ j) = omega in
+    rw (snapshot z q t 64 source)
+       (grind (placed,old j,a (j - t),b (j - (t + 32)),get_or-take,get_or-drop))

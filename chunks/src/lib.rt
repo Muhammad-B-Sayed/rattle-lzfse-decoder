@@ -1,0 +1,3 @@
+//! Width-independent facts about an initialized buffer, its history and a match.
+#![targets("x86_64-linux")]
+#![total]

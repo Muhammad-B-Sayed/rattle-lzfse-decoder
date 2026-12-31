@@ -1,0 +1,95 @@
+-- Consume L, M, D in that order. All three failures use the position
+-- saved before L, including a failure in the distance or capacity check.
+from RattleGenerated.Prelude use
+    Err, List, None, Ok, Option, Result, Some, length, refl, ℕ,
+    ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌, ⊤
+from Rattle.triples.types use Part, Triple, Cursor
+from Rattle.dictionary.types use Book
+from Rattle.steps.specs use check, unpack, anchor
+from Rattle.steps.specs.Series use Failure
+from Rattle.dictionary.specs use lookup
+from Rattle.backward.specs use pull
+from Rattle.tables.specs use max_value, states
+from Rattle.wire.types use Frame, Row, Reason
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+abbrev pub Piece : Type 0
+Piece = Result Part Failure
+
+abbrev pub Read : Type 0
+Read = Result Triple Failure
+
+abbrev pub start : Frame → ℕ → Cursor
+start f c = record {
+    pos = c; l = f.fields.l_state; m = f.fields.m_state; d = f.fields.d_state;
+    distance = 0; used = 0; left = f.raw;
+  }
+
+abbrev pub Inside : Frame → Bytes → Cursor → Type 0
+Inside f x s = (64 ≤ s.pos) × (s.pos ≤ 8 * length x) × (s.l < 64) × (s.m < 64)
+    × (s.d < 256) × (s.used ≤ f.fields.n_literals)
+
+abbrev pub part : Row → Option (ℕ × ℕ) → Failure → Piece
+part r None e = Err e
+part r (Some (z, p)) e =
+    let pair = unpack r z in
+    Ok (record { value = pair.0; state = pair.1; pos = p; })
+
+abbrev pub fetch : Bytes → ℕ → Row → Failure → Piece
+fetch x c r e = part r (pull x c 64 (r.width + r.extra)) e
+
+abbrev pub Fits : ℕ → ℕ → Piece → Type 0
+Fits a p (Err _) = ⊤
+Fits a p (Ok v) = (v.value ≤ max_value a) × (v.state < states a) × (64 ≤ v.pos) × (v.pos ≤ p)
+
+abbrev pub combine : ℕ → Part → Part → Part → Result ℕ Reason → Read
+combine at l m d (Err e) = Err (e, at)
+combine at l m d (Ok k) = Ok (record { l = l; m = m; d = d; distance = k; })
+
+abbrev pub checked : Frame → Cursor → ℕ → ℕ → Part → Part → Part → Read
+checked f s written at l m d = combine at l m d
+    (check l.value m.value d.value s.distance (f.fields.n_literals - s.used) s.left written)
+
+abbrev pub with_d : Frame → Cursor → ℕ → ℕ → Part → Part → Piece → Read
+with_d f s written at l m (Err e) = Err e
+with_d f s written at l m (Ok d) = checked f s written at l m d
+
+abbrev pub with_m : Frame → Book → Bytes → Cursor → ℕ → ℕ → Part → Piece → Read
+with_m f b x s written at l (Err e) = Err e
+with_m f b x s written at l (Ok m) =
+    with_d f s written at l m (fetch x m.pos (lookup b.d s.d) (Reason.DBits, at))
+
+abbrev pub with_l : Frame → Book → Bytes → Cursor → ℕ → ℕ → Piece → Read
+with_l f b x s written at (Err e) = Err e
+with_l f b x s written at (Ok l) =
+    with_m f b x s written at l (fetch x l.pos (lookup b.m s.m) (Reason.MBits, at))
+
+unfoldable pub read : Frame → Book → Bytes → Cursor → ℕ → Read
+read f b x s written =
+    let at = anchor f.split s.pos in
+    with_l f b x s written at (fetch x s.pos (lookup b.l s.l) (Reason.LBits, at))
+
+pub equation : (f : Frame) (b : Book) (x : Bytes) (s : Cursor) (written : ℕ)
+    → read f b x s written ≡
+      (let at = anchor f.split s.pos in
+       with_l f b x s written at (fetch x s.pos (lookup b.l s.l) (Reason.LBits, at)))
+unfolding read
+equation f b x s written = refl
+
+abbrev pub advance : Cursor → Triple → Cursor
+advance s t = record {
+    pos = t.d.pos; l = t.l.state; m = t.m.state; d = t.d.state;
+    distance = t.distance; used = s.used + t.l.value; left = s.left - t.l.value - t.m.value;
+  }
+
+abbrev pub Allowed : Frame → Cursor → ℕ → Triple → Type 0
+Allowed f s w t =
+    (s.used + t.l.value ≤ f.fields.n_literals) × (t.l.value + t.m.value ≤ s.left)
+    × (0 < t.distance) × (t.distance ≤ w + t.l.value)
+
+abbrev pub Safe : Frame → Bytes → Cursor → ℕ → Read → Type 0
+Safe f x s w (Err _) = ⊤
+Safe f x s w (Ok t) = Inside f x (advance s t) × Allowed f s w t
+    × (t.l.value ≤ 315) × (t.m.value ≤ 2359) × (t.d.value ≤ 262139)

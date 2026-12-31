@@ -1,0 +1,54 @@
+from RattleGenerated.Prelude use
+    List, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌
+from Rattle.backward.specs use bits, split
+from Rattle.window.specs use chunk
+from native.Bits use two-pow-pos
+from native.Nat use mod-add-div', mul-div-mul_right, mul_assoc, pow-add
+from std.Path use ap, sym, ◌∙◌
+
+-- Scaling both the dividend and modulus scales the remainder.
+scaled : (x n k : ℕ) → 0 < k → x * k % (n * k) ≡ x % n * k
+scaled x n k positive =
+    let lhs = mod-add-div' (x * k) (n * k) in
+    let rhs = ap (λ z. z * k) (mod-add-div' x n) in
+    let quot = ap (λ z. z * (n * k)) (mul-div-mul_right x n positive) in
+    omega (lhs, rhs, quot)
+
+-- Shift away the consumed high bits and keep the valid bits at the top.
+pub trim : (xs : List ℕ) (i t : ℕ) → t ≤ 64 →
+    chunk xs i 64 * 2 ^ t % 2 ^ 64 ≡ bits xs (8 * i) (64 - t) * 2 ^ t
+unfolding chunk
+trim xs i t small =
+    let v = 64 - t in
+    let size : v + t ≡ 64 = omega in
+    let pow = sym (ap (λ z. 2 ^ z) size) ∙ pow-add 2 v t in
+    let low = ap (λ z. bits xs (8 * i) z % 2 ^ v) (sym size) ∙ (split xs (8 * i) v t).0 in
+    rw (pow, scaled (bits xs (8 * i) 64) (2 ^ v) (2 ^ t) (two-pow-pos t))
+        (ap (λ z. z * 2 ^ t) low)
+
+-- At each pull, the quotient gives the requested interval. Shifting
+-- the word by the same amount restores the high alignment of the rest.
+pub advance : (xs : List ℕ) (q v w : ℕ) → w ≤ v → v ≤ 64 →
+    let word = bits xs q v * 2 ^ (64 - v) in
+    (word / 2 ^ (64 - w) ≡ bits xs (q + (v - w)) w) ×
+    (word * 2 ^ w % 2 ^ 64 ≡ bits xs q (v - w) * 2 ^ (64 - (v - w)))
+advance xs q v w fits small =
+    let x = bits xs q v in
+    let a = v - w in
+    let t = 64 - v in
+    let parts : a + w ≡ v = omega in
+    let hi : 64 - w ≡ a + t = omega in
+    let lo : 64 - a ≡ t + w = omega in
+    let size : 64 ≡ a + (64 - a) = omega in
+    let high = ap (λ z. bits xs q z / 2 ^ a) (sym parts) ∙ (split xs q a w).1 in
+    let low = ap (λ z. bits xs q z % 2 ^ a) (sym parts) ∙ (split xs q a w).0 in
+    let top = ap (λ z. x * 2 ^ t / z) (ap (λ z. 2 ^ z) hi ∙ pow-add 2 a t)
+            ∙ mul-div-mul_right x (2 ^ a) (two-pow-pos t) ∙ high in
+    let moved = mul_assoc x (2 ^ t) (2 ^ w)
+              ∙ ap (λ z. x * z) (sym (ap (λ z. 2 ^ z) lo ∙ pow-add 2 t w)) in
+    let full = ap (λ z. 2 ^ z) size ∙ pow-add 2 a (64 - a) in
+    let rest = ap (λ z. z % 2 ^ 64) moved
+             ∙ ap (λ z. x * 2 ^ (64 - a) % z) full
+             ∙ scaled x (2 ^ a) (2 ^ (64 - a)) (two-pow-pos (64 - a))
+             ∙ ap (λ z. z * 2 ^ (64 - a)) low in
+    (top, rest)

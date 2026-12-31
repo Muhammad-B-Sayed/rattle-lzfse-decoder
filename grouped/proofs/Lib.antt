@@ -1,0 +1,6 @@
+pub mod Examples
+from Rattle.core.specs.Lemmas.Auto use with_powers
+from Rattle.triples.specs use equation
+from native.Bits use bit_and-two-pow-sub-one
+from Rattle.steps.specs use high, low
+pub ruleset default_tactic = (with_powers, equation, high, low, bit_and-two-pow-sub-one)

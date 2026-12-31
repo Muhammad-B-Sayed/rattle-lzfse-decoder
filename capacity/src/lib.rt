@@ -1,0 +1,3 @@
+//! The public AnTT proof relates two budgets for the same format decoder.
+#![targets("x86_64-linux")]
+#![total]

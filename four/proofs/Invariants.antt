@@ -1,0 +1,18 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.four.crate.given {𝓁} as given
+from Rattle.four.specs use Ready, prefix as initial, walk
+from RattleGenerated.Prelude use length, ◌-◌, ◌%◌, ◌/◌, ◌≡◌, ◌≤◌
+
+abbrev pub prefix : given.prefix-given
+prefix = record {
+  loop-i = λ now.
+    (length now.out.old ≡ length now.args.out.old)
+    × (now.i ≤ length now.out.old) × (now.i % 4 ≡ 0)
+    × Ready now.rows.now now.span.now now.out.old now.state.old
+    × (initial now.rows.now now.span.now now.args.out.old now.args.state.old ≡
+        walk now.rows.now now.span.now ((length now.out.old - now.i) / 4)
+          now.i now.out.old now.state.old);
+  loop-i-measure = λ now. length now.out - now.i;
+}

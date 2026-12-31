@@ -1,0 +1,3 @@
+from Rattle.core.specs.Lemmas.Auto use with_powers
+from Rattle.triples.specs use equation
+pub ruleset default_tactic = (with_powers, equation)

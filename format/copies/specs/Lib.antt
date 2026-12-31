@@ -1,0 +1,70 @@
+-- Forward semantics. The next source can be a byte of the match just written.
+from Prim.Native.Nat use ℕ, zero, suc, ◌+◌, ◌-◌, ◌%◌, ◌<◌, ◌≤◌
+from native.List use take, drop, length, lengths, elements, get_or, get_or-append, length-append
+from native.Nat use mod-eq_of_lt, mod-eq-sub-mod, mod-lt
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ap, refl, ◌≡◌, ◌∙◌
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+abbrev pub copy : ℕ → ℕ → Bytes → Bytes
+copy zero _ h = h
+copy (suc n) d h =
+    let prev = copy n d h in
+    prev ++ [ get_or prev (length prev - d) 0 ]
+
+pub forward : (n d : ℕ) (h : Bytes) → copy (n + 1) d h ≡
+    copy n d h ++ [ get_or (copy n d h) (length (copy n d h) - d) 0 ]
+forward n d h = ap (λ k. copy k d h) (show_suc n)
+  where
+    show_suc : (i : ℕ) → i + 1 ≡ suc i
+    show_suc i = omega
+
+pub size : (n d : ℕ) (h : Bytes) → length (copy n d h) ≡ length h + n
+size zero _ h = omega
+size (suc n) d h = grind (lengths, size n d h)
+
+pub original : (n d : ℕ) (h : Bytes) (i : ℕ) → i < length h →
+    get_or (copy n d h) i 0 ≡ get_or h i 0
+original zero _ h i small = refl
+original (suc n) d h i small =
+    let prev = copy n d h in
+    get_or-append prev [ get_or prev (length prev - d) 0 ] 0 i (omega (size n d h))
+    ∙ original n d h i small
+
+-- Strong induction on the number written. At k >= d, the source is
+-- match byte k-d, whose remainder after division by d is unchanged.
+pub periodic : (n d : ℕ) (h : Bytes) → 0 < d → d ≤ length h → (k : ℕ) → k < n
+    → get_or (copy n d h) (length h + k) 0 ≡ get_or h (length h - d + k % d) 0
+periodic zero _ _ _ _ k small = absurd omega
+periodic (suc n) d h positive fits k small =
+    let len = size n d h in
+    let cases : (k < n) ⊎ (k ≡ n) = omega in
+    elim cases [
+      | inl before ↦ grind (elements, periodic n d h positive fits k before)
+      | inr last ↦
+          let split : (n < d) ⊎ (d ≤ n) = omega in
+          elim split [
+            | inl first ↦ grind (elements, original n d h (length h + n - d) omega,
+                                      mod-eq_of_lt first)
+            | inr later ↦ grind (elements, periodic n d h positive fits (n - d) omega,
+                                      mod-eq-sub-mod later)
+          ]
+    ]
+
+pub from_period : (n d : ℕ) (h : Bytes) → 0 < d → d ≤ length h
+    → copy (n + 1) d h ≡ copy n d h ++ [ get_or h (length h - d + n % d) 0 ]
+from_period n d h positive fits =
+    let len = size n d h in
+    let split : (n < d) ⊎ (d ≤ n) = omega in
+    elim split [
+      | inl first ↦ grind (forward n d h, original n d h (length h + n - d) omega,
+                            mod-eq_of_lt first)
+      | inr later ↦ grind (forward n d h, periodic n d h positive fits (n - d) omega,
+                            mod-eq-sub-mod later)
+    ]
+
+abbrev pub extend : Bytes → Bytes → ℕ → ℕ → ℕ → ℕ → Bytes
+extend history bytes used l m d = copy m d (history ++ take l (drop used bytes))

@@ -1,0 +1,9 @@
+bazel-*
+build/
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+.venv/
+/docs/PARTNER_STATE.md
+/docs/decoder-plan.round2-draft.md

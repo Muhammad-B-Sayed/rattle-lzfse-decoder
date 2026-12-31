@@ -1,0 +1,13 @@
+pub mod Examples
+pub mod Raw
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.format.specs.Match use forward
+from native.List use length-take_of_le
+from Rattle.format.specs.Lzvn use initial as vn_start, preserve as vn_preserve, equation_step, trace_step
+from Rattle.format.specs.Opcode use reveal
+from Rattle.format.specs.Stream use initial, preserve, connected, walk_step, log_step, scan_step
+from Rattle.format.specs.Reach use connected as fse_connected
+from std.List use append_assoc, append-nil
+pub ruleset default_tactic = (with_elements, length-take_of_le, forward, reveal,
+    vn_start, vn_preserve, equation_step, trace_step, append_assoc, append-nil,
+    initial, preserve, connected, fse_connected, walk_step, log_step, scan_step)

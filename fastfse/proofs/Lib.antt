@@ -1,0 +1,78 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.commands.specs use begin, preserve, failed
+from Rattle.body.specs use equation
+from Rattle.packedbook.specs use view
+from native.List use length-take_of_le
+from Rattle.lmd.specs use table, covers
+from native.List use take-take, take-append_of_le, drop-append, take-length, take-append-drop
+from native.Nat use min-eq_left
+from native.List use take
+from Prim.Native.Nat use ◌-◌
+from Rattle.slicefse.crate.needs use write-prefix-requires-goal, write-prove-goal, write-returns-in_err-t-clause-exact-goal, write-commands-preserved-3-goal
+from Rattle.lmd.specs use Words, current, slot, serial, prefix as batch, Before, After
+from RattleGenerated.Prelude use [], ◌∷◌, ◌≡◌, ◌≤◌, ◌+◌, length, ℕ, ◌<◌
+from std.Path use refl
+pub ruleset default_tactic = (with_elements, take-take, min-eq_left, take-append_of_le, take-length, take-append-drop, drop-append, table, covers, begin, preserve, failed, equation, length-take_of_le)
+
+
+pub write-prefix-requires {𝓁} : write-prefix-requires-goal {𝓁}
+write-prefix-requires k =
+    let a = k.args in
+    let ready = table (view a.b.now) k.deref.result.now k.requires.table (grind (with_elements)) in
+    grind_qf ready
+
+pub write-prove {𝓁} : write-prove-goal {𝓁}
+write-prove k =
+    let a = k.args in
+    let b = view a.b.now in
+    let xs = a.xs.now in
+    let span = a.span.now in
+    let n = k.n.result in
+    let c = k.commands.s in
+    let v = [ c.pos,c.l,c.m,c.d,c.used,a.end - c.left,c.distance,n,0,0,0,0,0 ] in
+    let h = take a.start a.out.old in
+    let out = k.commands.out in
+    let eq : current (length out) v ≡ c =
+        let rest : length out - (a.end - c.left) ≡ c.left = omega in
+        rw rest in
+    let before : Before a.f b span xs h a.c out v =
+        (k.commands.invariant.0,omega,omega,
+         k.commands.invariant.5,omega,grind_qf (eq,k.commands.invariant.3)) in
+    let same : a.b.now.rows ≡ serial b = grind (with_elements) in
+    let skipped : After a.f b span xs h a.c n out v =
+        (omega,λ _. before,λ wrong. absurd omega) in
+    let fast = covers a.f b a.b.now.rows span xs h a.c k.requires.table same
+                   k.requires.literals out v before refl in
+    grind (with_elements,fast,skipped)
+
+pub write-returns-in_err-t-clause-exact {𝓁} : write-returns-in_err-t-clause-exact-goal {𝓁}
+write-returns-in_err-t-clause-exact k =
+    let a = k.args in
+    let v = k.after-if-pos-ge128.v in
+    let out = k.after-if-pos-ge128.out in
+    let s = current (length out) v in
+    let t = slot v 5 in
+    let i = a.f.fields.n_matches - slot v 7 in
+    let before = k.prove.1 (grind (with_elements)) in
+    let bad = failed a.f (view a.b.now) a.span.now a.xs.now (take a.start a.out.old) a.c i
+                   (take t out) s k.in_err-t.field-0 before.5 (grind (with_elements,before))
+                   (grind (with_elements,before,length-take_of_le,k.qualified-t.ensures.exact)) in
+    grind_qf bad
+
+pub write-commands-preserved-3 {𝓁} : write-commands-preserved-3-goal {𝓁}
+write-commands-preserved-3 k =
+    let a = k.args in
+    let v = k.after-if-pos-ge128.v in
+    let out = k.after-if-pos-ge128.out in
+    let s = current (length out) v in
+    let t = slot v 5 in
+    let i = a.f.fields.n_matches - slot v 7 in
+    let before = k.prove.1 (grind (with_elements)) in
+    let item = k.in_ok-t.field-0 in
+    let next = preserve a.f (view a.b.now) a.span.now a.xs.now (take a.start a.out.old) a.c i
+                   (take t out) s item before.5
+                   (grind (with_elements,before,length-take_of_le,k.qualified-t.ensures.exact,k.in_ok-t.is)) in
+    let saved = k.qualified-t.ensures.saved item k.in_ok-t.is in
+    grind (with_elements,length-take_of_le,next,before,k.qualified-t.ensures.safe,saved,k.in_ok-t.is)

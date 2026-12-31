@@ -1,0 +1,29 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+
+pub mod Laws
+pub mod Window
+pub mod Stores
+pub mod Call
+pub mod Group
+pub mod Loop
+pub from Rattle.four.crate.proofs.Loop {𝓁} use prefix-asm-by_hand
+from Rattle.core.specs.Lemmas.Auto use with_elements, with_powers
+from Rattle.backward.specs use bits-bound
+from Rattle.four.specs use Words, Table, Good, slot, going, reached, unfolded
+from native.List use set, replicate, elements, lengths, length-set, get_elem?-eq-get_or, get_elem?
+from RattleGenerated.Prelude use ℕ, ◌<◌, ◌≡◌, Some
+from std.Path use subst, sym
+
+pub loaded : (rows : Words) (k r : ℕ) →
+    Table rows → k < 1024 → get_elem? rows k ≡ Some r → Good r
+loaded rows k r table index at =
+    let same : slot rows k ≡ r = grind (get_elem?-eq-get_or rows 0 {n = k} (omega table.0)) in
+    subst Good same (table.1 k index)
+
+
+pub edge : (rows : Words) →
+    rows ≡ set (replicate 1024 0) 0 33554688 → Table rows
+edge rows eq = rw eq (grind (lengths), λ i h. grind (elements, lengths))
+
+pub ruleset default_tactic = (with_elements, with_powers, bits-bound, reached, going, unfolded, length-set, loaded, edge)

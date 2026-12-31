@@ -1,0 +1,282 @@
+ghost {
+    from RattleAssembly.Mnemonics use
+        add, and, at, cmove, cmovne, cmp, eax, esi, imm, indexed, ja, jb, je, jmp, jne, label, lea, machine_code,
+        mov, pdep, r10, r11, r12, r12d, r13, r13d, r14, r14d, r15, r15d, r8, r9, rax, rbp, rbx, rcx, rdi,
+        rdx, ret, rsi, rsp, shr, shrx, sub, test, vmovq, vmovups, vzeroupper, xmm0, xmm1, xmm10, xmm11,
+        xmm12, xmm13, xmm2, xmm3, xmm4, xmm5, xmm6, xmm9, ymm14
+};
+use crate::rows::{index,read};
+ghost { from Rattle.chunks.specs use splice };
+
+ghost { from Rattle.copies.specs use copy };
+
+#[inline]
+fn exact(out: &mut [u8], t: usize, end: usize, xs: &[u8])
+    requires room { (t + length xs.now ≤ end) × (end ≤ length out.old) }
+    ensures written { take (t + length xs.now) out.new ≡ take t out.old ++ xs.now }
+    ensures kept { drop end out.new ≡ drop end out.old }
+{
+    let tail = out.split_at_mut(t).1;
+    tail.split_at_mut(xs.len()).0.copy_from_slice(xs);
+}
+
+#[inline]
+fn repeat(out: &mut [u8], t: usize, end: usize, m: usize, d: usize)
+    requires valid { (0 < d) × (d ≤ t) }
+    requires room { (t + m ≤ end) × (end ≤ length out.old) }
+    ensures written { take (t + m) out.new ≡ copy m d (take t out.old) }
+    ensures kept { drop end out.new ≡ drop end out.old }
+{
+    for i in 0..m {
+        let b = out[t + i - d];
+        exact(out, t + i, end, &[b]);
+    }
+}
+
+fn transfer(out: &mut [u8], xs: &[u8], s: &[usize; 13], l: usize, d: usize, m: usize)
+    requires {
+        (specs.slot s.now 4 + 16 ≤ length xs.now) × (l ≤ 16) ×
+               (specs.slot s.now 5 + l + specs.width m ≤ length out.old) ×
+               (specs.allowed m d ≡ true) ×
+               (d ≤ specs.slot s.now 5 + l)
+    }
+    ensures {
+        let t = specs.slot s.now 5 in
+        let a = splice out.old t (take 16 (drop (specs.slot s.now 4) xs.now)) in
+        let c = t + l in
+        out.new ≡ specs.matched a c m d
+    }
+{
+    let t = s[5];
+    let at = t + l;
+    let dst = out.split_at_mut(t).1.split_at_mut(16).0;
+    dst.copy_from_slice(xs.split_at(s[4]).1.split_at(16).0);
+    if m <= 32 {
+        core::slice::copy_run(out, at - d, at, 32);
+    } else {
+        repeat(out, at, at + m, m, d);
+    }
+}
+
+fn step(rows: &[u64], span: &[u8], out: &mut [u8], xs: &[u8], s: &mut [usize; 13]) -> bool
+    requires ready { specs.Ready rows.now span.now out.old xs.now s.old }
+    requires more { 0 < specs.slot s.old 7 }
+    ensures exact { result ≡ false → specs.prefix rows.now span.now out.old xs.now s.old ≡ (out.new, s.new) }
+    ensures next {
+        result ≡ true → specs.prefix rows.now span.now out.old xs.now s.old ≡
+                                      specs.prefix rows.now span.now out.new xs.now s.new
+    }
+    ensures valid { result ≡ true → specs.Ready rows.now span.now out.new xs.now s.new }
+    ensures progress { result ≡ true → specs.slot s.new 7 < specs.slot s.old 7 }
+{
+    let p = s[0];
+    let u = s[4];
+    let t = s[5];
+    let n = s[7];
+    if p < 128 || u + 16 > xs.len() { return false; }
+    let a = index(rows, 0, s[1]);
+    let b = index(rows, 1, s[2]);
+    let c = index(rows, 2, s[3]);
+    if a % 64 + b % 64 + c % 64 == 0 { return false; }
+    let (l, sl, pl) = read(span, p, 0, a);
+    let (m, sm, pm) = read(span, pl, 1, b);
+    let (v, sd, q) = read(span, pm, 2, c);
+    let prev = s[6];
+    let d = if v == 0 { prev } else { v };
+    let w: usize = if m <= 32 { 32 } else { m };
+    let ok = if m <= 32 { m <= d } else { d >= 32 };
+    prove! { specs.packet rows.now span.now s.old ≡ (q,sl,sm,sd,l,m,d) };
+    if l <= 16 && m > 0 && ok && d <= t + l && t + l + w <= out.len() {
+        transfer(out, xs, s, l, d, m);
+        *s = [q, sl, sm, sd, u + l, t + l + m, d, n - 1, 0, 0, 0, 0, 0];
+        return true;
+    }
+    *s = [q, sl, sm, sd, u, t, prev, n, 1, l, m, d, p];
+    false
+}
+
+pub asm fn prefix(rows: &[u64], span: &[u8], out: &mut [u8], xs: &[u8], s: &mut [usize; 13])
+    requires { specs.Ready rows.now span.now out.old xs.now s.old }
+    ensures { (out.new,s.new) ≡ specs.prefix rows.now span.now out.old xs.now s.old }
+    for "x86-64-v3" {
+        machine_code [
+            mov rcx (at rsp 16),
+            vmovq xmm0 rbx,
+            vmovq xmm1 rbp,
+            vmovq xmm2 r12,
+            vmovq xmm3 r13,
+            vmovq xmm4 r14,
+            vmovq xmm5 r15,
+            sub r9 (imm 32),
+            add rcx (at rsp 8),
+            sub rcx (imm 16),
+            vmovq xmm11 r9,
+            vmovq xmm12 rcx,
+            mov rsi (at rsp 24),
+            mov r9 (at rsi 0),
+            mov r12 (at rsi 8),
+            mov r13 (at rsi 16),
+            mov r14 (at rsi 24),
+            mov rbx (at rsi 32),
+            add rbx (at rsp 8),
+            mov rbp (at rsi 40),
+            mov rax (at rsi 48),
+            vmovq xmm9 rax,
+            mov rax (at rsi 56),
+            vmovq xmm10 rax,
+            cmp rax (imm 0),
+            je 9,
+            label 1,
+            cmp r9 (imm 128),
+            jb 9,
+            vmovq rcx xmm12,
+            cmp rbx rcx,
+            ja 9,
+            label 2,
+            mov rsi (indexed rdi r12 8 0),
+            mov rax (indexed rdi r13 8 512),
+            mov r15 (indexed rdi r14 8 1024),
+            lea rcx (indexed rsi rax 1 0),
+            add rcx r15,
+            and rcx (imm 63),
+            je 9,
+            label 3,
+            mov r10 r9,
+            sub r10 (imm 57),
+            vmovq xmm6 r9,
+            sub r9 rcx,
+            mov r11 r10,
+            shr r10 3,
+            and r11 (imm 7),
+            add r11 (imm 57),
+            mov r10 (indexed rdx r10 1 0),
+            label 4,
+            sub r11 rsi,
+            shrx rcx r10 r11,
+            mov r12d esi,
+            shr r12d 6,
+            shr rsi 38,
+            pdep r12 rcx r12,
+            add r12 rsi,
+            mov esi r12d,
+            shr r12 18,
+            and esi (imm 262143),
+            label 5,
+            sub r11 rax,
+            shrx rcx r10 r11,
+            mov r13d eax,
+            shr r13d 6,
+            shr rax 38,
+            pdep r13 rcx r13,
+            add r13 rax,
+            mov eax r13d,
+            shr r13 18,
+            and eax (imm 262143),
+            label 6,
+            sub r11 r15,
+            shrx rcx r10 r11,
+            mov r14d r15d,
+            shr r14d 6,
+            shr r15 38,
+            pdep r14 rcx r14,
+            add r14 r15,
+            mov r15d r14d,
+            shr r14 18,
+            and r15d (imm 262143),
+            vmovq rcx xmm9,
+            cmove r15 rcx,
+            label 7,
+            cmp rsi (imm 16),
+            ja 14,
+            cmp rax (imm 0),
+            je 14,
+            lea rcx (indexed rbp rsi 1 0),
+            mov r10 rcx,
+            sub r10 r15,
+            jb 14,
+            vmovq r11 xmm11,
+            cmp rax (imm 32),
+            ja 11,
+            cmp rax r15,
+            ja 14,
+            cmp rcx r11,
+            ja 14,
+            label 8,
+            vmovups xmm13 (at rbx 0),
+            vmovups (indexed r8 rbp 1 0) xmm13,
+            add rbx rsi,
+            vmovups ymm14 (indexed r8 r10 1 0),
+            vmovups (indexed r8 rcx 1 0) ymm14,
+            label 10,
+            lea rbp (indexed rax rcx 1 0),
+            vmovq xmm9 r15,
+            vmovq rax xmm10,
+            sub rax (imm 1),
+            vmovq xmm10 rax,
+            jne 1,
+            jmp 9,
+            label 11,
+            cmp r15 (imm 32),
+            jb 14,
+            add r11 (imm 32),
+            sub r11 rcx,
+            jb 14,
+            cmp rax r11,
+            ja 14,
+            label 15,
+            vmovups xmm13 (at rbx 0),
+            vmovups (indexed r8 rbp 1 0) xmm13,
+            add rbx rsi,
+            mov rbp rcx,
+            lea r11 (indexed rcx rax 1 0),
+            sub r11 (imm 32),
+            label 12,
+            vmovups ymm14 (indexed r8 r10 1 0),
+            vmovups (indexed r8 rbp 1 0) ymm14,
+            add r10 (imm 32),
+            add rbp (imm 32),
+            cmp rbp r11,
+            jb 12,
+            label 13,
+            mov r10 r11,
+            sub r10 r15,
+            vmovups ymm14 (indexed r8 r10 1 0),
+            vmovups (indexed r8 r11 1 0) ymm14,
+            jmp 10,
+            label 14,
+            mov rcx (at rsp 24),
+            mov (at rcx 72) rsi,
+            mov (at rcx 80) rax,
+            mov (at rcx 88) r15,
+            vmovq r11 xmm6,
+            mov (at rcx 96) r11,
+            mov rax (imm 1),
+            mov (at rcx 64) rax,
+            label 9,
+            mov rsi (at rsp 24),
+            mov (at rsi 0) r9,
+            mov (at rsi 8) r12,
+            mov (at rsi 16) r13,
+            mov (at rsi 24) r14,
+            sub rbx (at rsp 8),
+            mov (at rsi 32) rbx,
+            mov (at rsi 40) rbp,
+            vmovq rax xmm9,
+            mov (at rsi 48) rax,
+            vmovq rcx xmm10,
+            mov (at rsi 56) rcx,
+            vmovq rbx xmm0,
+            vmovq rbp xmm1,
+            vmovq r12 xmm2,
+            vmovq r13 xmm3,
+            vmovq r14 xmm4,
+            vmovq r15 xmm5,
+            vzeroupper,
+            ret
+        ]
+    }
+{
+    'commands: while s[7] != 0 {
+        if !step(rows, span, out, xs, s) { return; }
+    }
+}

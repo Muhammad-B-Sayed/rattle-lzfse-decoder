@@ -1,0 +1,128 @@
+-- All bit fields are natural numbers. The payload is an isolated suffix
+-- of one LZVN block, so a following frame cannot supply a missing operand.
+from RattleGenerated.Prelude use
+    Ok, Err, Result, refl, cond, eqb, ltb, length, ℕ, ◌*◌, ◌+◌, ◌%◌, ◌/◌, ◌≤◌, ◌<◌,
+    ◌&&◌, ◌||◌, ◌≡◌, ⊤
+from Rattle.wire.types use Reason
+from Rattle.format.types use opcode-Family as Family, opcode-Instruction as Instruction
+from Rattle.format.specs.Layout use Bytes
+from native.List use get_or
+
+abbrev pub partition : ℕ → Family
+partition op =
+    cond (eqb op 6) Family.End
+    (cond (eqb op 14 || eqb op 22) Family.Nop
+    (cond (eqb (op / 16) 7 || eqb (op / 16) 13) Family.Invalid
+    (cond (eqb (op / 16) 14) Family.Literal
+    (cond (eqb (op / 16) 15) Family.Match
+    (cond (eqb (op / 32) 5) Family.Medium
+    (cond (eqb (op % 8) 7) Family.Large
+    (cond (eqb (op % 8) 6) (cond (ltb op 64) Family.Invalid Family.Previous)
+        Family.Small)))))))
+
+abbrev pub token : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Instruction
+token op width l m source d = record {
+    opcode = op; width = width; literals = l; matches = m; source = source; distance = d;
+  }
+
+abbrev pub width : Family → ℕ → ℕ
+width Family.Small _ = 2
+width Family.Medium _ = 3
+width Family.Large _ = 3
+width Family.Literal op = cond (eqb (op % 16) 0) 2 1
+width Family.Match op = cond (eqb (op % 16) 0) 2 1
+width Family.End _ = 8
+width _ _ = 1
+
+abbrev pub amount : ℕ → ℕ → ℕ
+amount op q = cond (eqb (op % 16) 0) (16 + q) (op % 16)
+
+abbrev pub fields : Family → ℕ → ℕ → ℕ → ℕ → Instruction
+fields Family.Small op q w d = token op 2 (op / 64) (3 + op / 8 % 8) 1 (op % 8 * 256 + q)
+fields Family.Large op q w d = token op 3 (op / 64) (3 + op / 8 % 8) 1 w
+fields Family.Medium op q w d = token op 3 (op / 8 % 4) (3 + 4 * (op % 8) + w % 4) 1 (w / 4)
+fields Family.Previous op q w d = token op 1 (op / 64) (3 + op / 8 % 8) 2 d
+fields Family.Literal op q w d = token op (width Family.Literal op) (amount op q) 0 0 d
+fields Family.Match op q w d = token op (width Family.Match op) 0 (amount op q) 2 d
+fields Family.End op q w d = token op 8 0 0 3 d
+fields _ op q w d = token op 1 0 0 0 d
+
+abbrev pub Read : Type 0
+Read = Result Instruction Reason
+
+abbrev pub distance : ℕ → Instruction → Read
+distance written i =
+    cond (eqb i.matches 0) (Ok i)
+    (cond (eqb i.distance 0)
+       (cond (eqb i.source 2) (Err Reason.UnsetDistance) (Err Reason.ZeroDistance))
+    (cond (ltb (written + i.literals) i.distance) (Err Reason.FarDistance) (Ok i)))
+
+-- One ordering of the checks for every non-end family.
+abbrev pub check : ℕ → ℕ → ℕ → Instruction → Read
+check remaining left written i =
+    let used = i.width + i.literals in
+    cond (ltb remaining used) (Err Reason.ShortLiteral)
+    (cond (eqb remaining used) (Err Reason.MissingEnd)
+    (cond (ltb left i.literals) (Err Reason.LiteralOverrun)
+    (cond (ltb left (i.literals + i.matches)) (Err Reason.MatchOverrun)
+      (distance written i))))
+
+abbrev pub finish : ℕ → ℕ → ℕ → Read
+finish n left d =
+    cond (ltb n 8) (Err Reason.ShortEnd)
+    (cond (ltb 8 n) (Err Reason.EarlyEnd)
+    (cond (eqb left 0) (Ok (token 6 8 0 0 3 d)) (Err Reason.RawCount)))
+
+abbrev pub operands : Family → ℕ → Bytes → ℕ → ℕ → ℕ → Read
+operands family op x left written d =
+    let q = get_or x 1 0 in
+    let w = q + 256 * get_or x 2 0 in
+    cond (ltb (length x) (width family op)) (Err Reason.ShortOperand)
+        (check (length x) left written (fields family op q w d))
+
+abbrev pub dispatch : Family → ℕ → Bytes → ℕ → ℕ → ℕ → Read
+dispatch Family.Invalid _ _ _ _ _ = Err Reason.Undefined
+dispatch Family.End _ x left _ d = finish (length x) left d
+dispatch k op x left written d = operands k op x left written d
+
+unfoldable pub read : Bytes → ℕ → ℕ → ℕ → Read
+read x left written d =
+    let op = get_or x 0 0 in
+    cond (eqb (length x) 0) (Err Reason.MissingEnd)
+        (dispatch (partition op) op x left written d)
+
+abbrev pub Valid : ℕ → ℕ → ℕ → Read → Type 0
+Valid _ _ _ (Err _) = ⊤
+Valid n left written (Ok i) =
+    (0 < i.width) × (i.width + i.literals ≤ n)
+    × (i.literals + i.matches ≤ left)
+    × (i.distance ≤ written + i.literals)
+    × (0 < i.matches → 0 < i.distance)
+    × (i.source ≡ 3 → (left ≡ 0) × (i.width ≡ n))
+
+pub reveal : (x : Bytes) (left written d : ℕ)
+    → read x left written d ≡ cond (eqb (length x) 0) (Err Reason.MissingEnd)
+        (dispatch (partition (get_or x 0 0)) (get_or x 0 0) x left written d)
+unfolding read
+reveal x left written d = refl
+
+-- Positivity is independent of the machine bounds on histories.
+pub advances : (x : Bytes) (left written d : ℕ) (i : Instruction)
+    → read x left written d ≡ Ok i → (0 < length x) × (0 < i.width)
+unfolding read
+advances x left written d i ok =
+    let op = get_or x 0 0 in
+    let nonempty : 0 < length x = grind in
+    let r : dispatch (partition op) op x left written d ≡ Ok i = grind in
+    (nonempty, go (partition op) op r)
+  where
+    go : (k : Family) (op : ℕ) → dispatch k op x left written d ≡ Ok i → 0 < i.width
+    go Family.Invalid _ h = absurd cc
+    go Family.End _ h = grind
+    go Family.Nop op h = grind
+    go Family.Small op h = grind
+    go Family.Large op h = grind
+    go Family.Medium op h = grind
+    go Family.Literal op h = grind
+    go Family.Match op h = grind
+    go Family.Previous op h = grind

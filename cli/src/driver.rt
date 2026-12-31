@@ -1,0 +1,162 @@
+//! Both binaries use the same I/O. Each crate root imports its own decode.
+
+use std::env;
+use std::ffi::OsString;
+use std::fs::{File, OpenOptions};
+use std::io::{self, Error, ErrorKind, Read, Write};
+use std::os::fd::FromRawFd;
+use std::os::unix::fs::MetadataExt;
+use body::Batch;
+use wire::{Reason, Row};
+
+const STDERR: u32 = 2;
+
+#[unconfined]
+fn read(path: &[u8]) -> io::Result<(File, Vec<u8>)> {
+    let mut file = File::open(OsString::from_vec(path.to_vec()))?;
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    Ok((file, bytes))
+}
+
+#[unconfined]
+fn decode_file(input: &[u8], output: &[u8], budget: usize) -> io::Result<Option<(Reason, usize)>> {
+    let (source, bytes) = read(input)?;
+    let decoded = match crate::decode(&bytes, budget) {
+        Err(error) => return Ok(Some(error)),
+        Ok(data) => data,
+    };
+
+    // Open without truncating. Check the very handles used to read and write.
+    let mut options = OpenOptions::new();
+    options.write(true).create(true);
+    let mut target = options.open(OsString::from_vec(output.to_vec()))?;
+    let from = source.metadata()?;
+    let to = target.metadata()?;
+    if from.dev() == to.dev() && from.ino() == to.ino() {
+        return Err(Error::from(ErrorKind::InvalidInput));
+    }
+    source.close()?;
+    target.set_len(0)?;
+    target.write_all(&decoded)?;
+    target.close()?;
+    Ok(None)
+}
+
+#[unconfined]
+fn rows(file: &mut File, p: usize, kind: u8, table: &[Row]) -> io::Result<()> {
+    for i in 0..table.len() {
+        file.write_all(&render::table(p, kind, i, table[i]))?;
+    }
+    Ok(())
+}
+
+#[unconfined]
+fn print_batch(file: &mut File, batch: Batch) -> io::Result<()> {
+    match batch {
+        Batch::Empty => {}
+        Batch::Tables(f, b) => {
+            file.write_all(&render::frame(f))?;
+            for i in 0..b.counts.len() {
+                file.write_all(&render::frequency(f.start, i, b.counts[i]))?;
+            }
+            rows(file, f.start, 0, &b.l)?;
+            rows(file, f.start, 1, &b.m)?;
+            rows(file, f.start, 2, &b.d)?;
+            rows(file, f.start, 3, &b.x)?;
+        }
+        Batch::Commands(f, ls, cs) => {
+            file.write_all(&render::frame(f))?;
+            for &x in ls.as_slice() {
+                file.write_all(&render::literal(x))?;
+            }
+            for &c in cs.as_slice() {
+                file.write_all(&render::command(c))?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[unconfined]
+fn inspect_fse(file: &mut File, bytes: &[u8], budget: usize, mode: u8)
+    -> io::Result<Option<(Reason, usize)>>
+{
+    let mut history = Vec::new();
+    let mut p = 0usize;
+    loop {
+        if p > bytes.len() { return Err(Error::from(ErrorKind::InvalidInput)); }
+        let (status, batch) = format::inspect::step(bytes.split_at(p).1, p, &mut history, budget, mode);
+        print_batch(file, batch)?;
+        match status {
+            Err(e) => return Ok(Some(e)),
+            Ok(None) => return Ok(None),
+            Ok(Some(q)) => p = q,
+        }
+    }
+}
+
+#[unconfined]
+fn inspect(input: &[u8], mode: u8, budget: usize) -> io::Result<Option<(Reason, usize)>> {
+    let (source, bytes) = read(input)?;
+    source.close()?;
+
+    // This single-threaded command owns stdout. No other handle is live and
+    // no buffered printing is used. Check close before reporting a codec error.
+    let mut stdout = unsafe { File::from_raw_fd(1) };
+    let error = match mode {
+        2 => {
+            let (records, issue) = format::ops(&bytes, budget);
+            for &op in records.as_slice() {
+                stdout.write_all(&render::instruction(op))?;
+            }
+            issue
+        }
+        1 => {
+            let (frames, issue) = format::frames(&bytes);
+            for &frame in frames.as_slice() {
+                stdout.write_all(&render::frame(frame))?;
+            }
+            issue
+        }
+        3 | 4 => inspect_fse(&mut stdout, &bytes, budget, mode)?,
+        _ => return Err(Error::from(ErrorKind::InvalidInput)),
+    };
+    stdout.close()?;
+    Ok(error)
+}
+
+#[unconfined]
+fn report(status: u8, message: &[u8]) -> u8 {
+    match io::write_all(STDERR, message) {
+        Ok(()) => status,
+        Err(_) => 3,
+    }
+}
+
+#[unconfined]
+pub fn main() -> u8 {
+    let mut argv = env::args();
+    let _program = argv.next_bytes();
+    let command = argv.next_bytes();
+    let input = argv.next_bytes();
+    let output = argv.next_bytes();
+    let flag = argv.next_bytes();
+    let value = argv.next_bytes();
+    let extra = argv.next_bytes().is_some();
+
+    let parsed = args::parse(command, input, output, flag, value, extra);
+    let result = match (parsed, input, output) {
+        (Some((0, budget)), Some(src), Some(dst)) => decode_file(src, dst, budget),
+        (Some((mode, budget)), Some(src), _) => inspect(src, mode, budget),
+        _ => return report(2, b"USAGE\n"),
+    };
+    match result {
+        Err(_) => report(3, b"IO\n"),
+        Ok(None) => 0,
+        Ok(Some((reason, offset))) => {
+            let (status, message) = render::error(reason, offset);
+            report(status, &message)
+        }
+    }
+}

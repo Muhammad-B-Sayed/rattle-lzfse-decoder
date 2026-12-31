@@ -1,0 +1,17 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "grouped",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//format/dictionary",
+        "//packed",
+        "//packedbook",
+        "//format/steps",
+        "//format/triples",
+        "//tables",
+        "//window",
+        "//wire",
+        "@rattle//library/std",
+    ],
+)

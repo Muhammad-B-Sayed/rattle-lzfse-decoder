@@ -1,0 +1,16 @@
+from RattleGenerated.Prelude use ThisTarget
+mod ForTests ⦃this_target : ThisTarget⦄ where
+
+from Rattle.args.crate.needs use tests-leading_zeros-assert!abort-else-matches-allowed-goal
+from Rattle.args.specs use decimal
+from RattleGenerated.Prelude use Some, refl, ◌≡◌
+from native.List use replicate, set
+
+-- The array literal in the test is an opaque replicate until opened here.
+padded_one : decimal (set (replicate 101 48) 100 49) ≡ Some 1
+unfolding replicate
+padded_one = refl
+
+pub tests-leading_zeros-assert!abort-else-matches-allowed {𝓁} :
+    tests-leading_zeros-assert!abort-else-matches-allowed-goal {𝓁}
+tests-leading_zeros-assert!abort-else-matches-allowed known = grind_qf padded_one

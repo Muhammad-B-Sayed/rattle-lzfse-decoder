@@ -1,0 +1,70 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use inl, inr, bit_and, ℕ, ◌+◌, ◌*◌, ◌-◌, ◌%◌, ◌/◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, ◌^◌
+from Rattle.backward.specs use aligned, bits, bits-bound, split, join
+from Rattle.lmd.specs use Words, Good, slot, expand, packed, delta
+from RattleAssembly.State use joined, size8
+from Rattle.lmd.crate.proofs.Field use row, decoded
+from Rattle.lmd.crate.proofs.Read use count, output, field
+from Rattle.tables.specs use max_bits
+from native.Bits use bit_and-two-pow-sub-one
+from native.List use length
+from native.Nat use mod-one
+from std.Path use refl, ap, sym, ◌∙◌
+
+abbrev pub offset : ℕ → ℕ
+offset p = (p - 57) / 8
+
+pub open_window : (span : Words) (p : ℕ) → 64 ≤ p → p ≤ 8 * length span → p < 2 ^ 64 →
+    let t = (p + 2 ^ 64 - 57) % 2 ^ 64 in
+    let j = offset p in
+    let a = ((bit_and t 7 % 2 ^ 64) + 57) % 2 ^ 64 in
+    (j + 8 ≤ length span) × (t / 8 ≡ j) × (57 ≤ a) × (a ≤ 64) × (8 * j + a ≡ p)
+open_window span p lo hi word = omega (bit_and-two-pow-sub-one 3 ((p + 2 ^ 64 - 57) % 2 ^ 64))
+
+-- Join exactly the bytes in the original stream. High bits above the
+-- initial cursor can be nonzero after the first group.
+pub word : (span : Words) (j n : ℕ) (mem : ℕ → ℕ) →
+    ((i : ℕ) → mem i ≡ slot span i) →
+    joined size8 n (λ i. mem (j + i)) ≡ bits span (8 * j) (8 * n)
+unfolding joined
+word span j zero mem same = refl
+word span j (suc n) mem same =
+    let hi = 8 * j + 8 * n in
+    let byte : bits span hi 8 ≡ mem (j + n) % 256 =
+        aligned span hi 8 omega omega ∙ ap (λ i. slot span i % 256) (show j n)
+        ∙ ap (λ x. x % 256) (sym (same (j + n))) in
+    let widen : 8 * suc n ≡ 8 * n + 8 = omega in
+    rw (widen, join span (8 * j) (8 * n) 8, byte, word span j n mem same)
+  where
+    show : (a b : ℕ) → (8 * a + 8 * b) / 8 ≡ a + b
+    show a b = omega
+
+
+-- One SHRX/PDEP/ADD. The caller provides the true position p as well
+-- as the wraparound subtraction register a. Only its low six bits count.
+pub transition : (span : Words) (j a p k x : ℕ) →
+    k < 3 → Good k x → 8 * j + max_bits k ≤ p → p ≤ 8 * j + 64 →
+    a % 64 ≡ (p - 8 * j) % 64 →
+    let v = output (bits span (8 * j) 64) a x in
+    let next = delta span p k x in
+    (v < 2 ^ 26)
+    × (v % 262144 ≡ next.0)
+    × (v / 262144 ≡ next.1)
+    × (count a x % 64 ≡ (next.2 - 8 * j) % 64)
+    × (p - max_bits k ≤ next.2) × (next.2 ≤ p)
+transition span j a p k x kind good lo hi aligned =
+    let r = expand k x in
+    let n = r.width + r.extra in
+    let w = bits span (8 * j) 64 in
+    let y = p - 8 * j - n in
+    let h = row k r kind good.0 in
+    let size : x % 64 ≡ n = omega (h.1,good.1) in
+    let same : count a x % 64 ≡ y % 64 = omega good.0.3 in
+    let at : 8 * j + y ≡ p - n = omega good.0.3 in
+    let z = w / 2 ^ (count a x % 64) in
+    let eq : z % 2 ^ n ≡ bits span (p - n) n =
+        rw same (field span (8 * j) y n (omega good.0.3) ∙ ap (λ q. bits span q n) at) in
+    let split = decoded k r z kind good.0 in
+    let valid : output w a x < 2 ^ 26 = grind_qf (split.0,good.1) in
+    (valid,grind_qf (split.1,good.1,eq,size),
+           grind_qf (split.2,good.1,eq,size),omega good.0.3,omega good.0.3,omega)

@@ -1,0 +1,68 @@
+//! Validate counts, then construct all four alphabets from the current block.
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::{Frame, Reason, Row};
+
+ghost { use Rattle.tables.specs as model };
+
+#[derive(Drop)]
+pub struct Book {
+    pub counts: Vec<u16>,
+    pub l: Vec<Row>,
+    pub m: Vec<Row>,
+    pub d: Vec<Row>,
+    pub x: Vec<Row>,
+}
+
+fn table(w: &[u16], kind: u8, scalar: bool) -> Vec<Row>
+    requires alphabet { kind < 4 }
+    requires size { length w.now ≡ model.symbols kind }
+    requires sum { model.valid w.now kind ≡ true }
+    ensures exact { result ≡ model.build w.now kind }
+    ensures bounded { specs.Table kind result }
+{
+    if scalar { tables::scalar(w, kind) } else { tables::reference(w, kind) }
+}
+
+fn make(counts: Vec<u16>, at: usize, scalar: bool) -> Result<Book, (Reason, usize)>
+    requires { length counts ≡ 360 }
+    ensures exact { result ≡ specs.sums at counts }
+    ensures bounded { (b : types.Book) → result ≡ Ok b → specs.Good b }
+{
+    let (lc, rest) = counts.as_slice().split_at(20);
+    let (mc, dm) = rest.split_at(20);
+    let (dc, xc) = dm.split_at(64);
+    if !tables::valid(lc, 0) { return Err((Reason::LSum, at)); }
+    if !tables::valid(mc, 1) { return Err((Reason::MSum, at)); }
+    if !tables::valid(dc, 2) { return Err((Reason::DSum, at)); }
+    if !tables::valid(xc, 3) { return Err((Reason::LiteralSum, at)); }
+    let l = table(lc, 0, scalar);
+    let m = table(mc, 1, scalar);
+    let d = table(dc, 2, scalar);
+    let x = table(xc, 3, scalar);
+    Ok(Book { counts, l, m, d, x })
+}
+
+pub fn read(f: Frame, bytes: &[u8], scalar: bool) -> Result<Book, (Reason, usize)>
+    requires span { f.freq_start + length bytes.now ≤ 18446744073709551615 }
+    requires fixed { (f.tag ≡ 50) ⊎ (length bytes.now ≡ 720) }
+    ensures exact { result ≡ specs.read f bytes.now }
+    ensures ready { specs.Admitted f result }
+{
+    match steps::header(f.fields) {
+        Err(e) => return Err((e, f.start)),
+        Ok(_) => {}
+    }
+    let counts = weights::decode(bytes, f.tag == b'2', f.freq_start)?;
+    make(counts, f.freq_start, scalar)
+}
+
+pub fn lookup(rows: &[Row], kind: u8, i: usize) -> Row
+    requires alphabet { specs.Table kind rows.now }
+    requires index { i < length rows.now }
+    ensures exact { result ≡ specs.lookup rows.now i }
+    ensures bounded { model.Bounds kind result }
+{
+    rows[i]
+}

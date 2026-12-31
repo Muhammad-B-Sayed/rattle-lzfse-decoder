@@ -1,0 +1,25 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.copies.crate.given {𝓁} as given
+from Rattle.copies.specs use copy
+from RattleGenerated.Prelude use length, ◌++◌, ◌+◌, ◌-◌, ◌≡◌
+
+abbrev pub append : given.append-given
+append = record {
+  loop-b = λ now. now.out.old ++ now.b-iterator ≡ now.args.out.old ++ now.args.xs.now;
+}
+
+abbrev pub forward : given.forward-given
+forward = record {
+  loop-i = λ now.
+      (length now.out.old ≡ length now.args.out.old + now.i)
+      × (now.out.old ≡ copy now.i now.d now.args.out.old);
+}
+
+abbrev pub periodic : given.periodic-given
+periodic = record {
+  loop-i = λ now.
+      (length now.out.old ≡ length now.args.out.old + now.i)
+      × (now.origin ≡ length now.args.out.old - now.d)
+      × (now.out.old ≡ copy now.i now.d now.args.out.old);
+}

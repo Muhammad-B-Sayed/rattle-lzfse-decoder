@@ -1,0 +1,79 @@
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.format.specs.Layout use Bytes, Parsed, Ordered, word, kind, raw, lzvn, simple
+from Rattle.format.types use BlockKind
+from Rattle.wire.types use Reason, Frame, Fields
+from RattleGenerated.Prelude use Err, Ok
+use Rattle.headers.specs as header
+from native.Bool use eqb, ltb
+from native.List use length
+from std.Bool use cond
+from std.Path use ◌≡◌
+
+-- All three subranges are absolute and exclude the end.
+abbrev pub fse : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Fields → Parsed
+fse tag p left h a z raw_count literals commands fields =
+    let middle = h + literals in
+    let total = middle + commands in
+    cond (ltb left middle) (Err (Reason.ShortLiterals, p))
+      (cond (ltb left total) (Err (Reason.ShortLmd, p))
+        (Ok (record {
+            tag = tag; start = p; header_end = p + h; payload_end = p + total;
+            raw = raw_count; freq_start = p + a; freq_end = p + z;
+            split = p + middle; fields = fields;
+        })))
+
+abbrev pub v1 : ℕ → Bytes → Parsed
+v1 p x =
+    let literals = word x 20 in
+    let commands = word x 24 in
+    let size = literals + commands in
+    cond (ltb (length x) 772) (Err (Reason.ShortHeader, p))
+      (cond (ltb 4294967295 size) (Err (Reason.PayloadOverflow, p))
+      (cond (eqb size (word x 8))
+        (fse 49 p (length x) 772 50 770 (word x 4) literals commands (header.v1 x))
+        (Err (Reason.PayloadTotal, p))))
+
+abbrev pub v2 : ℕ → Bytes → Parsed
+v2 p x =
+    let h = word x 24 in
+    let sizes = header.sizes_v2 x in
+    cond (ltb (length x) 32) (Err (Reason.ShortHeader, p))
+      (cond (ltb h 32) (Err (Reason.HeaderSize, p))
+      (cond (ltb (length x) h) (Err (Reason.ShortHeader, p))
+        (fse 50 p (length x) h 32 h (word x 4) sizes.0 sizes.1 (header.v2 x))))
+
+abbrev pub dispatch : BlockKind → ℕ → Bytes → Parsed
+dispatch BlockKind.Invalid p x = Err (Reason.BadTag, p)
+dispatch BlockKind.EndOfStream p x =
+    cond (eqb (length x) 4) (Ok (simple 36 p 4 0 0)) (Err (Reason.Trailing, p + 4))
+dispatch BlockKind.Uncompressed p x = raw p x
+dispatch BlockKind.Lzvn p x = lzvn p x
+dispatch BlockKind.LzfseV1 p x = v1 p x
+dispatch BlockKind.LzfseV2 p x = v2 p x
+
+abbrev pub frame : ℕ → Bytes → Parsed
+frame p x =
+    cond (eqb (length x) 0) (Err (Reason.MissingEos, p))
+      (cond (ltb (length x) 4) (Err (Reason.ShortTag, p))
+        (dispatch (kind (word x 0)) p x))
+
+pub unique : (p : ℕ) (x : Bytes) (f g : Frame) → frame p x ≡ Ok f → frame p x ≡ Ok g
+    → f.payload_end ≡ g.payload_end
+unique p x f g one two = cc
+
+-- This lemma also applies to arbitrary mathematical lists, without a machine limit.
+pub advances : (p : ℕ) (x : Bytes) (f : Frame) → frame p x ≡ Ok f
+    → (p < f.payload_end) × (f.payload_end ≤ p + length x)
+advances p x f good =
+    let full : 4 ≤ length x = grind in
+    let h : dispatch (kind (word x 0)) p x ≡ Ok f = grind in
+    go (kind (word x 0)) full h
+  where
+    go : (k : BlockKind) → 4 ≤ length x → dispatch k p x ≡ Ok f
+        → (p < f.payload_end) × (f.payload_end ≤ p + length x)
+    go BlockKind.Invalid size ok = absurd cc
+    go BlockKind.EndOfStream size ok = grind
+    go BlockKind.Uncompressed size ok = grind
+    go BlockKind.Lzvn size ok = grind
+    go BlockKind.LzfseV1 size ok = grind
+    go BlockKind.LzfseV2 size ok = grind

@@ -1,0 +1,28 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+load("//:variants.bzl", "VARIANTS")
+
+rattle_binary(
+    name = "scalar",
+    deps = [
+        "//render",
+        "//sliced",
+        "@rattle//library/std",
+    ],
+    fallback = False,
+    o3 = True,
+    processor = "x86-64-v3",
+    whole_program = True,
+)
+
+[
+    rattle_binary(
+        name = v.tag,
+        root = "src/main.rt",
+        deps = ["//render", "//sliced:sliced." + v.tag, "@rattle//library/std"],
+        fallback = False,
+        o3 = True,
+        processor = v.processor,
+        whole_program = True,
+    )
+    for v in VARIANTS
+]

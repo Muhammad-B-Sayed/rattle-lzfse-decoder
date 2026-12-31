@@ -1,0 +1,189 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Extract {𝓁} ⦃this_target : ThisTarget⦄ where
+from RattleGenerated.Prelude use
+    length, bit_and, eqb, cond, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌
+from Rattle.backward.specs use bits
+from Rattle.lmd.specs use Words, Packet, slot, Table, Good, Cursor, packet, delta, total
+from Rattle.lmd.crate.proofs.Call {𝓁} use Call, At, Core, Start, Fixed, Loaded, Holds
+from Rattle.lmd.crate.proofs.Window use open_window, offset, word, transition
+from Rattle.lmd.crate.proofs.Read use output, count
+from Rattle.lmd.crate.proofs.Field use row
+from Rattle.tables.specs use max_bits
+from RattleAssembly.Proofs.Running use Contents, run, within
+from RattleAssembly.Scalar use deposited
+from RattleAssembly.State use
+    Registers, lane, size64, r9, r10, r11, r12, r13, r14, r15, rax, rcx, rdi, rdx, rsi
+from native.Bits use bit_and-two-pow-sub-one
+from std.Path use refl, ap, sym, ◌∙◌
+
+-- These expressions follow the operand order and truncations of the machine.
+abbrev result : ℕ → ℕ → ℕ → ℕ
+result w a x =
+    (deposited 64 (w / 2 ^ (count a x % 64)) (x % 2 ^ 32 % 2 ^ 32 / 64)
+     + x / 2 ^ 38) % 2 ^ 64
+
+abbrev low : ℕ → ℕ
+low v = bit_and (v % 2 ^ 32 % 2 ^ 32) 262143
+
+field : (span : Words) (j p k w a x : ℕ) →
+    k < 3 → Good k x → 8 * j + max_bits k ≤ p → p ≤ 8 * j + 64 →
+    a % 64 ≡ (p - 8 * j) % 64 → w ≡ bits span (8 * j) 64 →
+    let v = result w a x in
+    let next = delta span p k x in
+    (low v ≡ next.0) × (v / 262144 ≡ next.1)
+    × (count a x % 64 ≡ (next.2 - 8 * j) % 64)
+    × (p - max_bits k ≤ next.2) × (next.2 ≤ p)
+field span j p k w a x kind good lo hi aligned bits_ok =
+    let h = transition span j a p k x kind good lo hi aligned in
+    let m : x % 2 ^ 32 % 2 ^ 32 / 64 ≡ x % 2 ^ 32 / 64 = omega in
+    let v = result w a x in
+    let eq : v ≡ output (bits span (8 * j) 64) a x = rw (bits_ok,m) (omega h.0) in
+    let mask = bit_and-two-pow-sub-one 18 (v % 2 ^ 32 % 2 ^ 32) in
+    (omega (h.0,h.1,mask), omega h.2, h.3,h.4,h.5)
+
+mod _ (it : Call) (state : Words) (j : ℕ) where
+  abbrev Stream : ℕ → Registers → Type 0
+  Stream p s =
+      Core it state s
+      × (s.general r9 ≡ slot state 0 - total it.rows state)
+      × (lane size64 0 (s.vector 6) ≡ slot state 0)
+      × (s.general r10 ≡ bits it.span (8 * j) 64)
+      × (s.general r11 % 64 ≡ (p - 8 * j) % 64)
+      × (p ≤ 8 * j + 64)
+
+  abbrev a : ℕ
+  a = slot it.rows (slot state 1)
+  abbrev b : ℕ
+  b = slot it.rows (64 + slot state 2)
+  abbrev d : ℕ
+  d = slot it.rows (128 + slot state 3)
+  abbrev first : ℕ × ℕ × ℕ
+  first = delta it.span (slot state 0) 0 a
+  abbrev second : ℕ × ℕ × ℕ
+  second = delta it.span first.2 1 b
+  abbrev third : ℕ × ℕ × ℕ
+  third = delta it.span second.2 2 d
+
+  distance : (s : Registers) (c : Contents) →
+      Stream second.2 s → 8 * j + 23 ≤ second.2 →
+      (s.general rsi ≡ first.0) × (s.general r12 ≡ first.1)
+      × (s.general rax ≡ second.0) × (s.general r13 ≡ second.1) × (s.general r15 ≡ d) →
+      Good 2 d →
+      ((t : Registers) → Loaded it state (packet it.rows it.span state) t → At it 7 t c) →
+      At it 6 s c
+  unfolding packet
+  distance s c live enough regs ok later =
+      let good : Good 2 (s.general r15) = rw regs.4 ok in
+      let h = field it.span j second.2 2 (s.general r10) (s.general r11)
+                  (s.general r15) omega good enough live.5 live.4 live.3 in
+      let v = result (s.general r10) (s.general r11) (s.general r15) in
+      let val : low v ≡ third.0 = grind_qf (h.0,regs.4) in
+      let index : v / 262144 ≡ third.1 = grind_qf (h.1,regs.4) in
+      let pos : s.general r9 ≡ third.2 = omega live.1 in
+      run (later _ (live.0,pos,regs.1,regs.3,index,regs.0,regs.2,
+          rw (val,live.0.3),live.2))
+
+  match_length : (s : Registers) (c : Contents) →
+      Stream first.2 s → 8 * j + 40 ≤ first.2 →
+      (s.general rsi ≡ first.0) × (s.general r12 ≡ first.1)
+      × (s.general rax ≡ b) × (s.general r15 ≡ d) →
+      Good 1 b → Good 2 d →
+      ((t : Registers) → Loaded it state (packet it.rows it.span state) t → At it 7 t c) →
+      At it 5 s c
+  match_length s c live enough regs ok gd later =
+      let good : Good 1 (s.general rax) = rw regs.2 ok in
+      let h = field it.span j first.2 1 (s.general r10) (s.general r11)
+                  (s.general rax) omega good (omega) live.5 live.4 live.3 in
+      let v = result (s.general r10) (s.general r11) (s.general rax) in
+      let val : low v ≡ second.0 = grind_qf (h.0,regs.2) in
+      let index : v / 262144 ≡ second.1 = grind_qf (h.1,regs.2) in
+      run (distance _ c
+         ((live.0,live.1,live.2,live.3,grind_qf (h.2,regs.2),omega (live.5,regs.2,h.4)))
+         (omega (regs.2,h.3)) (regs.0,regs.1,val,index,regs.3) gd later)
+
+  pub literal_length : (s : Registers) (c : Contents) →
+      Stream (slot state 0) s → 8 * j + 57 ≤ slot state 0 →
+      (s.general rsi ≡ a) × (s.general rax ≡ b) × (s.general r15 ≡ d) →
+      Good 0 a → Good 1 b → Good 2 d →
+      ((t : Registers) → Loaded it state (packet it.rows it.span state) t → At it 7 t c) →
+      At it 4 s c
+  literal_length s c live enough regs ok gb gd later =
+      let good : Good 0 (s.general rsi) = rw regs.0 ok in
+      let h = field it.span j (slot state 0) 0 (s.general r10) (s.general r11)
+                  (s.general rsi) omega good omega live.5 live.4 live.3 in
+      let v = result (s.general r10) (s.general r11) (s.general rsi) in
+      let val : low v ≡ first.0 = grind_qf (h.0,regs.0) in
+      let index : v / 262144 ≡ first.1 = grind_qf (h.1,regs.0) in
+      run (match_length _ c
+         (live.0,live.1,live.2,live.3,grind_qf (h.2,regs.0),omega (live.5,regs.0,h.4))
+         (omega (regs.0,h.3)) (val,index,regs.1,regs.2) gb gd later)
+
+bound : (k x : ℕ) → k < 3 → Good k x → x % 64 ≤ max_bits k
+bound k x kind good = omega (good.0.3,good.1,(row k _ kind good.0).1)
+
+limit : (rows state : Words) → Table rows → slot state 1 < 64 → slot state 2 < 64 →
+    slot state 3 < 256 → total rows state ≤ 54
+limit rows state table l m d =
+    grind_qf (bound 0 _ omega (table.1 0 (slot state 1) omega l),
+           bound 1 _ omega (table.1 1 (slot state 2) omega m),
+           bound 2 _ omega (table.1 2 (slot state 3) omega d))
+
+sum_of : (rows state : Words) (mem : ℕ → ℕ) →
+    ((i : ℕ) → mem i ≡ slot rows i) → total rows state ≤ 54 →
+    let x = mem (slot state 1) in
+    let y = mem (64 + slot state 2) in
+    let z = mem (128 + slot state 3) in
+    bit_and (((x + y) % 2 ^ 64 + z) % 2 ^ 64) 63 ≡ total rows state
+sum_of rows state mem exact small =
+    let x = mem (slot state 1) in
+    let y = mem (64 + slot state 2) in
+    let z = mem (128 + slot state 3) in
+    omega (bit_and-two-pow-sub-one 6 (((x + y) % 2 ^ 64 + z) % 2 ^ 64),
+           exact (slot state 1), exact (64 + slot state 2), exact (128 + slot state 3))
+
+mod _ (it : Call) where
+  stream : (out state : Words) (s : Registers) (c : Contents) →
+      Cursor it.span (length it.out) (length it.xs) state → 128 ≤ slot state 0 →
+      Holds it out c → Start it state s →
+      (s.general rsi ≡ slot it.rows (slot state 1)) × (s.general rax ≡ slot it.rows (64 + slot state 2))
+      × (s.general r15 ≡ slot it.rows (128 + slot state 3)) × (s.general rcx ≡ total it.rows state) →
+      ((t : Registers) → Loaded it state (packet it.rows it.span state) t → At it 7 t c) →
+      At it 3 s c
+  unfolding lane
+  stream out state s c cursor enough holds start regs later =
+      let j = offset (slot state 0) in
+      let fits = it.fits in
+      let fixed = start.0.0 in
+      let t = open_window it.span (slot state 0) omega cursor.2 (omega (cursor.2,fits)) in
+      let old = start.1 in
+      let eq = word it.span j 8 (c 1) holds.1 in
+      let gl = it.table.1 0 (slot state 1) omega cursor.3 in
+      let gm = it.table.1 1 (slot state 2) omega cursor.4 in
+      let gd = it.table.1 2 (slot state 3) omega cursor.5 in
+      let sum = limit it.rows state it.table cursor.3 cursor.4 cursor.5 in
+      run (within 1 j (omega (t.0,t.1,old,fixed,fits))
+        (literal_length it state j _ c
+          (start.0,omega (sum,old,regs.3,fits,cursor.2),omega (old,fits,cursor.2),eq,
+           rw old (omega t),omega t)
+          (omega t) (regs.0,regs.1,regs.2) (grind_qf gl) gm gd later))
+
+  pub load_rows : (out state : Words) (s : Registers) (c : Contents) →
+      Cursor it.span (length it.out) (length it.xs) state → 128 ≤ slot state 0 →
+      Holds it out c → Start it state s →
+      (total it.rows state ≡ 0 → (t : Registers) → Start it state t → At it 9 t c) →
+      (0 < total it.rows state → (t : Registers) → Loaded it state (packet it.rows it.span state) t → At it 7 t c) →
+      At it 2 s c
+  load_rows out state s c cursor enough holds start empty read =
+      let fits = it.fits in
+      let fixed = start.0.0 in
+      let t = it.table in
+      let x = holds.0 (slot state 1) in
+      let y = holds.0 (64 + slot state 2) in
+      let z = holds.0 (128 + slot state 3) in
+      let eq = sum_of it.rows state (c 0) holds.0 (limit it.rows state t cursor.3 cursor.4 cursor.5) in
+      run (within 0 (slot state 1) omega (
+        within 0 (64 + slot state 2) omega (
+         within 0 (128 + slot state 3) omega (
+          λ stopped. empty (grind_qf eq) _ start,
+          λ further. stream out state _ c cursor enough holds start (x,y,z,grind_qf eq)
+                    (read (grind_qf eq))))))

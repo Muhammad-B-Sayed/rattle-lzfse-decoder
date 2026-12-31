@@ -1,0 +1,170 @@
+-- A partition gives an encoder both a row and a unique choice of row
+-- for every destination. Its low bits are the destination minus base.
+from Prim.Native.Nat use zero, suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.tables.specs.Model use states, bits, row, shift, split
+from Rattle.tables.specs.Shifts use
+    table_size, scaled_power, scaled, boundary, before_split, after_split
+from Rattle.wire.types use Row
+from native.Nat use pow-suc, mul-le-mul_right
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ap, ◌≡◌
+
+abbrev pub Hits : Row → ℕ → Type 0
+Hits r x = (r.base ≤ x) × (x < r.base + 2 ^ r.width)
+
+abbrev pub Covers : (ℕ → Row) → ℕ → ℕ → ℕ → ℕ → Type 0
+Covers r start stop lo hi =
+    ((j x : ℕ) → start ≤ j → j < stop → Hits (r j) x → (lo ≤ x) × (x < hi))
+    × ((x : ℕ) → lo ≤ x → x < hi →
+        (j : ℕ) × (start ≤ j) × (j < stop) × Hits (r j) x
+        × ((i : ℕ) → start ≤ i → i < stop → Hits (r i) x → i ≡ j))
+
+-- Append one row. Its first state is the old upper endpoint, so a
+-- destination belongs to the prefix or the new row, never both.
+pub tile : (r : ℕ → Row) (start n lo step : ℕ) →
+    ((j : ℕ) → start ≤ j → j < start + n →
+        ((r j).base + start * step ≡ lo + j * step) × (2 ^ (r j).width ≡ step)) →
+    Covers r start (start + n) lo (lo + n * step)
+tile r start zero lo step line =
+    (λ j x l h hit. absurd omega, λ x l h. absurd omega)
+tile r start (suc n) lo step line =
+    let prev = tile r start n lo step (λ j l h. line j l omega) in
+    let last = line (start + n) omega omega in
+    let at : (r (start + n)).base ≡ lo + n * step = omega last.0 in
+    (λ j x l h hit.
+        let cases : (j < start + n) ⊎ (j ≡ start + n) = omega in
+        elim cases [
+          | inl earlier ↦
+              let placed = prev.0 j x l earlier hit in
+              (placed.0, omega placed.1)
+          | inr end ↦
+              let final : Hits (r (start + n)) x = rw (← end) hit in
+              (omega final.0, omega (final.1, last.1))
+        ],
+     λ x l h.
+        let cases : (x < lo + n * step) ⊎ (lo + n * step ≤ x) = omega in
+        elim cases [
+          | inl lower ↦
+              let old = prev.1 x l lower in
+              (old.0, old.1, omega old.2, old.3, λ i p q found.
+                let where_i : (i < start + n) ⊎ (i ≡ start + n) = omega in
+                elim where_i [
+                  | inl earlier ↦ old.4 i p earlier found
+                  | inr end ↦ absurd (omega (found.0, ap (λ z. (r z).base) end))
+                ])
+          | inr upper ↦
+              (start + n, omega, omega, (omega, omega last.1), λ i p q found.
+                let where_i : (i < start + n) ⊎ (i ≡ start + n) = omega in
+                elim where_i [
+                  | inl earlier ↦ absurd (omega ((prev.0 i x p earlier found).1))
+                  | inr end ↦ end
+                ])
+        ])
+
+pub join_runs : (r : ℕ → Row) (cut f pivot n : ℕ) →
+    Covers r 0 cut pivot n → Covers r cut f 0 pivot → cut ≤ f → pivot ≤ n →
+    Covers r 0 f 0 n
+join_runs r cut f pivot n high low valid within =
+    (λ j x l h hit.
+        let cases : (j < cut) ⊎ (cut ≤ j) = omega in
+        elim cases [
+          | inl early ↦ (omega, (high.0 j x l early hit).1)
+          | inr late ↦ (omega, omega ((low.0 j x late h hit).1))
+        ],
+     λ x l h.
+        let cases : (pivot ≤ x) ⊎ (x < pivot) = omega in
+        elim cases [
+          | inl above ↦
+              let a = high.1 x above h in
+              (a.0, a.1, omega a.2, a.3, λ i p q found.
+                let where_i : (i < cut) ⊎ (cut ≤ i) = omega in
+                elim where_i [
+                  | inl early ↦ a.4 i p early found
+                  | inr late ↦ absurd (omega ((low.0 i x late q found).1))
+                ])
+          | inr below ↦
+              let a = low.1 x l below in
+              (a.0, omega, a.2, a.3, λ i p q found.
+                let where_i : (i < cut) ⊎ (cut ≤ i) = omega in
+                elim where_i [
+                  | inl early ↦ absurd (omega ((high.0 i x p early found).0))
+                  | inr late ↦ a.4 i late q found
+                ])
+        ])
+
+-- Name the computed endpoint separately to avoid rewriting the row
+-- expression when converting a run length into an absolute index.
+pub run_interval : (r : ℕ → Row) (start stop lo hi step : ℕ) →
+    start ≤ stop → lo + stop * step ≡ hi + start * step →
+    ((j : ℕ) → start ≤ j → j < stop →
+        ((r j).base + start * step ≡ lo + j * step) × (2 ^ (r j).width ≡ step)) →
+    Covers r start stop lo hi
+run_interval r start stop lo hi step order end line =
+    let cancel : (stop - start + start) * step ≡ stop * step =
+        ap (λ z. z * step) (show_cancel start stop order) in
+    let same : start + (stop - start) ≡ stop = omega in
+    let size : lo + (stop - start) * step ≡ hi = omega in
+    let proof = tile r start (stop - start) lo step (λ j l h. line j l omega) in
+    rw (same, size) at proof
+  where
+    show_cancel : (i j : ℕ) → i ≤ j → j - i + i ≡ j
+    show_cancel i j h = omega
+
+pub split_product : (b f : ℕ) → 0 < f → f ≤ 2 ^ b →
+    (f + split b f) * 2 ^ shift b f ≡ 2 * 2 ^ b
+split_product b f pos fits =
+    let eq = (boundary b f pos fits).1 in
+    omega (ap (λ z. z * 2 ^ shift b f) eq, scaled_power b f pos omega)
+
+pub upper_run : (a s f : ℕ) → 0 < f → f ≤ states a →
+    Covers (row a s f) 0 (split (bits a) f) (f * 2 ^ shift (bits a) f - states a) (states a)
+upper_run a s f pos fits =
+    let b = bits a in
+    let n = table_size a in
+    let k = shift b f in
+    let start = (scaled b f pos omega).0 in
+    let product = split_product b f pos omega in
+    run_interval (row a s f) 0 (split b f) (f * 2 ^ k - states a) (states a) (2 ^ k)
+        omega omega (λ j l h.
+          let eq = ap (λ z. 2 ^ z) (before_split b f j pos omega h) in
+          let scaled_j = ap (λ z. (f + j) * z) eq in
+          (omega, eq))
+
+pub lower_run : (a s f : ℕ) → 0 < f → f ≤ states a →
+    Covers (row a s f) (split (bits a) f) f 0 (f * 2 ^ shift (bits a) f - states a)
+lower_run a s f pos fits =
+    let b = bits a in
+    let n = table_size a in
+    let k = shift b f in
+    let cut = split b f in
+    let start = (scaled b f pos omega).0 in
+    let order = (boundary b f pos omega).3 in
+    let cases : (cut ≡ f) ⊎ (cut < f) = omega in
+    elim cases [
+      | inl same ↦
+          let end : f * 2 ^ k - states a ≡ 0 =
+              omega (split_product b f pos omega, ap (λ z. z * 2 ^ k) same) in
+          (λ j x l h hit. absurd omega, λ x l h. absurd omega)
+      | inr later ↦
+          let positive = (after_split b f cut pos omega omega later).0 in
+          let prev : k ≡ suc (k - 1) = omega in
+          let halved : 2 ^ k ≡ 2 ^ (k - 1) * 2 =
+              omega (ap (λ z. 2 ^ z) prev, pow-suc 2 (k - 1)) in
+          let prod = split_product b f pos omega in
+          let twice = ap (λ z. f * z) halved in
+          let join = ap (λ z. cut * z) halved in
+          run_interval (row a s f) cut f 0 (f * 2 ^ k - states a) (2 ^ (k - 1))
+              order omega (λ j l h.
+                let eq = ap (λ z. 2 ^ z) (after_split b f j pos omega l h).1 in
+                let scaled_j = ap (λ z. (f + j) * z) eq in
+                (omega (mul-le-mul_right (2 ^ (k - 1)) l), eq))
+    ]
+
+pub partition : (a s f : ℕ) → 0 < f → f ≤ states a →
+    Covers (row a s f) 0 f 0 (states a)
+partition a s f pos fits =
+    let n = table_size a in
+    let b = bits a in
+    join_runs (row a s f) (split b f) f (f * 2 ^ shift b f - states a) (states a)
+        (upper_run a s f pos fits) (lower_run a s f pos fits)
+        (boundary b f pos omega).3 (omega ((scaled b f pos omega).1))

@@ -1,0 +1,111 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌^◌, ◌%◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.chunks.specs use Bytes, splice
+from Rattle.lanes.types use WIDTH as W
+use Rattle.lanes.crate.assembly {𝓁} as assembly
+from RattleAssembly.Proofs.Lanes use lane-joined, lane-first
+from RattleAssembly.Proofs.Running use begin, stored, within
+from RattleAssembly.State use lane, rcx, size8, size32
+from RattleAssembly.Operands use low_part
+from RattleAssembly.Calls use registers_at
+from native.Bool use leb, ltb
+from native.List use take, drop, length, lengths, length-take_of_le, length-drop,
+    get_or, get_or-append, get_or-append_right, get_or-take, get_or-drop,
+    replicate, length-replicate, get_or-replicate
+from std.Bool use cond, ◌&&◌
+from std.List use ◌++◌
+from std.Path use refl, ◌≡◌
+
+pub ruleset default_tactic = (auto, length-take_of_le, length-replicate)
+
+-- Describe the new slice pointwise, including bytes on both sides of the store.
+point : (z xs : Bytes) (t i : ℕ) → t + W ≤ length z → length xs ≡ W →
+    get_or (splice z t xs) i 0 ≡
+    cond (leb t i && ltb i (t + W)) (get_or xs (i - t) 0) (get_or z i 0)
+point z xs t i room width =
+    let front = take t z in
+    let tail = drop (length xs) (drop t z) in
+    let len = length-take_of_le t z omega in
+    grind (len, get_or-append, get_or-append_right, get_or-take, get_or-drop)
+
+valid_result : (z xs : Bytes) (t : ℕ) → t + W ≤ length z → length xs ≡ W →
+    ((i : ℕ) → i < length z → get_or z i 0 < 256) →
+    ((i : ℕ) → i < W → get_or xs i 0 < 256) →
+    (length (splice z t xs) ≡ length z)
+      × ((i : ℕ) → i < length z → get_or (splice z t xs) i 0 < 256)
+valid_result z xs t room width old fresh =
+    (grind (lengths, length-take_of_le t z omega),
+     λ i hi. grind_qf (point z xs t i room width, old i hi, fresh (i - t)))
+
+-- RDI and RSI are the mutable slice. RDX is the destination offset.
+-- The literal input starts at RCX, in a disjoint read-only area.
+pub literal-asm-by_hand : assembly.literal
+unfolding stored
+literal-asm-by_hand _ out t bytes valid room =
+    let x = take W bytes.now in
+    let len = length-take_of_le W bytes.now room.1 in
+    let good = valid_result out.old x t room.0 len valid.0.1
+            (λ i hi. grind_qf (get_or-take W bytes.now i 0 hi, valid.1.1.0.1 i omega)) in
+    record {
+      result = tt;
+      left = (splice out.old t x, tt);
+      is_valid = (tt, (good, tt));
+      is_allowed = refl;
+      is_only = λ _ _ _ same. (refl, λ i. (same i, tt));
+      computes = begin omega λ entry known.
+          let passes = known.passes in
+          within 1 0 omega (within 0 t omega (refl, tt,
+              (λ i hi. grind_qf (point out.old x t i room.0 len,
+                  lane-joined size8 (i - t) W (λ j. get_or bytes.now (0 + j) 0),
+                  get_or-take W bytes.now (i - t) 0, valid.1.1.0.1 (i - t)), tt)));
+    }
+
+-- The vector holds values from the old slice even where the store overlaps.
+pub repeat-asm-by_hand : assembly.repeat
+unfolding stored
+repeat-asm-by_hand _ out t source valid room =
+    let x = take W (drop source out.old) in
+    let len = length-take_of_le W (drop source out.old) (omega (length-drop source out.old)) in
+    let good = valid_result out.old x t room.0 len valid.0.1
+            (λ i hi. grind_qf (get_or-take W (drop source out.old) i 0 hi,
+                               get_or-drop source out.old i 0, valid.0.1 (source + i) omega)) in
+    record {
+      result = tt;
+      left = (splice out.old t x, tt);
+      is_valid = (tt, (good, tt));
+      is_allowed = refl;
+      is_only = λ _ _ _ same. (refl, λ i. (same i, tt));
+      computes = begin omega λ entry known.
+          let passes = known.passes in
+          within 0 source omega (within 0 t omega (refl, tt,
+              (λ i hi. grind_qf (point out.old x t i room.0 len,
+                  lane-joined size8 (i - t) W (λ j. get_or out.old (source + j) 0),
+                  get_or-take W (drop source out.old) (i - t) 0,
+                  get_or-drop source out.old (i - t) 0, valid.0.1 (source + (i - t))), tt)));
+    }
+
+pub broadcast-asm-by_hand : assembly.broadcast
+unfolding stored
+broadcast-asm-by_hand _ out t value valid room =
+    let x = replicate W value in
+    let len = length-replicate W value in
+    let good = valid_result out.old x t room len valid.0.1
+            (λ i hi. grind_qf (get_or-replicate value 0 W hi, valid.1.1.0)) in
+    record {
+      result = tt;
+      left = (splice out.old t x, tt);
+      is_valid = (tt, (good, tt));
+      is_allowed = refl;
+      is_only = λ _ _ _ same. (refl, λ i. (same i, tt));
+      computes = begin omega λ entry known.
+          let passes = known.passes in
+          let low = low_part size32 rcx (registers_at entry) in
+          let byte : lane size8 0 low ≡ value = grind_qf (lane-first size8 0 low omega) in
+          within 0 t omega (refl, tt,
+              (λ i hi. grind_qf (point out.old x t i room len,
+                  lane-joined size8 (i - t) W (λ _. value),
+                  lane-joined size8 (i - t) W (λ _. lane size8 0 low), byte,
+                  get_or-replicate value 0 {i = i - t} W, valid.1.1.0), tt));
+    }

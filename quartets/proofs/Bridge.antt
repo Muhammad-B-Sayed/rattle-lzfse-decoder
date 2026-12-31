@@ -1,0 +1,135 @@
+-- Refine the complete groups to the same sequence of four scalar pulls.
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, cond, true, false, List, [], Ok, Some, inl, inr, length, take, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌%◌,
+    ◌<◌, ◌≤◌, ◌^◌, ◌⊎◌, ◌≡◌, ◌++◌, ◌∷◌
+from Rattle.wire.types use Frame
+from Rattle.steps.types use Lanes
+from Rattle.steps.specs use Inside, Ready, update, lane, start
+from Rattle.packed.specs use literals, select_x
+from Rattle.compact.specs use xrow
+from Rattle.dictionary.specs use Table, lookup, inside
+from Rattle.literals.specs use Prefix, begin, preserve, read_step
+from Rattle.backward.specs use bits-bound
+from Rattle.four.specs use Words, slot
+use Rattle.four.specs as fast
+use Rattle.literals.specs as lit
+from native.List use get_elem?-eq-get_or, length-map, length-set, set,
+    take-suc, take-set_of_le, get_or-set_same
+from Rattle.tables.specs use Bounds
+from std.Path use ap, refl, sym, subst, ◌∙◌
+
+abbrev pub lanes : Words → Lanes
+lanes state = record {
+  s0 = slot state 1; s1 = slot state 2; s2 = slot state 3; s3 = slot state 4;
+}
+
+pub table : (rows : Words) → Table 3 (literals rows) → fast.Table rows
+table rows good =
+    let size : length rows ≡ 1024 = omega (good.0, length-map rows xrow) in
+    (size, λ k h.
+      let index : k < length rows = omega in
+      let found = select_x rows k _ index (get_elem?-eq-get_or rows 0 index) in
+      let bounds = inside 3 (literals rows) k good (omega good.0) in
+      let b = subst (Bounds 3) (sym found) bounds in
+      (b.1,b.2))
+
+abbrev pub Live : Frame → Words → Words → ℕ → fast.Result → Type 0
+Live f rows span initial z =
+    (length z.1 ≡ f.fields.n_literals) × (z.0 % 4 ≡ 0)
+    × (z.0 ≤ length z.1) × fast.Cursor span z.2
+    × Prefix f (literals rows) span initial z.0 (take z.0 z.1) (slot z.2 0) (lanes z.2)
+
+written : (xs : Words) (i b : ℕ) → i < length xs →
+    take (i + 1) (set xs i b) ≡ take i xs ++ [ b ]
+written xs i b ok =
+    let updated = take-suc (set xs i b) i 0 (omega (length-set xs i b)) in
+    grind_qf (updated, take-set_of_le i xs i b omega, get_or-set_same xs i b 0 ok)
+
+mod _ (f : Frame) (rows span : Words) (initial : ℕ) where
+  advance : (i : ℕ) (xs : Words) (p : ℕ) (s : Lanes) (k : ℕ) →
+      Table 3 (literals rows) → i < length xs → 10 ≤ p → k < 1024 →
+      lane s (i % 4) ≡ k →
+      Prefix f (literals rows) span initial i (take i xs) p s →
+      let a = fast.read span p (slot rows k) in
+      (a.1 < 1024) × (p - 10 ≤ a.2) × (a.2 ≤ p)
+        × Prefix f (literals rows) span initial (i + 1)
+            (take (i + 1) (set xs i a.0)) a.2 (update s (i % 4) a.1)
+  advance i xs p s k good room enough index idx ok =
+      let r = slot rows k in
+      let a = fast.read span p r in
+      let bounds = (table rows good).1 k index in
+      let found = select_x rows k r (omega (table rows good).0)
+                   (get_elem?-eq-get_or rows 0 {n = k} (omega (table rows good).0)) in
+      let exact : lit.read f (literals rows) span i p s ≡
+            Ok (a.0, a.2, update s (i % 4) a.1) =
+            rw (read_step f (literals rows) span i p s, idx, ← found) (grind_qf bounds.0) in
+      let h = preserve f (literals rows) span initial i (take i xs) p s
+                     a.0 a.2 (update s (i % 4) a.1) ok exact in
+      (omega (bounds, bits-bound span a.2 (fast.width r)),omega bounds.0,omega,
+       rw (written xs i a.0 room) (ap (λ z. z.0) h))
+
+  full : (i : ℕ) (xs state : Words) → Table 3 (literals rows) →
+      Live f rows span initial (i,xs,state) → i + 4 ≤ length xs → 64 ≤ slot state 0 →
+      Live f rows span initial (fast.step rows span i xs state)
+  unfolding fast.step
+  full i xs state good live room bits =
+      let s = lanes state in
+      let p = slot state 0 in
+      let a = fast.read span p (slot rows s.s0) in
+      let b = fast.read span a.2 (slot rows s.s1) in
+      let c = fast.read span b.2 (slot rows s.s2) in
+      let d = fast.read span c.2 (slot rows s.s3) in
+      let x = set xs i a.0 in
+      let y = set x (i + 1) b.0 in
+      let z = set y (i + 2) c.0 in
+      let sa = update s (i % 4) a.1 in
+      let sb = update sa ((i + 1) % 4) b.1 in
+      let sc = update sb ((i + 2) % 4) c.1 in
+      let sa_ok = advance i xs p s s.s0 good omega omega live.3.2 (grind_qf live.1) live.4 in
+      let sb_ok = advance (i + 1) x a.2 sa s.s1 good (grind (length-set)) (omega sa_ok.1)
+                   live.3.3 (grind_qf live.1) sa_ok.3 in
+      let sc_ok = advance (i + 2) y b.2 sb s.s2 good (grind (length-set))
+                   (omega (sa_ok.1,sb_ok.1)) live.3.4 (grind_qf live.1)
+                   (grind_qf sb_ok.3) in
+      let sd_ok = advance (i + 3) z c.2 sc s.s3 good (grind (length-set))
+                   (omega (sa_ok.1,sb_ok.1,sc_ok.1)) live.3.5 (grind_qf live.1)
+                   (grind_qf sc_ok.3) in
+      (grind (length-set,live.0),omega live.1,grind (length-set),
+       (refl,omega (live.3.1,sa_ok.2,sb_ok.2,sc_ok.2,sd_ok.2),
+         sa_ok.0,sb_ok.0,sc_ok.0,sd_ok.0),
+       grind_qf (sd_ok.3,live.1))
+
+  run : (n i : ℕ) (out state : Words) → Table 3 (literals rows) →
+      Live f rows span initial (i,out,state) → i + 4 * n ≡ length out →
+      Live f rows span initial (fast.walk rows span n i out state)
+  run zero i out state good live room =
+      rw (fast.reached rows span 0 i out state (inl refl)) live
+  run (suc n) i out state good live room =
+      let cases : (slot state 0 < 64) ⊎ (64 ≤ slot state 0) = omega in
+      elim cases [
+        inl stop ↦ rw (fast.reached rows span (suc n) i out state (inr stop)) live
+      | inr go ↦
+          let next = fast.step rows span i out state in
+          let more = full i out state good live omega go in
+          let index : next.0 ≡ i + 4 = unfold fast.step in refl in
+          let enough : next.0 + 4 * n ≡ length next.1 = omega (index,live.0,more.0) in
+          let sub : suc n - 1 ≡ n = omega in
+          rw (fast.going rows span (suc n) i out state omega go, sub)
+             (run n next.0 next.1 next.2 good more enough)
+      ]
+
+  pub resume : (out : Words) (active : Bool) →
+      Ready f.fields → Table 3 (literals rows) → length out ≡ f.fields.n_literals →
+      initial ≤ 8 * length span →
+      let s = start f.fields in
+      let first = [ initial, s.s0, s.s1, s.s2, s.s3 ] in
+      Live f rows span initial (cond active (fast.prefix rows span out first) (0,out,first))
+  resume out false ready good len valid =
+      (len,refl,omega,(refl,valid,ready.3,ready.4,ready.5,ready.6),
+       ap (λ z. z.0) (begin f (literals rows) span initial))
+  resume out true ready good len valid =
+      let s = start f.fields in
+      run (length out / 4) 0 out [ initial, s.s0, s.s1, s.s2, s.s3 ] good
+          (len,refl,omega,(refl,valid,ready.3,ready.4,ready.5,ready.6),
+           ap (λ z. z.0) (begin f (literals rows) span initial)) (omega ready.1)

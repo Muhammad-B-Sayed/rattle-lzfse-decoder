@@ -1,0 +1,3 @@
+from Rattle.core.specs.Lemmas.Auto use with_powers
+from Rattle.steps.specs use high, low
+pub ruleset default_tactic = (with_powers, high, low)

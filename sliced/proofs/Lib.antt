@@ -1,0 +1,7 @@
+from native.List use length-take_of_le, take-append-drop
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.format.specs.Stream use initial, preserve, connected, walk_step
+from Rattle.format.specs.Reach use connected as fse_connected
+from Rattle.sliced.specs use later
+pub ruleset default_tactic = (auto, length-take_of_le, initial, preserve, connected, fse_connected,
+                              walk_step, later, take-append-drop)

@@ -1,0 +1,35 @@
+use super::{Command, command, expand_command, expand_literal, literal};
+use wire::Row;
+
+#[test]
+fn storage_sizes() -> u8 {
+    if core::mem::size_of::<u32>() != 4 { return 1; }
+    if core::mem::size_of::<Command>() != 8 { return 2; }
+    0
+}
+
+#[test]
+fn maximum_literal_state() -> u8 {
+    let a = Row { symbol: 255, width: 0, base: 1023, extra: 0, value: 255 };
+    if literal(a) != 0x03ff00ff { return 4; }
+    let x = expand_literal(literal(a));
+    if x.symbol != 255 || x.width != 0 || x.base != 1023 { return 1; }
+    if x.extra != 0 || x.value != 255 { return 2; }
+    let b = Row { symbol: 0, width: 10, base: 0, extra: 0, value: 0 };
+    if expand_literal(literal(b)).width != 10 { return 3; }
+    0
+}
+
+#[test]
+fn maximum_distance() -> u8 {
+    let a = Row { symbol: 63, width: 0, base: 255, extra: 15, value: 229372 };
+    let d = expand_command(command(2, a));
+    if d.symbol != 63 || d.width != 0 || d.base != 255 { return 1; }
+    if d.extra != 15 || d.value != 229372 { return 2; }
+    let b = Row { symbol: 63, width: 8, base: 0, extra: 15, value: 229372 };
+    let high = command(2, b);
+    if high.total != 23 || high.extra != 15 { return 3; }
+    if expand_command(high).width != 8 { return 4; }
+    if command(2, a).total != 15 { return 5; }
+    0
+}

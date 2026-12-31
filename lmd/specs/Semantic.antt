@@ -1,0 +1,64 @@
+-- Connect the two physical store patterns to the same forward copy.
+from RattleGenerated.Prelude use
+    ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌++◌, length, take, drop, true, inl, inr, ◌⊎◌, Ok
+from Rattle.lmd.specs.Model use Words, Packet, slot, matched, width, allowed, eligible, write
+from Rattle.lmd.specs.Handoff use part, snapshot
+from Rattle.chunks.specs use splice
+from Rattle.copies.specs use copy, extend, size
+from Rattle.commands.specs use Prefix, preserve
+from Rattle.wire.types use Frame
+from Rattle.triples.types use Cursor, Triple
+from Rattle.triples.specs use read, advance
+from Rattle.dictionary.types use Book
+from native.List use length-drop, length-take_of_le, take-append_of_le, take-length, lengths
+from std.Path use refl, ap, ◌∙◌
+
+pub logical : (z : Words) (c m d : ℕ) →
+    0 < m → c + width m ≤ length z → d ≤ c → allowed m d ≡ true →
+    take (c + m) (matched z c m d) ≡ copy m d (take c z)
+logical z c m d positive room back safe =
+    let cases : (m ≤ 32) ⊎ (32 < m) = omega in
+    elim cases [
+      inl short ↦
+        let result = snapshot z c d m 32 (grind_qf) (grind_qf) back (grind_qf) short in
+        grind_qf result
+    | inr big ↦
+        let h = take c z in
+        let bytes = copy m d h in
+        let len : length bytes ≡ c + m = omega (size m d h,length-take_of_le c z (grind_qf)) in
+        grind_qf (take-append_of_le (c + m) bytes (drop (c + m) z) (omega len), take-length bytes)
+    ]
+
+pub effect : (out xs s : Words) (x : Packet) →
+    slot s 4 + 16 ≤ length xs → eligible (length out) (slot s 5) x ≡ true →
+    take (slot s 5 + x.4 + x.5) (write out xs s x)
+      ≡ extend (take (slot s 5) out) xs (slot s 4) x.4 x.5 x.6
+unfolding write
+effect out xs s x source ok =
+    let t = slot s 5 in
+    let u = slot s 4 in
+    let c = t + x.4 in
+    let src = drop u xs in
+    let a = splice out t (take 16 src) in
+    let room : c + width x.5 ≤ length out = grind_qf in
+    let size : 16 ≤ length src = omega (length-drop u xs) in
+    let len : length a ≡ length out =
+        grind (lengths,length-take_of_le t out omega,length-take_of_le 16 src size) in
+    let before = part out src t 16 x.4 omega size (grind_qf) in
+    logical a c x.5 x.6 (grind_qf) (omega len) (grind_qf) (grind_qf) ∙ ap (copy x.5 x.6) before
+
+pub progress : (f : Frame) (b : Book) (span xs history : Words) (initial i : ℕ)
+    (out state : Words) (x : Packet) (s : Cursor) (item : Triple) →
+    Prefix f b span xs history initial i (take (slot state 5) out) s →
+    read f b span s (slot state 5) ≡ Ok item →
+    (s.used ≡ slot state 4) × (item.l.value ≡ x.4) × (item.m.value ≡ x.5)
+      × (item.distance ≡ x.6) →
+    slot state 4 + 16 ≤ length xs → eligible (length out) (slot state 5) x ≡ true →
+    Prefix f b span xs history initial (i + 1)
+        (take (slot state 5 + x.4 + x.5) (write out xs state x)) (advance s item)
+progress f b span xs history initial i out state x s item past got same source ok =
+    let t = slot state 5 in
+    let len = length-take_of_le t out (grind_qf) in
+    let h = preserve f b span xs history initial i (take t out) s item past (rw len got) in
+    let eq = effect out xs state x source ok in
+    rw (eq,← same.0,← same.1,← same.2,← same.3) (ap (λ z. z.0) h)

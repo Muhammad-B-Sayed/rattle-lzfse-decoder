@@ -1,0 +1,159 @@
+use wire::{Fields, Frame, Reason};
+
+#[test]
+fn command_priority() -> u8 {
+    let f = Frame {
+        tag: b'1', start: 0, header_end: 772, payload_end: 780,
+        raw: 5, freq_start: 50, freq_end: 770, split: 772,
+        fields: Fields {
+            n_literals: 4, n_matches: 1, lit_bits: 0, lmd_bits: 0,
+            s0: 0, s1: 0, s2: 0, s3: 0, l_state: 0, m_state: 0, d_state: 0,
+        },
+    };
+    // Constant rows read no bits. Request three literals, a two-byte
+    // match and the previous distance. Every error belongs to byte 779.
+    let mut w = [0u8; 720];
+    w[6] = 64;
+    w[44] = 64;
+    w[81] = 1;
+    w[209] = 4;
+    let Ok(b) = packedbook::read(f, &w) else { return 1; };
+    let x = [0u8; 8];
+    let mut s = triples::start(f, 64);
+    s.used = 2;
+    s.left = 2;
+    if !matches!(grouped::read(f, &b, &x, s, 0), Err((Reason::LiteralOverdraw, 779))) { return 2; }
+    s.used = 0;
+    if !matches!(grouped::read(f, &b, &x, s, 0), Err((Reason::LiteralOverrun, 779))) { return 3; }
+    s.left = 4;
+    if !matches!(grouped::read(f, &b, &x, s, 0), Err((Reason::MatchOverrun, 779))) { return 4; }
+    s.left = 5;
+    if !matches!(grouped::read(f, &b, &x, s, 0), Err((Reason::UnsetDistance, 779))) { return 5; }
+    s.distance = 4;
+    if !matches!(grouped::read(f, &b, &x, s, 0), Err((Reason::FarDistance, 779))) { return 6; }
+    s.distance = 3;
+    let Ok(t) = grouped::read(f, &b, &x, s, 0) else { return 7; };
+    if t.l.value != 3 || t.m.value != 2 || t.distance != 3 { return 8; }
+    // A zero-length match still has to resolve its distance.
+    w[44] = 0;
+    w[40] = 64;
+    let Ok(z) = packedbook::read(f, &w) else { return 9; };
+    s.left = 3;
+    s.distance = 0;
+    if matches!(grouped::read(f, &z, &x, s, 0), Err((Reason::UnsetDistance, 779))) { 0 } else { 10 }
+}
+
+#[test]
+fn literal_switch() -> u8 {
+    let f = Frame {
+        tag: b'1', start: 0, header_end: 772, payload_end: 794,
+        raw: 12, freq_start: 50, freq_end: 770, split: 786,
+        fields: Fields {
+            n_literals: 12, n_matches: 1, lit_bits: -1, lmd_bits: 0,
+            s0: 0, s1: 0, s2: 0, s3: 0, l_state: 0, m_state: 0, d_state: 0,
+        },
+    };
+    // X and Y each take ten bits. Z has the other 1022 rows.
+    let mut w = [0u8; 720];
+    w[24] = 64;
+    w[40] = 64;
+    w[83] = 1;
+    w[384] = 1;
+    w[386] = 1;
+    w[388] = 254;
+    w[389] = 3;
+    let Ok(b) = packedbook::read(f, &w) else { return 1; };
+
+    // At 111 bits XXXX selects state 1 four times. Bit 71 is spent and
+    // set. At 71 bits YYYY selects either (0,1,1,0) or (4,4,4,0).
+    let short = b"\x7b\x65\x49\x05\x00\x02\x08\x00\x80\x00\x02\x08\x20\x00";
+    let ok = b"\x7b\x65\x49\x05\x00\x08\x20\x80\x80\x00\x02\x08\x20\x00";
+    // The last quartet starts in byte 775. Only one bit remains when
+    // the fourth pull fails, so the reported byte must be 772.
+    if !matches!(quartets::scalar(f, &b.x, short, b.positive), Err((Reason::LiteralBits, 772))) {
+        return 2;
+    }
+    let Ok(out) = quartets::scalar(f, &b.x, ok, b.positive) else { return 3; };
+    if out.as_slice() == b"XXXXYYYYZZZX" { 0 } else { 4 }
+}
+
+// The two command streams differ only in the next L state. Keep the
+// previous command's actual successors and its distance through advance.
+fn commands(x: &[u8], next_l: usize) -> u8
+    requires { length x.now ≡ 24 }
+{
+    let f = Frame {
+        tag: b'1', start: 0, header_end: 772, payload_end: 796,
+        raw: 744, freq_start: 50, freq_end: 770, split: 772,
+        fields: Fields {
+            n_literals: 120, n_matches: 3, lit_bits: 0, lmd_bits: -3,
+            s0: 0, s1: 0, s2: 0, s3: 0, l_state: 63, m_state: 63, d_state: 255,
+        },
+    };
+    let mut w = [0u8; 720];
+    w[0] = 63;
+    w[38] = 1;
+    w[40] = 63;
+    w[78] = 1;
+    w[82] = 255;
+    w[206] = 1;
+    w[385] = 4;
+    let Ok(b) = packedbook::read(f, &w) else { return 1; };
+    let Ok(c) = backward::init(x, -3, true, 772) else { return 2; };
+    if c != 189 { return 3; }
+    let start = triples::start(f, c);
+    let Ok(a) = grouped::read(f, &b, x, start, 229499) else { return 4; };
+    if a.l.pos != 175 || a.l.state != 63 || a.l.value != 60 { return 5; }
+    if a.m.pos != 158 || a.m.state != 63 || a.m.value != 312 { return 6; }
+    if a.d.pos != 135 || a.d.state != 255 || a.d.value != 229499 || a.distance != 229499 {
+        return 7;
+    }
+
+    let middle = triples::advance(start, a);
+    let Ok(t) = grouped::read(f, &b, x, middle, 229871) else { return 8; };
+    if t.l.pos != 121 || t.l.state != next_l || t.l.value != 60 { return 9; }
+    if t.m.pos != 104 || t.m.state != 63 || t.m.value != 312 { return 10; }
+    if t.d.pos != 81 || t.d.state != 255 || t.d.value != 229372 || t.distance != 229372 {
+        return 11;
+    }
+
+    let last = triples::advance(middle, t);
+    if last.used != 120 || last.left != 0 { return 12; }
+    let failure = grouped::read(f, &b, x, last, 230243);
+    // L costs one bit at state 0 and zero at state 1. Only the latter
+    // leaves all 17 bits for M. Both errors use the anchor at bit 81.
+    if next_l == 0 {
+        if matches!(failure, Err((Reason::MBits, 782))) { 0 } else { 13 }
+    } else {
+        if matches!(failure, Err((Reason::DBits, 782))) { 0 } else { 14 }
+    }
+}
+
+#[test]
+fn one_bit_short_for_m() -> u8 {
+    commands(b"\xd1\xe2\xf3\xa4\xb5\xc6\x97\x88\xff\xff\x01\x00\xff\x00\xf8\x01\x80\x3f\xc0\x3f\x00\x7e\x80\x1f", 0)
+}
+
+#[test]
+fn exact_m_then_short_d() -> u8 {
+    let x = b"\xd1\xe2\xf3\xa4\xb5\xc6\x97\x88\xff\xff\x01\x00\xff\x00\xf8\x01\x82\x3f\xc0\x3f\x00\x7e\x80\x1f";
+    let status = commands(x, 1);
+    if status != 0 { return status; }
+
+    // Check the raw fields before unpacking. The grouped reader returns
+    // only the error for the final triple, so inspect its cursor here.
+    let mut s = window::open(x, 135, 64, 54);
+    if !matches!(window::pull(x, &mut s, 64, 14), Some((256, 121))) { return 15; }
+    if s.left != 40 { return 16; }
+    if !matches!(window::pull(x, &mut s, 64, 17), Some((129024, 104))) { return 17; }
+    if s.left != 23 { return 18; }
+    if !matches!(window::pull(x, &mut s, 64, 23), Some((8355840, 81))) { return 19; }
+    if s.left != 0 || s.pos != 81 { return 20; }
+    let mut t = window::open(x, s.pos, 64, 40);
+    if !matches!(window::pull(x, &mut t, 64, 0), Some((0, 81))) { return 21; }
+    if t.left != 40 { return 22; }
+    if !matches!(window::pull(x, &mut t, 64, 17), Some((131071, 64))) { return 23; }
+    if t.left != 23 || t.pos != 64 { return 24; }
+    if !matches!(window::pull(x, &mut t, 64, 23), None) { return 25; }
+    if t.left == 23 && t.pos == 64 { 0 } else { 26 }
+}

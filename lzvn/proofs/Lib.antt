@@ -1,0 +1,7 @@
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.format.specs.Lzvn use equation_step, initial, preserve
+from Rattle.format.specs.Match use original, from_period
+from native.List use length-take_of_le
+from native.Nat use mod-lt
+pub ruleset default_tactic = (with_elements, original, from_period, mod-lt,
+                              length-take_of_le, equation_step, initial, preserve)

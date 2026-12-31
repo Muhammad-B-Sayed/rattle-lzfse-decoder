@@ -1,0 +1,23 @@
+from RattleGenerated.Prelude use ThisTarget, take, drop, ◌≡◌
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.lmd.crate.given {𝓁} as given
+from Rattle.lmd.specs use Ready, prefix, slot
+
+from Rattle.copies.specs use copy
+from RattleGenerated.Prelude use ◌+◌
+
+abbrev pub driver-repeat : given.driver-repeat-given
+driver-repeat = record {
+  loop-i = λ now.
+      (take (now.t + now.i) now.out.old ≡ copy now.i now.d (take now.t now.args.out.old))
+      × (drop now.end now.out.old ≡ drop now.end now.args.out.old);
+}
+
+abbrev pub driver-prefix : given.driver-prefix-given
+driver-prefix = record {
+  commands = λ now.
+      Ready now.rows.now now.span.now now.out.old now.xs.now now.s.old
+      × (prefix now.rows.now now.span.now now.args.out.old now.xs.now now.args.s.old ≡
+          prefix now.rows.now now.span.now now.out.old now.xs.now now.s.old);
+  commands-measure = λ now. slot now.s 7;
+}

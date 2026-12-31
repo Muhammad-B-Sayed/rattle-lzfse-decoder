@@ -1,0 +1,14 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.commands.specs use begin, preserve, failed
+from Rattle.commands.crate.needs use fast-loop-i-preserved-goal
+pub ruleset default_tactic = (with_elements, begin, preserve, failed)
+
+pub fast-loop-i-preserved {𝓁} : fast-loop-i-preserved-goal {𝓁}
+fast-loop-i-preserved k =
+    let a = k.args in
+    let s = k.loop-i in
+    let next = preserve a.f a.b.now a.span.now a.xs.now a.out.old a.c s.i s.out s.s
+                        k.in_ok-t.field-0 s.invariant.3 (cc k.in_ok-t.is) in
+    grind (with_elements, next)

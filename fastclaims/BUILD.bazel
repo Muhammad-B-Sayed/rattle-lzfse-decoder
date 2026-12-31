@@ -1,0 +1,25 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "fastclaims",
+    deps = [
+        "//backward",
+        "//format/dictionary",
+        "//packedbook",
+        "//format/literals",
+        "//format/steps",
+        "//format/triples",
+        "//grouped",
+        "//quartets",
+        "//tables",
+        "//window",
+        "//wire",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "fastclaims_test",
+    size = "small",
+    crate = ":fastclaims",
+)

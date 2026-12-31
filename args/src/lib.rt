@@ -1,0 +1,104 @@
+//! Total argument validation before the CLI opens any files.
+#![targets("x86_64-linux")]
+#![total]
+
+fn word(token: Option<&[u8]>, spelling: &[u8]) -> bool
+    ensures { result ≡ specs.word token spelling.now }
+{
+    match token {
+        None => false,
+        Some(arg) => arg == spelling,
+    }
+}
+
+fn path(token: Option<&[u8]>) -> bool
+    ensures { result ≡ specs.path token }
+{
+    match token {
+        None => false,
+        Some(arg) => !arg.starts_with(b"--"),
+    }
+}
+
+fn decimal(bytes: &[u8]) -> Option<usize>
+    ensures { result ≡ specs.decimal bytes.now }
+{
+    if bytes.is_empty() {
+        return None;
+    }
+    let mut n: usize = 0;
+    for &byte in bytes {
+        if byte < b'0' || byte > b'9' {
+            return None;
+        }
+        let digit = (byte - b'0') as usize;
+        // The largest u64 ends in 5. Check before either arithmetic operation.
+        if n > 1844674407370955161 || (n == 1844674407370955161 && digit > 5) {
+            return None;
+        }
+        n = n * 10 + digit;
+    }
+    Some(n)
+}
+
+fn budget(mode: u8, flag: Option<&[u8]>, value: Option<&[u8]>) -> Option<(u8, usize)>
+    ensures { result ≡ specs.budget mode flag value }
+{
+    match (flag, value) {
+        (None, None) => Some((mode, 268435456)),
+        (Some(f), Some(v)) => {
+            if !word(Some(f), b"--max-output") {
+                return None;
+            }
+            match decimal(v) {
+                Some(n) => Some((mode, n)),
+                None => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Slots exclude the program name. Set extra if any further argument exists.
+/// Success uses INPUT and, for decode, OUTPUT unchanged at their fixed slots.
+/// Modes are 0 decode, 1 frames, 2 lzvn-ops, 3 fse-tables and 4 lmd-stream.
+pub fn parse(
+    command: Option<&[u8]>,
+    input: Option<&[u8]>,
+    output: Option<&[u8]>,
+    flag: Option<&[u8]>,
+    value: Option<&[u8]>,
+    extra: bool,
+) -> Option<(u8, usize)>
+    ensures { result ≡ specs.parse command input output flag value extra }
+{
+    if extra || !path(input) {
+        return None;
+    }
+    if word(command, b"lzvn-ops") {
+        // With no destination path, the optional flag and value move left.
+        if value.is_some() { return None; }
+        return budget(2, output, flag);
+    }
+    if word(command, b"fse-tables") {
+        if value.is_some() { return None; }
+        return budget(3, output, flag);
+    }
+    if word(command, b"lmd-stream") {
+        if value.is_some() { return None; }
+        return budget(4, output, flag);
+    }
+    if output.is_none() {
+        if word(command, b"frames") && flag.is_none() && value.is_none() {
+            return Some((1, 268435456));
+        }
+        return None;
+    }
+    if !word(command, b"decode") || !path(output) {
+        return None;
+    }
+    budget(0, flag, value)
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,39 @@
+-- Fixed checks on the public theorem. One raw byte is enough to distinguish
+-- a genuine limit error from a later missing end marker.
+from Rattle.capacity.specs use decode_monotone
+from Rattle.format.specs.Layout use Bytes
+from Rattle.format.specs.Stream use decode, walk_step
+from Rattle.wire.types use Reason
+from RattleGenerated.Prelude use Err, Ok, [], ◌∷◌, ◌++◌, ◌≡◌
+from std.Path use ◌∙◌
+
+abbrev raw : Bytes
+raw = [ 98, 118, 120, 45, 1, 0, 0, 0, 65 ]
+
+abbrev terminated : Bytes
+terminated = raw ++ [ 98, 118, 120, 36 ]
+
+too_small : decode 0 raw ≡ Err (Reason.Limit, 0)
+too_small = walk_step 0 [] 0 raw
+
+at_cap : decode 4294967296 raw ≡ Err (Reason.MissingEos, 9)
+at_cap = walk_step 4294967296 [] 0 raw ∙ walk_step 4294967296 [ 65 ] 9 []
+
+same_failure : decode 18446744073709551615 raw ≡ Err (Reason.MissingEos, 9)
+same_failure = decode_monotone 4294967296 18446744073709551615 raw omega
+                  (λ p hit. cc (at_cap, hit)) ∙ at_cap
+
+exact : decode 1 terminated ≡ Ok [ 65 ]
+exact = walk_step 1 [] 0 terminated ∙ walk_step 1 [ 65 ] 9 [ 98, 118, 120, 36 ]
+
+same_bytes : decode 2 terminated ≡ Ok [ 65 ]
+same_bytes = decode_monotone 1 2 terminated omega (λ p hit. cc (exact, hit)) ∙ exact
+
+-- Excluding Limit at the first position alone would be insufficient.
+later_limit : decode 1 (raw ++ terminated) ≡ Err (Reason.Limit, 9)
+later_limit = walk_step 1 [] 0 (raw ++ terminated) ∙ walk_step 1 [ 65 ] 9 terminated
+
+later_success : decode 2 (raw ++ terminated) ≡ Ok [ 65, 65 ]
+later_success =
+    walk_step 2 [] 0 (raw ++ terminated) ∙ walk_step 2 [ 65 ] 9 terminated
+    ∙ walk_step 2 [ 65, 65 ] 18 [ 98, 118, 120, 36 ]

@@ -1,0 +1,28 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Numbers.Decimal use few_digits, last_digit
+from Rattle.core.specs.Numbers.Decimal use of_integer, of_natural
+from Rattle.render.crate.needs use digits-returns-goal
+from RattleGenerated.Prelude use [], inl, inr, refl, ◌∷◌, ◌≡◌
+from RattleIntegers.Integer use negsuc
+from std.List use append-nil, append_assoc
+
+pub ruleset default_tactic = (auto, append-nil, append_assoc)
+
+pub unsigned_max :
+    of_natural 18446744073709551615 ≡
+    [ 49, 56, 52, 52, 54, 55, 52, 52, 48, 55, 51, 55, 48, 57, 53, 53, 49, 54, 49, 53 ]
+unsigned_max = few_digits 19 18446744073709551615 omega
+
+pub signed_min :
+    of_integer (negsuc 2147483647) ≡ [ 45, 50, 49, 52, 55, 52, 56, 51, 54, 52, 56 ]
+signed_min = rw (few_digits 9 2147483648 omega) refl
+
+pub digits-returns {𝓁} : digits-returns-goal {𝓁}
+digits-returns known =
+    elim known.if-n-ge10.branch [
+      | inl way ↦ grind (last_digit known.args.n, append_assoc)
+      | inr way ↦ grind (last_digit known.args.n, append-nil)
+    ]

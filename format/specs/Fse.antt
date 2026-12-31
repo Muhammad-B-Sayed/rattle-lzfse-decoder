@@ -1,0 +1,19 @@
+-- Only these bounded spans feed FSE. The last two bytes of a v1 header
+-- lie between weights and literals, outside both.
+from RattleGenerated.Prelude use ℕ, ◌-◌
+from Rattle.format.specs.Layout use Bytes
+from Rattle.wire.types use Frame
+from native.List use take, drop
+pub from Rattle.body.specs use block, observe, Bounded, spans, run
+
+abbrev pub slice : ℕ → Bytes → ℕ → ℕ → Bytes
+slice p x a b = take (b - a) (drop (a - p) x)
+
+abbrev pub weights : ℕ → Bytes → Frame → Bytes
+weights p x f = slice p x f.freq_start f.freq_end
+
+abbrev pub literals : ℕ → Bytes → Frame → Bytes
+literals p x f = slice p x f.header_end f.split
+
+abbrev pub commands : ℕ → Bytes → Frame → Bytes
+commands p x f = slice p x f.split f.payload_end

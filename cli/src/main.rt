@@ -1,0 +1,9 @@
+#![targets("x86_64-linux")]
+
+mod driver;
+use decoder::decode;
+
+#[unconfined]
+fn main() -> u8 {
+    driver::main()
+}

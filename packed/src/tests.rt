@@ -1,0 +1,74 @@
+use super::{literals, commands, literal, command};
+
+#[test]
+fn zero_frequency_and_split() -> u8 {
+    let counts: [u16; 20] = [0, 0, 0, 0, 3, 61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    if !tables::valid(&counts, 0) { return 1; }
+    let rows = commands(&counts, 0);
+    let (a, wa, mask) = command(&rows, 0, 0);
+    let (b, wb, _) = command(&rows, 0, 1);
+    let (c, wc, _) = command(&rows, 0, 2);
+    if a.symbol != 4 || a.base != 32 || a.width != 5 { return 2; }
+    if b.symbol != 4 || b.base != 0 || b.width != 4 { return 3; }
+    if c.symbol != 4 || c.base != 16 || c.width != 4 { return 4; }
+    if command(&rows, 0, 3).0.symbol != 5 { return 5; }
+    if wa != 5 || wb != 4 || wc != 4 { return 6; }
+    if mask != 0 { return 7; }
+    0
+}
+
+#[test]
+fn concentrated_literal() -> u8 {
+    let mut counts = [0u16; 256];
+    counts[255] = 1024;
+    if !tables::valid(&counts, 3) { return 1; }
+    let mut positive = true;
+    let rows = literals(&counts, &mut positive);
+    if positive { return 4; }
+    let last = literal(&rows, 1023);
+    if last.symbol != 255 || last.base != 1023 || last.width != 0 { return 2; }
+    if last.value != 255 || last.extra != 0 { return 3; }
+    0
+}
+
+#[test]
+fn moving_zero_bit_literal() -> u8 {
+    let mut counts = [0u16; 256];
+    counts[0] = 513;
+    counts[1] = 511;
+    if !tables::valid(&counts, 3) { return 1; }
+    let mut positive = true;
+    let rows = literals(&counts, &mut positive);
+    if positive { return 4; }
+    let a = literal(&rows, 511);
+    let b = literal(&rows, 512);
+    if a.width != 0 || a.base != 0 || a.symbol != 0 { return 2; }
+    if b.width != 0 || b.base != 1 || b.symbol != 0 { return 3; }
+    0
+}
+
+#[test]
+fn high_distance_value() -> u8 {
+    let mut counts = [0u16; 64];
+    counts[63] = 256;
+    if !tables::valid(&counts, 2) { return 1; }
+    let rows = commands(&counts, 2);
+    let (d, bits, mask) = command(&rows, 2, 255);
+    if d.base != 255 || d.symbol != 63 || d.width != 0 { return 2; }
+    if d.extra != 15 || d.value != 229372 || bits != 15 { return 3; }
+    if mask != 32767 { return 4; }
+    0
+}
+
+#[test]
+fn half_frequencies() -> u8 {
+    let mut counts = [0u16; 256];
+    counts[0] = 512;
+    counts[255] = 512;
+    if !tables::valid(&counts, 3) { return 1; }
+    let mut positive = false;
+    let rows = literals(&counts, &mut positive);
+    if !positive { return 2; }
+    if literal(&rows, 511).width != 1 || literal(&rows, 1023).width != 1 { return 3; }
+    0
+}

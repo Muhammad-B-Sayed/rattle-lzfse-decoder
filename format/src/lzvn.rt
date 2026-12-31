@@ -1,0 +1,75 @@
+//! Byte-at-a-time reference for an already bounded LZVN block.
+use wire::{Reason, Op, END};
+use crate::opcode::{Instruction, read};
+ghost { use Rattle.format.specs.Lzvn as vn };
+ghost { use Rattle.format.specs.Match as pattern };
+
+fn match_bytes(out: &mut Vec<u8>, n: usize, d: usize)
+    requires valid { (0 < d) × (d ≤ length out.old) }
+    requires room { length out.old + n ≤ specs.max_output }
+    ensures bytes { out.new ≡ pattern.copy n d out.old }
+    ensures count { length out.new ≡ length out.old + n }
+{
+    for i in 0..n {
+        out.push(out[out.len() - d]);
+    }
+}
+
+fn record(log: &mut Vec<Op>, inspect: bool, start: usize, p: usize, before: usize, i: Instruction)
+    requires input { p + i.width + i.literals ≤ 18446744073709551615 }
+    requires output { before + i.literals + i.matches ≤ specs.max_output }
+    ensures { log.new ≡ cond inspect (log.old ++ [ vn.entry start p before i ]) log.old }
+{
+    if inspect {
+        log.push(Op {
+            block: start, pos: p, end: p + i.width + i.literals as usize,
+            before, after: before + i.literals as usize + i.matches as usize,
+            literals: i.literals, matches: i.matches, opcode: i.opcode,
+            source: i.source, distance: i.distance,
+        });
+    }
+}
+
+fn execute(out: &mut Vec<u8>, x: &[u8], i: Instruction)
+    requires spans { i.width + i.literals ≤ length x.now }
+    requires distance { (i.distance ≤ length out.old + i.literals) × (0 < i.matches → 0 < i.distance) }
+    requires capacity { length out.old + i.literals + i.matches ≤ specs.max_output }
+    ensures exact { out.new ≡ vn.extend out.old x.now i }
+    ensures count { length out.new ≡ length out.old + i.literals + i.matches }
+{
+    let data = x.split_at(i.width).1.split_at(i.literals as usize).0;
+    crate::append(out, data);
+    if i.matches > 0 {
+        match_bytes(out, i.matches as usize, i.distance as usize);
+    }
+}
+
+pub(crate) fn block(out: &mut Vec<u8>, payload: &[u8], start: usize, pos: usize, raw: usize,
+                    inspect: bool, log: &mut Vec<Op>) -> Result<(), (Reason, usize)>
+    requires input { pos + length payload.now ≤ 18446744073709551615 }
+    requires output { length out.old + raw ≤ specs.max_output }
+    ensures exact { (elim result [ Ok _ ↦ Ok out.new | Err e ↦ Err e ]) ≡ vn.block out.old raw pos payload.now }
+    ensures count { result ≡ Ok tt → length out.new ≡ length out.old + raw }
+    ensures trace { log.new ≡ cond inspect (vn.instructions start out.old raw pos payload.now log.old) log.old }
+{
+    let mut p = pos;
+    let mut rest = payload;
+    let mut left = raw;
+    let mut d: u16 = 0;
+    'instructions: loop {
+        let i = match read(rest, left, out.len(), d) {
+            Err(e) => return Err((e, p)),
+            Ok(i) => i,
+        };
+        record(log, inspect, start, p, out.len(), i);
+        if i.source == END {
+            return Ok(());
+        }
+        execute(out, rest, i);
+        let used = i.width + i.literals as usize;
+        rest = rest.split_at(used).1;
+        p += used;
+        left -= i.literals as usize + i.matches as usize;
+        d = i.distance;
+    }
+}

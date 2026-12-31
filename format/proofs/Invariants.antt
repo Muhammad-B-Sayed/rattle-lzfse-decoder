@@ -1,0 +1,60 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.format.crate.given {𝓁} as given
+from Rattle.format.specs.Stream use Prefix, Connected, walk, log_walk, scan, decode as answer, frames as trace
+from Rattle.format.specs.Match use copy
+use Rattle.format.specs.Lzvn as vn
+use Rattle.format.specs.Reach as fs
+from Rattle.format.specs.Layout use max_output
+from RattleGenerated.Prelude use length, cond, [], ◌+◌, ◌≡◌, ◌≤◌, ◌++◌
+
+abbrev pub process : given.process-given
+process = record {
+  blocks = λ now.
+      (now.p + length now.rest.now ≡ length now.args.input.now)
+      × (length now.out ≤ now.limit) × (length now.out ≤ max_output)
+      × Prefix now.limit now.args.input.now now.out now.p now.rest.now
+      × Connected now.limit now.args.input.now now.out now.p now.rest.now
+      × fs.Connected now.limit now.args.input.now now.out now.p now.rest.now
+      × (cond now.inspect (log_walk now.limit (now.out, now.log.old) now.p now.rest.now) now.log.old
+          ≡ cond now.inspect (log_walk now.limit ([], now.args.log.old) 0 now.args.input.now) now.args.log.old)
+      × (walk now.limit now.out now.p now.rest.now ≡ answer now.args.limit now.args.input.now);
+  blocks-measure = λ now. length now.rest;
+}
+
+abbrev pub frames : given.frames-given
+frames = record {
+  blocks = λ now.
+      (now.p + length now.rest.now ≡ length now.args.input.now)
+      × (scan now.seen now.p now.rest.now ≡ trace now.args.input.now);
+  blocks-measure = λ now. length now.rest;
+}
+
+abbrev pub append : given.append-given
+append = record {
+  loop-b = λ now. now.out.old ++ now.b-iterator ≡ now.args.out.old ++ now.args.bytes.now;
+}
+
+abbrev pub lzvn-match_bytes : given.lzvn-match_bytes-given
+lzvn-match_bytes = record {
+  loop-i = λ now.
+      (length now.out.old ≡ length now.args.out.old + now.i)
+      × (now.out.old ≡ copy now.i now.d now.args.out.old);
+}
+
+abbrev pub lzvn-block : given.lzvn-block-given
+lzvn-block = record {
+  instructions = λ now.
+      let s : vn.Cursor = (now.out.old, now.left, now.d) in
+      let first : vn.State = ((now.args.out.old, now.raw, 0), now.pos, now.payload.now) in
+      (now.p + length now.rest.now ≡ now.pos + length now.payload.now)
+      × (length now.out.old + now.left ≡ length now.args.out.old + now.raw)
+      × (now.d ≤ length now.out.old)
+      × vn.Prefix first s now.p now.rest.now
+      × (vn.walk s now.p now.rest.now ≡ vn.block now.args.out.old now.raw now.pos now.payload.now)
+      × (cond now.inspect (vn.trace now.start (s, now.log.old) now.p now.rest.now) now.log.old
+          ≡ cond now.inspect (vn.instructions now.start now.args.out.old now.raw now.pos now.payload.now
+                              now.args.log.old) now.args.log.old);
+  instructions-measure = λ now. length now.rest;
+}

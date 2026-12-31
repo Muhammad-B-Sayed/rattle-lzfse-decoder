@@ -1,0 +1,76 @@
+from RattleGenerated.Prelude use ◌≤◌, ◌+◌, ◌-◌, ◌⊎◌, inl, inr
+from Rattle.tables.specs use log_bound, row, segment, segment_at, segment_size
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_front, at_back
+from native.List use length-append
+from RattleGenerated.Prelude use
+    List, Some, [], length, ℕ, ◌++◌, ◌∷◌, ◌≡◌, ◌<◌
+from Rattle.compact.types use Command
+from Rattle.compact.specs use xrow, crow
+from Rattle.wire.types use Row
+from Rattle.dictionary.specs use lookup, empty, Table, inside
+from Rattle.tables.specs use Bounds
+from native.List use get_elem?, get_elem?-eq-get_or, get_elem?-eq-none, get_or-map_of_lt, length-map
+from std.List use map
+from std.Path use ap, refl, subst, sym
+
+-- These views exist only for the proof. The decoder never materializes them.
+abbrev pub literals : List ℕ → List Row
+literals xs = map xrow xs
+
+abbrev pub commands : List Command → List Row
+commands xs = map crow xs
+
+pub append_x : (xs ys : List ℕ) →
+    literals (xs ++ ys) ≡ literals xs ++ literals ys
+append_x [] ys = refl
+append_x (x ∷ xs) ys = ap (λ zs. xrow x ∷ zs) (append_x xs ys)
+
+pub append_c : (xs ys : List Command) →
+    commands (xs ++ ys) ≡ commands xs ++ commands ys
+append_c [] ys = refl
+append_c (x ∷ xs) ys = ap (λ zs. crow x ∷ zs) (append_c xs ys)
+
+pub select_x : (xs : List ℕ) (i : ℕ) (x : ℕ) →
+    i < length xs → get_elem? xs i ≡ Some x → xrow x ≡ lookup (literals xs) i
+select_x xs i x ok at =
+    grind (get_elem?-eq-get_or xs x ok, get_or-map_of_lt xs x empty i xrow ok)
+
+pub select_c : (xs : List Command) (i : ℕ) (x : Command) →
+    i < length xs → get_elem? xs i ≡ Some x → crow x ≡ lookup (commands xs) i
+select_c xs i x ok at =
+    grind (get_elem?-eq-get_or xs x ok, get_or-map_of_lt xs x empty i crow ok)
+
+-- Bounds follow from the element actually loaded. The separate exactness
+-- clause has to establish that the program chose the requested index.
+pub loaded_x : (xs : List ℕ) (x : ℕ) {i : ℕ} →
+    Table 3 (literals xs) → get_elem? xs i ≡ Some x → Bounds 3 (xrow x)
+loaded_x xs x {i = i} table at =
+    let ok : i < length xs = grind (get_elem?-eq-none xs {n = i}) in
+    let size = length-map xs xrow in
+    subst (Bounds 3) (sym (select_x xs i x ok at))
+        (inside 3 (literals xs) i table (omega size))
+
+-- At most 512 occurrences of a symbol give f+j at most 1023.
+-- A successful check therefore excludes every zero-width state.
+
+abbrev pub Positive : List Row → Type 0
+Positive rows = (i : ℕ) (r : Row) → get_elem? rows i ≡ Some r → 0 < r.width
+
+pub empty_positive : Positive []
+empty_positive i r found = absurd (grind only found)
+
+pub extend_positive : (xs : List Row) (s f : ℕ) →
+    Positive xs → f ≤ 512 → Positive (xs ++ segment 3 s f 0 f)
+extend_positive xs s f before small i r found =
+    let ys = segment 3 s f 0 f in
+    let n = length xs in
+    let cases : (i < n) ⊎ (n ≤ i) = omega in
+    elim cases [
+      inl here ↦ before i r (grind_qf (at_front xs ys i here,found))
+    | inr after ↦
+        let j = i - n in
+        let at : get_elem? ys j ≡ Some r = grind_qf (at_back xs ys i j omega, found) in
+        let bound : j < f = grind (segment_size 3 s f 0 f, get_elem?-eq-none ys {n = j}) in
+        let same : r ≡ row 3 s f j = grind_qf (segment_at 3 s f 0 f j bound, at) in
+        rw same (omega (log_bound 9 (f + j) omega omega))
+    ]

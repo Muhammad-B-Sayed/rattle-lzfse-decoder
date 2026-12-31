@@ -1,0 +1,19 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "quartets",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//backward",
+        "//four",
+        "//format/dictionary",
+        "//compact",
+        "//packed",
+        "//format/literals",
+        "//format/steps",
+        "//tables",
+        "//window",
+        "//wire",
+        "@rattle//library/std",
+    ],
+)

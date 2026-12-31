@@ -1,0 +1,106 @@
+use super::{valid, reference, scalar};
+
+#[test]
+fn split_three() -> u8 {
+    let counts: [u16; 20] = [0, 0, 0, 0, 3, 61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    if !valid(&counts, 0) { return 1; }
+    let rows = scalar(&counts, 0);
+    let direct = reference(&counts, 0);
+    if rows[0].symbol != 4 || rows[0].width != 5 || rows[0].base != 32 { return 2; }
+    if rows[1].symbol != 4 || rows[1].width != 4 || rows[1].base != 0 { return 3; }
+    if rows[2].symbol != 4 || rows[2].width != 4 || rows[2].base != 16 { return 4; }
+    if rows[3].symbol != 5 || rows[3].width != 1 || rows[3].base != 58 { return 5; }
+    if direct[0].base != 32 || direct[1].base != 0 || direct[2].base != 16 { return 6; }
+    0
+}
+
+#[test]
+fn constant_literal() -> u8 {
+    let mut counts = [0u16; 256];
+    counts[88] = 1024;
+    if !valid(&counts, 3) { return 1; }
+    let rows = scalar(&counts, 3);
+    if rows[0].base != 0 || rows[1023].base != 1023 || rows[1023].width != 0 { return 2; }
+    if rows[1023].symbol != 88 || rows[1023].value != 88 || rows[1023].extra != 0 { return 3; }
+    0
+}
+
+#[test]
+fn largest_distance() -> u8 {
+    let mut counts = [0u16; 64];
+    counts[56] = 255;
+    counts[63] = 1;
+    if !valid(&counts, 2) { return 1; }
+    let rows = reference(&counts, 2);
+    if rows[0].value != 65532 || rows[0].extra != 14 { return 2; }
+    if rows[255].value != 229372 || rows[255].extra != 15 || rows[255].width != 8 { return 3; }
+    0
+}
+
+#[test]
+fn wrong_sums() -> u8 {
+    let mut counts = [0u16; 20];
+    if valid(&counts, 1) { return 1; }
+    counts[0] = 63;
+    if valid(&counts, 1) { return 2; }
+    counts[0] = 65;
+    if valid(&counts, 1) { return 3; }
+    counts[0] = 65535;
+    counts[1] = 65;
+    if valid(&counts, 1) { return 4; }
+    if valid(&[65535u16; 256], 3) { return 5; }
+    0
+}
+
+// An independent calculation for every row in every possible run.
+// Try widths in order, without logarithms or a split point.
+fn check_run(rows: &[wire::Row], start: usize, f: usize, symbol: usize, n: usize) -> bool
+    requires size { (length rows.now ≡ n) × (n ≤ 1024) }
+    requires fits { start + f ≤ n }
+{
+    for j in 0..f {
+        let r = rows[start + j];
+        if r.symbol != symbol { return false; }
+        for w in 0..11 {
+            let scaled = (f + j) << w;
+            if scaled >= n {
+                if r.width != w || r.base != scaled - n { return false; }
+                break;
+            }
+            if w == 10 { return false; }
+        }
+    }
+    true
+}
+
+fn sweep(kind: u8, symbols: usize, n: usize) -> bool
+    requires alphabet { kind < 4 }
+    requires size { symbols ≡ specs.symbols kind }
+    requires states { n ≡ specs.states kind }
+{
+    for f in 0..(n + 1) {
+        let mut counts = [0u16; 256];
+        counts[0] = f as u16;
+        counts[symbols - 1] = (n - f) as u16;
+        let weights = counts.as_slice().split_at(symbols).0;
+        if !valid(weights, kind) { return false; }
+        let first = reference(weights, kind);
+        let second = scalar(weights, kind);
+        if !check_run(&first, 0, f, 0, n) || !check_run(&first, f, n - f, symbols - 1, n) {
+            return false;
+        }
+        if !check_run(&second, 0, f, 0, n) || !check_run(&second, f, n - f, symbols - 1, n) {
+            return false;
+        }
+    }
+    true
+}
+
+#[test]
+fn all_frequencies() -> u8 {
+    if !sweep(0, 20, 64) { return 1; }
+    if !sweep(1, 20, 64) { return 2; }
+    if !sweep(2, 64, 256) { return 3; }
+    if !sweep(3, 256, 1024) { return 4; }
+    0
+}

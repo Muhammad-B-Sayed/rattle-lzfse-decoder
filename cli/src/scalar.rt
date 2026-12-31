@@ -1,0 +1,20 @@
+//! Untimed validity adapter for the frozen Phase 3 comparison.
+//! Run the large-budget preflight before scoring this program.
+#![targets("x86_64-linux")]
+
+mod driver;
+use wire::Reason;
+
+#[unconfined]
+fn decode(input: &[u8], limit: usize) -> Result<Vec<u8>, (Reason, usize)> {
+    let capacity = if limit > 4294967296 { 4294967296 } else { limit };
+    let mut out = Vec::zeroed(capacity);
+    let n = sliced::decode_into(input, out.as_mut_slice())?;
+    out.truncate(n);
+    Ok(out)
+}
+
+#[unconfined]
+fn main() -> u8 {
+    driver::main()
+}

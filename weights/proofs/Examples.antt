@@ -1,0 +1,32 @@
+-- Small fixed checks of the mathematics, independent of the executable.
+from Rattle.weights.specs use advance, code, decode, finish, peek
+from Rattle.wire.types use Reason
+from RattleGenerated.Prelude use Err, Ok, [], false, true, refl, ◌≡◌, ◌∷◌
+
+no_weights : decode [] true 168 ≡ Err (Reason.MissingWeights, 168)
+unfolding decode
+no_weights = refl
+
+little_endian : advance [ 52, 18 ] false (Ok (0, [])) ≡ Ok (16, [ 4660 ])
+unfolding code
+little_endian = refl
+
+-- Starting at bit seven, all ten payload bits are set across two more bytes.
+three_bytes : code [ 128, 255, 31 ] true 7 ≡ (14, 1047)
+unfolding code peek
+three_bytes = refl
+
+-- Two bits in the final byte suffice for 1, but not for 2.
+last_pair : advance [ 128 ] true (Ok (6, [])) ≡ Ok (8, [ 1 ])
+unfolding code peek
+last_pair = refl
+
+one_short : advance [ 64 ] true (Ok (6, [])) ≡ Err 0
+unfolding code peek
+one_short = refl
+
+partial : finish 91 true 41 (Ok (721, [])) ≡ Ok []
+partial = refl
+
+extra : finish 92 true 41 (Ok (721, [])) ≡ Err (Reason.ExtraWeights, 132)
+extra = refl

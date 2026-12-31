@@ -1,0 +1,47 @@
+//! One reference transition. A completed frame advances to its exact end.
+//! Even a failed last transition can return a nonempty batch.
+use body::Batch;
+use wire::Reason;
+ghost { use Rattle.format.specs.Inspection as view };
+ghost { use Rattle.body.specs as fs };
+
+pub fn step(rest: &[u8], p: usize, out: &mut Vec<u8>, limit: usize, mode: u8)
+    -> (Result<Option<usize>, (Reason, usize)>, Batch)
+    requires range { p + length rest.now ≤ 18446744073709551615 }
+    ensures movement { view.movement result.0 out.new ≡ specs.decode_step limit p rest.now out.old }
+    ensures records { result.1 ≡ view.batch mode limit p rest.now out.old }
+    ensures bound { fs.Bounded result.1 }
+    ensures progress { (q : ℕ) → result.0 ≡ Ok (Some q) → (p < q) × (q ≤ p + length rest.now) }
+{
+    let f = match crate::frame(p, rest) {
+        Err(e) => return (Err(e), Batch::Empty),
+        Ok(f) => f,
+    };
+    if f.tag == b'$' { return (Ok(None), Batch::Empty); }
+    match crate::budget(limit, out.len(), f.raw, p) {
+        Err(e) => return (Err(e), Batch::Empty),
+        Ok(_) => {}
+    }
+    if f.tag == b'-' {
+        let start = rest.split_at(f.header_end - p).1;
+        crate::append(out, start.split_at(f.raw).0);
+        return (Ok(Some(f.payload_end)), Batch::Empty);
+    }
+    if f.tag == b'n' {
+        let whole = rest.split_at(f.header_end - p).1;
+        let payload = whole.split_at(f.payload_end - f.header_end).0;
+        let mut empty = Vec::new();
+        return match crate::lzvn::block(out, payload, p, f.header_end, f.raw, false, &mut empty) {
+            Ok(()) => (Ok(Some(f.payload_end)), Batch::Empty),
+            Err(e) => (Err(e), Batch::Empty),
+        };
+    }
+    let w = rest.split_at(f.freq_start - p).1.split_at(f.freq_end - f.freq_start).0;
+    let x = rest.split_at(f.header_end - p).1.split_at(f.split - f.header_end).0;
+    let c = rest.split_at(f.split - p).1.split_at(f.payload_end - f.split).0;
+    let (status, batch) = body::reference(out, f, w, x, c, mode);
+    match status {
+        Ok(()) => (Ok(Some(f.payload_end)), batch),
+        Err(e) => (Err(e), batch),
+    }
+}

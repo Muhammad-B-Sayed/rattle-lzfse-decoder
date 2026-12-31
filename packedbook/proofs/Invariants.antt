@@ -1,0 +1,24 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.packedbook.crate.given {𝓁} as given
+from Rattle.tables.specs use sum, runs, build, segment
+from Rattle.lmd.specs use encoded
+from RattleGenerated.Prelude use length, ◌≤◌, ◌+◌, ◌++◌, ◌≡◌
+
+abbrev pub command_run : given.command_run-given
+command_run = record {
+  loop-j = λ now.
+      (now.rows.old ≡ now.args.rows.old ++ encoded (segment now.kind now.s now.f 0 now.j))
+      × (length now.rows.old ≡ length now.args.rows.old + now.j);
+}
+
+abbrev pub append : given.append-given
+append = record {
+  loop-f = λ now.
+      (now.s + length now.f-iterator ≡ length now.counts.now)
+      × (length now.args.rows.old ≤ length now.rows.old)
+      × (length now.rows.old + sum now.f-iterator ≡ length now.args.rows.old + sum now.counts.now)
+      × (now.rows.old ++ encoded (runs now.kind now.s now.f-iterator)
+           ≡ now.args.rows.old ++ encoded (build now.counts.now now.kind));
+}

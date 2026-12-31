@@ -1,0 +1,74 @@
+-- Connect each inner prefix to the outer fold at the same admitted frame.
+-- Counted transitions distinguish different states at identical bit positions.
+from RattleGenerated.Prelude use
+    Ok, Some, List, cond, eqb, length, false, true, ℕ, ◌∷◌, ◌<◌, ◌≡◌, ◌≤◌, ◌⊎◌
+from Rattle.format.specs.Layout use Bytes, budget
+from Rattle.format.specs.Frame use frame
+from Rattle.format.specs.Stream use Prefix, after
+from Rattle.format.specs.Fse use weights, literals, commands
+from Rattle.wire.types use Frame, Row
+from Rattle.steps.types use Lanes
+from Rattle.steps.specs use header
+from Rattle.triples.types use Cursor
+from Rattle.dictionary.types use Book
+from Rattle.backward.specs use init
+use Rattle.weights.specs as wt
+use Rattle.tables.specs.Prefix as runs
+use Rattle.dictionary.specs as book
+use Rattle.literals.specs as lit
+use Rattle.commands.specs as cmd
+
+pub data Visit : Type 0 where
+  frequency : ℕ → ℕ → List ℕ → Visit
+  building : List ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ → List Row → List Row → Visit
+  symbol : Book → ℕ → ℕ → Bytes → ℕ → Lanes → Visit
+  triple : Book → Bytes → ℕ → ℕ → Bytes → Cursor → Visit
+
+abbrev pub group : List ℕ → ℕ → List ℕ
+group ws a = cond (eqb a 0) (book.group_l ws)
+    (cond (eqb a 1) (book.group_m ws) (cond (eqb a 2) (book.group_d ws) (book.group_x ws)))
+
+abbrev pub stage : Frame → Bytes → Bytes → Bytes → Bytes → Visit → Type 0
+stage f y w x c (frequency i bit ws) =
+    (header f.fields ≡ Ok f.fields.n_literals) × (i ≤ 360)
+    × wt.Prefix w (eqb f.tag 50) i bit ws
+stage f y w x c (building ws a s count j rest rows out) =
+    (header f.fields ≡ Ok f.fields.n_literals)
+    × (wt.decode w (eqb f.tag 50) f.freq_start ≡ Ok ws)
+    × (book.sums f.freq_start ws ≡ Ok (book.complete ws))
+    × (a < 4) × runs.Prefix a (group ws a) s (count ∷ rest) rows
+    × runs.Partial a s count rows j out × (j ≤ count)
+stage f y w x c (symbol b initial i xs p lanes) =
+    (book.read f w ≡ Ok b) × (init x f.fields.lit_bits false f.header_end ≡ Ok initial)
+    × (i ≤ f.fields.n_literals) × lit.Prefix f b.x x initial i xs p lanes
+stage f y w x c (triple b xs initial i ys s) =
+    (book.read f w ≡ Ok b) × ((lit.decode f b.x x).0 ≡ Ok xs)
+    × (init c f.fields.lmd_bits true f.split ≡ Ok initial)
+    × (i ≤ f.fields.n_matches) × cmd.Prefix f b c xs y initial i ys s
+
+abbrev pub Inner : Bytes → ℕ → Bytes → Frame → Visit → Type 0
+Inner y p rest f v =
+    stage f y (weights p rest f) (literals p rest f) (commands p rest f) v
+
+abbrev pub Kind : Frame → Type 0
+Kind f = (f.tag ≡ 49) ⊎ (f.tag ≡ 50)
+
+abbrev pub Reached : ℕ → Bytes → Visit → Type 0
+Reached limit input v =
+    (n : ℕ) × (y : Bytes) × (p : ℕ) × (rest : Bytes) × (f : Frame) × (end : ℕ)
+    × (after n limit input ≡ Some (y, p, rest))
+    × (frame p rest ≡ Ok f) × Kind f
+    × (budget limit (length y) f.raw p ≡ Ok end)
+    × Inner y p rest f v
+
+unfoldable pub Connected : ℕ → Bytes → Bytes → ℕ → Bytes → Type 0
+Connected limit input y p rest =
+    (f : Frame) (end : ℕ) → frame p rest ≡ Ok f → Kind f
+    → budget limit (length y) f.raw p ≡ Ok end
+    → (v : Visit) → Inner y p rest f v → Reached limit input v
+
+pub connected : (limit : ℕ) (input y : Bytes) (p : ℕ) (rest : Bytes)
+    → Prefix limit input y p rest → Connected limit input y p rest
+unfolding Prefix Connected
+connected limit input y p rest (n, past) f end parsed kind room v inner =
+    (n, y, p, rest, f, end, past, parsed, kind, room, inner)

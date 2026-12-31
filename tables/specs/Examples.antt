@@ -1,0 +1,46 @@
+-- Fixed claims against the mathematical definitions. The pairs below
+-- are (extra bits, base value) from lzfse_internal.h:588-614.
+from Prim.Native.Nat use zero, suc, ℕ, ◌+◌
+from Rattle.tables.specs.Model use code, build
+from Rattle.wire.types use Row
+from native.List use take
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+abbrev pub codes : ℕ → ℕ → ℕ → List (ℕ × ℕ)
+codes a s zero = []
+codes a s (suc n) = code a s ∷ codes a (s + 1) n
+
+pub literal_lengths : codes 0 0 20 ≡ [
+    (0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7),
+    (0, 8), (0, 9), (0, 10), (0, 11), (0, 12), (0, 13), (0, 14), (0, 15),
+    (2, 16), (3, 20), (5, 28), (8, 60) ]
+literal_lengths = refl
+
+pub match_lengths : codes 1 0 20 ≡ [
+    (0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7),
+    (0, 8), (0, 9), (0, 10), (0, 11), (0, 12), (0, 13), (0, 14), (0, 15),
+    (3, 16), (5, 24), (8, 56), (11, 312) ]
+match_lengths = refl
+
+pub distances : codes 2 0 64 ≡ [
+    (0, 0), (0, 1), (0, 2), (0, 3), (1, 4), (1, 6), (1, 8), (1, 10),
+    (2, 12), (2, 16), (2, 20), (2, 24), (3, 28), (3, 36), (3, 44), (3, 52),
+    (4, 60), (4, 76), (4, 92), (4, 108), (5, 124), (5, 156), (5, 188), (5, 220),
+    (6, 252), (6, 316), (6, 380), (6, 444), (7, 508), (7, 636), (7, 764), (7, 892),
+    (8, 1020), (8, 1276), (8, 1532), (8, 1788), (9, 2044), (9, 2556), (9, 3068), (9, 3580),
+    (10, 4092), (10, 5116), (10, 6140), (10, 7164), (11, 8188), (11, 10236), (11, 12284), (11, 14332),
+    (12, 16380), (12, 20476), (12, 24572), (12, 28668), (13, 32764), (13, 40956), (13, 49148), (13, 57340),
+    (14, 65532), (14, 81916), (14, 98300), (14, 114684), (15, 131068), (15, 163836),
+    (15, 196604), (15, 229372) ]
+distances = refl
+
+pub literal : (s : ℕ) → code 3 s ≡ (0, s)
+literal s = refl
+
+pub split_three :
+    take 3 (build [ 0, 0, 0, 0, 3, 61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ] 0) ≡ [
+        record { symbol = 4; width = 5; base = 32; extra = 0; value = 4; },
+        record { symbol = 4; width = 4; base = 0; extra = 0; value = 4; },
+        record { symbol = 4; width = 4; base = 16; extra = 0; value = 4; } ]
+split_three = refl

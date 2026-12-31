@@ -1,0 +1,117 @@
+-- Connect the load, packed shifts and PDEP to the original ordered read.
+from RattleGenerated.Prelude use
+    List, Ok, Some, false, ltb, length, inl, inr, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌%◌, ◌≤◌, ◌<◌, ◌^◌, ◌≡◌, ◌⊎◌
+from RattleAssembly.Scalar use deposited
+from Rattle.backward.specs use bits, split
+from Rattle.lmd.crate.proofs.Field use packed, row, fields, decoded
+from Rattle.tables.specs use Bounds
+from Rattle.steps.specs use anchor
+from Rattle.steps.specs.Series use Failure
+from Rattle.triples.types use Part, Cursor
+from Rattle.triples.specs use fetch, read, checked, equation
+from Rattle.dictionary.types use Book
+from Rattle.dictionary.specs use lookup
+from Rattle.wire.types use Row, Frame, Reason
+from native.Nat use mod-one
+from std.Path use refl, sym, ap, ◌∙◌
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+pub field : (xs : Bytes) (lo k w : ℕ) → k + w ≤ 64 →
+    bits xs lo 64 / 2 ^ (k % 64) % 2 ^ w ≡ bits xs (lo + k) w
+field xs lo k w inside =
+    let cases : (k < 64) ⊎ (k ≡ 64) = omega in
+    elim cases [
+      inl small ↦
+        let adjust : k % 64 ≡ k = omega in
+        let rest = 64 - k in
+        let total : 64 ≡ k + rest = omega in
+        let cut = ap (λ n. bits xs lo n / 2 ^ k) total ∙ (split xs lo k rest).1 in
+        let top : rest ≡ w + (rest - w) = omega in
+        let piece = ap (λ n. bits xs (lo + k) n % 2 ^ w) top ∙ (split xs (lo + k) w (rest - w)).0 in
+        rw (adjust, cut) piece
+    | inr full ↦
+        let empty : w ≡ 0 = omega in
+        rw empty (mod-one _)
+    ]
+
+abbrev pub count : ℕ → ℕ → ℕ
+count a r = (a + 2 ^ 64 - r) % 2 ^ 64
+
+abbrev pub output : ℕ → ℕ → ℕ → ℕ
+output w a r = r / (2 ^ 38) + deposited 64 (w / 2 ^ (count a r % 64)) (r % (2 ^ 32) / 64)
+
+abbrev pub part : ℕ → ℕ → ℕ → ℕ → Part
+part w a p r =
+    let x = output w a r in
+    record { value = x % 262144; state = x / 262144; pos = p - r % 64; }
+
+-- Keep the logical number of bits separate from its six-bit encoding.
+-- In particular, 64 and zero have the same encoded shift count.
+pub pull : (span : Bytes) (j h a p alphabet : ℕ) (r : Row) (err : Failure) →
+    alphabet < 3 → Bounds alphabet r → 64 ≤ 8 * j →
+    8 * j + h ≡ p → h ≤ 64 → a % 64 ≡ h % 64 → r.width + r.extra ≤ h →
+    let w = bits span (8 * j) 64 in
+    let entry = packed r in
+    let next = h - (r.width + r.extra) in
+    (count a entry % 64 ≡ next % 64)
+    × (8 * j + next ≡ (part w a p entry).pos)
+    × (fetch span p r err ≡ Ok (part w a p entry))
+    × (output w a entry < 2 ^ 26)
+pull span j h a p alphabet r err kind good safe position room aligned enough =
+    let encoded = row alphabet r kind good in
+    let t = r.width + r.extra in
+    let n = h - t in
+    let entry = packed r in
+    let w = bits span (8 * j) 64 in
+    let k = count a entry % 64 in
+    let x = w / 2 ^ k in
+    let same : k ≡ n % 64 = omega (encoded.0,encoded.1) in
+    let pos : 8 * j + n ≡ p - t = omega in
+    let z : x % 2 ^ t ≡ bits span (p - t) t =
+        rw same (field span (8 * j) n t omega ∙ ap (λ q. bits span q t) pos) in
+    let present : ltb p (64 + t) ≡ false = grind_qf in
+    let y = decoded alphabet r x kind good in
+    (same, omega encoded.1,
+     grind_qf (y.1,y.2,z,present,encoded.1), y.0)
+
+-- Each successful decode returns a complete part including its own cursor.
+-- Only the initial cursor supplies the failure position for the command.
+pub command : (f : Frame) (b : Book) (span : Bytes) (s : Cursor) (written : ℕ) →
+    let l = lookup b.l s.l in
+    let m = lookup b.m s.m in
+    let d = lookup b.d s.d in
+    Bounds 0 l → Bounds 1 m → Bounds 2 d →
+    128 ≤ s.pos → s.pos ≤ 8 * length span →
+    let j = (s.pos - 57) / 8 in
+    let a = 57 + (s.pos - 57) % 8 in
+    let w = bits span (8 * j) 64 in
+    let x = part w a s.pos (packed l) in
+    let u = count a (packed l) in
+    let y = part w u x.pos (packed m) in
+    let v = count u (packed m) in
+    let z = part w v y.pos (packed d) in
+    (8 ≤ j) × (j + 8 ≤ length span)
+    × (z.pos ≡ s.pos - (l.width + l.extra + m.width + m.extra + d.width + d.extra))
+    × (read f b span s written ≡ checked f s written (anchor f.split s.pos) x y z)
+command f b span s written gl gm gd limit fits =
+    let l = lookup b.l s.l in
+    let m = lookup b.m s.m in
+    let d = lookup b.d s.d in
+    let j = (s.pos - 57) / 8 in
+    let a = 57 + (s.pos - 57) % 8 in
+    let w = bits span (8 * j) 64 in
+    let x = part w a s.pos (packed l) in
+    let u = count a (packed l) in
+    let y = part w u x.pos (packed m) in
+    let v = count u (packed m) in
+    let at = anchor f.split s.pos in
+    let n = a - (l.width + l.extra) in
+    let t = n - (m.width + m.extra) in
+    let h = pull span j a a s.pos 0 l (Reason.LBits,at) omega gl omega omega omega refl (omega gl.3) in
+    let i = pull span j n u x.pos 1 m (Reason.MBits,at) omega gm omega h.1 omega h.0 (omega (gl.3,gm.3)) in
+    let k = pull span j t v y.pos 2 d (Reason.DBits,at) omega gd omega i.1 omega i.0
+                (omega (gl.3,gm.3,gd.3)) in
+    (omega,omega,omega (k.1,gl.3,gm.3,gd.3),
+     rw (equation f b span s written,h.2,i.2,k.2))

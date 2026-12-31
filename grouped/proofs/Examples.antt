@@ -1,0 +1,66 @@
+-- Fixed results for the read equation used by grouped::read.
+from RattleGenerated.Prelude use Err, Ok, [], pos, refl, ◌++◌, ◌∷◌, ◌≡◌
+from Rattle.dictionary.specs use complete
+from Rattle.dictionary.types use Book
+from Rattle.triples.specs use Bytes, start, read
+from Rattle.wire.types use Frame, Reason
+from native.List use replicate
+
+abbrev frame : Frame
+frame = record {
+    tag = 50; start = 0; header_end = 128; payload_end = 145;
+    raw = 1359; freq_start = 32; freq_end = 128; split = 128;
+    fields = record {
+        n_literals = 316; n_matches = 1; lit_bits = pos 0; lmd_bits = pos 0;
+        s0 = 0; s1 = 0; s2 = 0; s3 = 0; l_state = 63; m_state = 63; d_state = 255;
+    };
+  }
+
+-- Each last symbol has frequency one. Its row takes 14, 17 or 23 bits.
+abbrev wide : Book
+wide = complete ([ 63 ] ++ replicate 18 0 ++ [ 1, 63 ] ++ replicate 18 0 ++
+    [ 1, 255 ] ++ replicate 62 0 ++ [ 1, 1024 ] ++ replicate 255 0)
+
+abbrev span : Bytes
+span = replicate 8 255 ++ [ 1, 35, 69, 103, 137, 171, 205, 239, 165 ]
+
+-- At 65 usable bits the top seven bits of the last byte are already spent.
+full : read frame wide span (start frame 129) 262139 ≡ Ok (record {
+    l = record { value = 309; state = 61; pos = 115; };
+    m = record { value = 1050; state = 45; pos = 98; };
+    d = record { value = 256160; state = 89; pos = 75; };
+    distance = 256160;
+  })
+unfolding read replicate
+full = refl
+
+-- One bit short at each pull. M and D keep the anchor from before L.
+short_l : read frame wide span (start frame 77) 0 ≡ Err (Reason.LBits, 137)
+unfolding read replicate
+short_l = refl
+
+short_m : read frame wide span (start frame 94) 0 ≡ Err (Reason.MBits, 139)
+unfolding read replicate
+short_m = refl
+
+short_d : read frame wide span (start frame 117) 0 ≡ Err (Reason.DBits, 142)
+unfolding read replicate
+short_d = refl
+
+abbrev constant : Book
+constant = complete ([ 64 ] ++ replicate 19 0 ++ [ 64 ] ++ replicate 19 0 ++
+    [ 256 ] ++ replicate 63 0 ++ [ 1024 ] ++ replicate 255 0)
+
+-- All parts fit at the floor. Even a zero-length match checks its distance.
+unset : read frame constant span (start frame 64) 3 ≡ Err (Reason.UnsetDistance, 135)
+unfolding read replicate
+unset = refl
+
+reuse : read frame constant span (record (start frame 64) { distance = 3; }) 3 ≡ Ok (record {
+    l = record { value = 0; state = 63; pos = 64; };
+    m = record { value = 0; state = 63; pos = 64; };
+    d = record { value = 0; state = 255; pos = 64; };
+    distance = 3;
+  })
+unfolding read replicate
+reuse = refl

@@ -1,0 +1,70 @@
+//! All block kinds share a single destination and one logical history.
+//! Never expose a partial count on error.
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::Reason;
+
+pub fn decode_into(input: &[u8], out: &mut [u8]) -> Result<usize, (Reason, usize)>
+    ensures exact {
+        (elim result [ Ok n ↦ Ok (take n out.new) | Err e ↦ Err e ]) ≡
+        specs.decode (length out.old) input.now
+    }
+    ensures count { (n : ℕ) → result ≡ Ok n → n ≤ length out.old }
+    ensures kept { (n : ℕ) → result ≡ Ok n → drop n out.new ≡ drop n out.old }
+    ensures content {
+        (n : ℕ) → result ≡ Ok n → out.new ≡ take n out.new ++ drop n out.old
+    }
+    ensures same_length { length out.new ≡ length out.old }
+{
+    let mut tail = input;
+    let mut pos: usize = 0;
+    let mut n: usize = 0;
+    'blocks: loop {
+        let f = format::frame(pos, tail)?;
+        if f.tag == b'$' { return Ok(n); }
+        let end = format::budget(out.len(), n, f.raw, pos)?;
+        match f.tag {
+            b'-' => {
+                let payload = tail.split_at(f.header_end - pos).1.split_at(f.raw).0;
+                wide::literal(out, n, end, payload);
+            }
+            b'n' => {
+                let body = tail.split_at(f.header_end - pos).1;
+                let payload = body.split_at(f.payload_end - f.header_end).0;
+                slicevn::block(out, n, end, payload, f.header_end)?;
+            }
+            _ => {
+                let w = tail.split_at(f.freq_start - pos).1.split_at(f.freq_end - f.freq_start).0;
+                let x = tail.split_at(f.header_end - pos).1.split_at(f.split - f.header_end).0;
+                let c = tail.split_at(f.split - pos).1.split_at(f.payload_end - f.split).0;
+                slicefse::block(out, n, end, f, w, x, c)?;
+            }
+        }
+        n = end;
+        tail = tail.split_at(f.payload_end - pos).1;
+        pos = f.payload_end;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_into;
+    use wire::Reason;
+
+    #[test]
+    fn keep_unused_tail() {
+        let mut out = *b"UUUU";
+        assert!(matches!(decode_into(b"bvx-\x01\0\0\0Abvx$", &mut out), Ok(1)));
+        assert!(out.as_slice() == b"AUUU");
+        assert!(matches!(decode_into(b"bvx$", &mut out), Ok(0)));
+        assert!(out.as_slice() == b"AUUU");
+    }
+
+    #[test]
+    fn count_is_never_partial() {
+        let mut out = [0xffu8; 2];
+        let stream = b"bvx-\x01\0\0\0Abvx-\x02\0\0\0BCbvx$";
+        assert!(matches!(decode_into(stream, &mut out), Err((Reason::Limit, 9))));
+    }
+}

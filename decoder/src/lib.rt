@@ -1,0 +1,47 @@
+//! Scalar stream decoder. Bound each block before passing its payload to the copy loop.
+
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::Reason;
+
+fn copy(out: &mut Vec<u8>, payload: &[u8])
+    ensures exact { out.new ≡ out.old ++ payload.now }
+    ensures count { length out.new ≡ length out.old + length payload.now }
+{
+    out.extend_from_slice(payload);
+}
+
+pub fn decode(input: &[u8], limit: usize) -> Result<Vec<u8>, (Reason, usize)>
+    ensures exact { result ≡ specs.decode limit input.now }
+{
+    let mut bytes = Vec::new();
+    let mut tail = input;
+    let mut pos: usize = 0;
+    'blocks: loop {
+        let f = format::frame(pos, tail)?;
+        match f.tag {
+            b'-' => {
+                let _ = format::budget(limit, bytes.len(), f.raw, pos)?;
+                let payload = tail.split_at(f.header_end - pos).1.split_at(f.raw).0;
+                copy(&mut bytes, payload);
+            }
+            b'$' => return Ok(bytes),
+            b'n' => {
+                let _ = format::budget(limit, bytes.len(), f.raw, pos)?;
+                let body = tail.split_at(f.header_end - pos).1;
+                let payload = body.split_at(f.payload_end - f.header_end).0;
+                lzvn::block(&mut bytes, payload, f.header_end, f.raw)?;
+            }
+            _ => {
+                let _ = format::budget(limit, bytes.len(), f.raw, pos)?;
+                let w = tail.split_at(f.freq_start - pos).1.split_at(f.freq_end - f.freq_start).0;
+                let x = tail.split_at(f.header_end - pos).1.split_at(f.split - f.header_end).0;
+                let c = tail.split_at(f.split - pos).1.split_at(f.payload_end - f.split).0;
+                fse::block(&mut bytes, f, w, x, c)?;
+            }
+        }
+        tail = tail.split_at(f.payload_end - pos).1;
+        pos = f.payload_end;
+    }
+}

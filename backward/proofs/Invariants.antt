@@ -1,0 +1,19 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.backward.crate.given use pull-given, cached-given
+from Rattle.backward.specs use bits, Valid
+from RattleGenerated.Prelude use ◌-◌, ◌^◌, ◌≡◌, ◌<◌, ◌≤◌
+
+abbrev pub pull {𝓁} : pull-given {𝓁, _}
+pull = record {
+    loop-n = λ now. (now.n ≤ now.width) × (now.out ≡ bits now.span.now now.next now.n)
+        × (now.out < 2 ^ now.n);
+    loop-n-measure = λ now. now.width - now.n;
+}
+
+abbrev pub cached {𝓁} : cached-given {𝓁, _}
+cached = record {
+    fill = λ now. Valid now.span.now now.s.old now.floor × (now.s.old.pos ≡ now.args.s.old.pos);
+    fill-measure = λ now. now.width - now.s.v;
+}

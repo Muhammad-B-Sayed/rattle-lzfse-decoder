@@ -1,0 +1,124 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, cond, inl, inr, length, ltb, pos, ℕ, ℤ,
+    ◌%◌, ◌&&◌, ◌*◌, ◌+◌, ◌+ℤ◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌||◌, ◌≡◌, ◌≤◌, ◌⊎◌
+from RattleIntegers.Integer use negative, negative_part, ltb_ℤ
+from RattleIntegers.Proofs.Integer use integers
+from Rattle.backward.types use Cache
+from Rattle.wire.types use Reason
+from native.List use get_or
+
+from native.Bits use two-pow-pos
+from native.Nat use
+    add-mul-div_left, add-mul-mod_self_left, div-eq_of_lt, div-div-eq-div-mul,
+    mod-add-div, mod-eq_of_lt, mod-one, pow-add, pow-suc, zero-add
+from native.Numerals use add-one
+from std.Path use ap, refl, sym, ◌∙◌
+
+abbrev pub floor : Bool → ℕ
+floor command = cond command 64 0
+
+abbrev pub init : List ℕ → ℤ → Bool → ℕ → Result ℕ (Reason × ℕ)
+init span offset command at =
+    let size = length span in
+    let pad = negative_part offset in
+    let last = get_or span (size - 1) 0 in
+    cond (command && ltb size 8) (Err (Reason.CommandPrefix, at))
+    (cond (ltb_ℤ offset (negative 8) || ltb_ℤ (pos 0) offset)
+        (Err (cond command Reason.CommandOffset Reason.LiteralOffset, at))
+    (cond (ltb (8 * size) (floor command + pad))
+        (Err (cond command Reason.CommandCursor Reason.LiteralCursor, at))
+    (cond (ltb 0 pad && ltb 0 (last / 2 ^ (8 - pad)))
+        (Err (cond command Reason.CommandPadding Reason.LiteralPadding, at + size - 1))
+        (Ok (8 * size - pad)))))
+
+-- Bit i of the span has weight 2^i. A pull takes the interval just below
+-- the cursor and puts the lowest bit of that interval at position zero.
+abbrev pub bit : List ℕ → ℕ → ℕ
+bit span i = get_or span (i / 8) 0 / 2 ^ (i % 8) % 2
+
+abbrev pub bits : List ℕ → ℕ → ℕ → ℕ
+bits span lo zero = 0
+bits span lo (suc n) = bits span lo n + 2 ^ n * bit span (lo + n)
+
+abbrev pub pull : List ℕ → ℕ → ℕ → ℕ → Option (ℕ × ℕ)
+pull span c low width =
+    let next = c - width in
+    cond (ltb c (low + width)) None (Some (bits span next width, next))
+
+abbrev pub Valid : List ℕ → Cache → ℕ → Type 0
+Valid span s low =
+    ((low ≡ 0) ⊎ (low ≡ 64)) × (low ≤ s.q) × (s.q % 8 ≡ 0) ×
+    (s.q + s.v ≡ s.pos) × (s.pos ≤ 8 * length span) ×
+    (s.v ≤ 30) × (s.word ≡ bits span s.q s.v) × (s.word < 2 ^ s.v)
+
+pub bits-step : (xs : List ℕ) (lo n : ℕ) →
+    bits xs lo (n + 1) ≡ bits xs lo n + 2 ^ n * bit xs (lo + n)
+bits-step xs lo n = ap (bits xs lo) (add-one n)
+
+pub bits-bound : (xs : List ℕ) (lo n : ℕ) → bits xs lo n < 2 ^ n
+bits-bound xs lo zero = omega
+bits-bound xs lo (suc n) =
+    let b = bit xs (lo + n) in
+    let cases : (b ≡ 0) ⊎ (b ≡ 1) = omega in
+    let ih = bits-bound xs lo n in
+    elim cases [ inl z ↦ grind_qf (pow-suc 2 n) | inr o ↦ grind_qf (pow-suc 2 n) ]
+
+pub pull-bounds : (xs : List ℕ) (c low n b next : ℕ) →
+    pull xs c low n ≡ Some (b, next) →
+    (b < 2 ^ n) × (low ≤ next) × (next + n ≡ c)
+pull-bounds xs c low n b next ok = grind_qf (bits-bound xs (c - n) n)
+
+pub init-bounds : (xs : List ℕ) (off : ℤ) (command : Bool) (at c : ℕ) →
+    init xs off command at ≡ Ok c →
+    (floor command ≤ c) × (c ≤ 8 * length xs) × (c + negative_part off ≡ 8 * length xs)
+init-bounds xs off command at c ok = grind_qf
+
+pub signed-cursor : (xs : List ℕ) (off : ℤ) (command : Bool) (at c : ℕ) →
+    init xs off command at ≡ Ok c → pos c ≡ pos (8 * length xs) +ℤ off
+signed-cursor xs off command at c ok = grind (integers, init-bounds xs off command at c ok)
+
+-- Joining adjacent intervals shifts the second by the width of the first.
+pub join : (xs : List ℕ) (lo a b : ℕ) →
+    bits xs lo (a + b) ≡ bits xs lo a + 2 ^ a * bits xs (lo + a) b
+join xs lo a zero = grind_qf
+join xs lo a (suc b) =
+    let step : a + suc b ≡ suc (a + b) = omega in
+    rw step (grind_qf (join xs lo a b, pow-add 2 a b))
+
+-- Read the low n bits directly from a byte when the boundary is aligned.
+mod-step : (x n : ℕ) → x % 2 ^ suc n ≡ x % 2 ^ n + 2 ^ n * (x / 2 ^ n % 2)
+mod-step x n =
+    let div = div-div-eq-div-mul x (2 ^ n) 2 in
+    let lower = mod-add-div x (2 ^ n) in
+    let upper = mod-add-div (x / 2 ^ n) 2 in
+    let scaled = ap (λ k. 2 ^ n * k) upper in
+    rw (pow-suc 2 n) (omega (mod-add-div x (2 ^ n * 2),
+        ap (λ k. 2 ^ n * 2 * k) div))
+
+pub aligned : (xs : List ℕ) (q n : ℕ) → q % 8 ≡ 0 → n ≤ 8 →
+    bits xs q n ≡ get_or xs (q / 8) 0 % 2 ^ n
+aligned xs q zero align small = sym (mod-one _)
+aligned xs q (suc n) align small =
+    let i : (q + n) / 8 ≡ q / 8 = omega in
+    let j : (q + n) % 8 ≡ n = omega in
+    let byte = get_or xs (q / 8) 0 in
+    let b : bit xs (q + n) ≡ byte / 2 ^ n % 2 = grind_qf in
+    rw (mod-step byte n, aligned xs q n align omega, b) refl
+
+pub prepend : (xs : List ℕ) (q n : ℕ) → q % 8 ≡ 0 → get_or xs (q / 8) 0 < 256 →
+    bits xs q (8 + n) ≡ get_or xs (q / 8) 0 + 256 * bits xs (q + 8) n
+prepend xs q n align byte =
+    rw (join xs q 8 n, aligned xs q 8 align omega, mod-eq_of_lt byte) refl
+
+pub split : (xs : List ℕ) (q a b : ℕ) →
+    (bits xs q (a + b) % 2 ^ a ≡ bits xs q a) ×
+    (bits xs q (a + b) / 2 ^ a ≡ bits xs (q + a) b)
+split xs q a b =
+    let low = bits xs q a in
+    let high = bits xs (q + a) b in
+    let bound = bits-bound xs q a in
+    rw (join xs q a b)
+        (add-mul-mod_self_left low (2 ^ a) high ∙ mod-eq_of_lt bound,
+         add-mul-div_left low high (two-pow-pos a) ∙
+             ap (λ k. k + high) (div-eq_of_lt bound) ∙ zero-add high)

@@ -1,0 +1,20 @@
+# Pinned Upstream References — rattle-lzfse
+# Do not bump automatically during implementation tasks.
+
+rattle:
+  repository: anthropics/rattle
+  commit: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+  bazel_version: 9.3.1
+  local_checkout: ../_toolchains/rattle/rattle
+
+reference_lzfse:
+  repository: lzfse/lzfse
+  commit: e634ca58b4821d9f3d560cdc6df5dec02ffc93fd
+  local_binary: ../_toolchains/lzfse/build/lzfse
+  local_library: ../_toolchains/lzfse/build/liblzfse.so
+
+environment:
+  target_arch: x86_64-linux
+  host_cpu: "AMD Ryzen 9 8945HS (8C/16T, AVX-512)"
+  timezone: UTC
+  locale: C.UTF-8

@@ -1,0 +1,26 @@
+from RattleGenerated.Prelude use Ok, refl, ◌≡◌
+from Rattle.claims.specs.Inputs use
+    basic, omitted, later, basic_frame, omitted_frame, split0, split1, split2, reuse, f0, f1, f2, fr
+from Rattle.format.specs.Frame use frame
+from native.List use drop
+
+pub basic_header : frame 0 basic ≡ Ok basic_frame
+basic_header = refl
+
+pub first_header : frame 0 later ≡ Ok basic_frame
+first_header = refl
+
+pub remaining : drop 136 later ≡ omitted
+remaining = refl
+
+pub second_header : frame 136 omitted ≡ Ok omitted_frame
+second_header = refl
+
+pub header0 : frame 0 split0 ≡ Ok f0
+header0 = refl
+pub header1 : frame 0 split1 ≡ Ok f1
+header1 = refl
+pub header2 : frame 0 split2 ≡ Ok f2
+header2 = refl
+pub reuse_header : frame 0 reuse ≡ Ok fr
+reuse_header = refl

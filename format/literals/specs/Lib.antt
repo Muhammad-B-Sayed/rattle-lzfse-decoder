@@ -1,0 +1,93 @@
+-- The four states share one cursor. A failed pull changes neither the
+-- literal buffer nor the list of committed transitions.
+from RattleGenerated.Prelude use
+    Err, List, None, Ok, Option, Result, Some, [], cond, length, refl, ℕ,
+    ◌%◌, ◌*◌, ◌++◌, ◌∷◌, ◌+◌, ◌<◌, ◌≤◌, ◌≡◌, ⊤
+from Rattle.steps.types use Lanes
+from Rattle.steps.specs use Inside, start, lane, update, anchor
+from Rattle.steps.specs.Series use Failure, Step, Report, after, initial, more, stopped
+from Rattle.dictionary.specs use lookup, Rows
+from Rattle.backward.specs use init, pull
+from Rattle.wire.types use Frame, LitRec, Row, Reason
+from std.Bool use false
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+abbrev pub State : Type 0
+State = Bytes × ℕ × Lanes
+
+abbrev pub Read : Type 0
+Read = Result (ℕ × ℕ × Lanes) Failure
+
+abbrev pub taken : Frame → ℕ → ℕ → Lanes → Row → Option (ℕ × ℕ) → Read
+taken f i p lanes r None = Err (Reason.LiteralBits, anchor f.header_end p)
+taken f i p lanes r (Some (z, q)) = Ok (r.symbol, q, update lanes (i % 4) (r.base + z))
+
+unfoldable pub read : Frame → Rows → Bytes → ℕ → ℕ → Lanes → Read
+read f rows span i p lanes =
+    let r = lookup rows (lane lanes (i % 4)) in
+    taken f i p lanes r (pull span p 0 r.width)
+
+pub read_step : (f : Frame) (rows : Rows) (span : Bytes) (i p : ℕ) (lanes : Lanes) →
+    read f rows span i p lanes ≡
+      (let r = lookup rows (lane lanes (i % 4)) in taken f i p lanes r (pull span p 0 r.width))
+unfolding read
+read_step f rows span i p lanes = refl
+
+abbrev pub Safe : Bytes → Read → Type 0
+Safe span (Err _) = ⊤
+Safe span (Ok (b, q, lanes)) = (b < 256) × (q ≤ 8 * length span) × Inside lanes
+
+abbrev pub entry : Frame → ℕ → ℕ → ℕ → ℕ → Lanes → LitRec
+entry f i p b q s = record {
+    block = f.start; index = i; lane = i % 4; byte = b; origin = f.header_end;
+    before = p; after = q; s0 = s.s0; s1 = s.s1; s2 = s.s2; s3 = s.s3;
+  }
+
+abbrev pub commit : Frame → ℕ → Bytes → ℕ → Read → Result (State × LitRec) Failure
+commit f i xs p (Err e) = Err e
+commit f i xs p (Ok (b, q, s)) = Ok ((xs ++ [ b ], q, s), entry f i p b q s)
+
+abbrev pub step : Frame → Rows → Bytes → Step State LitRec
+step f rows span i (xs, p, s) = commit f i xs p (read f rows span i p s)
+
+abbrev pub run : Frame → Rows → Bytes → ℕ → ℕ → Report State LitRec
+run f rows span c = after (step f rows span) ([], c, start f.fields)
+
+abbrev pub Prefix : Frame → Rows → Bytes → ℕ → ℕ → Bytes → ℕ → Lanes → Type 0
+Prefix f rows span c i xs p s = (run f rows span c i).0 ≡ Ok (xs, p, s)
+
+pub begin : (f : Frame) (rows : Rows) (span : Bytes) (c : ℕ)
+    → run f rows span c 0 ≡ (Ok ([], c, start f.fields), [])
+begin f rows span c = initial (step f rows span) ([], c, start f.fields)
+
+pub preserve : (f : Frame) (rows : Rows) (span : Bytes) (c i : ℕ) (xs : Bytes)
+    (p : ℕ) (s : Lanes) (b q : ℕ) (t : Lanes)
+    → Prefix f rows span c i xs p s → read f rows span i p s ≡ Ok (b, q, t)
+    → run f rows span c (i + 1) ≡
+        (Ok (xs ++ [ b ], q, t), (run f rows span c i).1 ++ [ entry f i p b q t ])
+preserve f rows span c i xs p s b q t h ok =
+    more (step f rows span) ([], c, start f.fields) (xs, p, s) (xs ++ [ b ], q, t)
+      i (entry f i p b q t) h (rw ok refl)
+
+pub failed : (f : Frame) (rows : Rows) (span : Bytes) (c i : ℕ) (xs : Bytes)
+    (p : ℕ) (s : Lanes) (e : Failure)
+    → Prefix f rows span c i xs p s → i < f.fields.n_literals
+    → read f rows span i p s ≡ Err e
+    → run f rows span c f.fields.n_literals ≡ (Err e, (run f rows span c i).1)
+failed f rows span c i xs p s e h lt bad =
+    stopped (step f rows span) ([], c, start f.fields) (xs, p, s) i f.fields.n_literals e h lt
+      (rw bad refl)
+
+abbrev pub answer : Result State Failure → Result Bytes Failure
+answer (Err e) = Err e
+answer (Ok (xs, _, _)) = Ok xs
+
+abbrev pub start_at : Frame → Rows → Bytes → Result ℕ Failure → Report Bytes LitRec
+start_at f rows span (Err e) = (Err e, [])
+start_at f rows span (Ok c) =
+    let pass = run f rows span c f.fields.n_literals in (answer pass.0, pass.1)
+
+abbrev pub decode : Frame → Rows → Bytes → Report Bytes LitRec
+decode f rows span = start_at f rows span (init span f.fields.lit_bits false f.header_end)

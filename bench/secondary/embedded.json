@@ -1,0 +1,102 @@
+{
+  "bitten": {
+    "files": {
+      "lzfse.c": "0b4444c63a6059f2bada6af0215fb986f1a2e39a1179ccd1dd7528bcd9bc109c",
+      "lzfse.h": "d7fb4c374e3256d81cee3d7d83b6f9e0878ec9c88f2828160a4b6148f2b0c378"
+    },
+    "urls": {
+      "lzfse.c": "https://raw.githubusercontent.com/GhouI/bitten/58e084363349b99f4197a32971b2488a0929d00b/src/frameworks/compression/lzfse.c",
+      "lzfse.h": "https://raw.githubusercontent.com/GhouI/bitten/58e084363349b99f4197a32971b2488a0929d00b/src/frameworks/compression/lzfse.h"
+    }
+  },
+  "cloke": {
+    "files": {
+      "carreader.h": "72d477069fd546abf9343bad8a8ca004e1a1692262cf17a8b6dd68ba6ac1b744",
+      "lzfse.c": "aa128741f43e79bc84dbe82ba230ba3152edb693da76c88b4adbbe1a4cef6d88"
+    },
+    "urls": {
+      "carreader.h": "https://raw.githubusercontent.com/cloke-tech/ClokeOS/262fe17a8e9d6864fedb985b30a5f1cf99814541/clokeos-darwin/macapps/appkit/carreader.h",
+      "lzfse.c": "https://raw.githubusercontent.com/cloke-tech/ClokeOS/262fe17a8e9d6864fedb985b30a5f1cf99814541/clokeos-darwin/macapps/appkit/lzfsedec.c"
+    }
+  },
+  "gaster": {
+    "files": {
+      "lzfse.c": "aca1d93142898e2655e0397b4dfb2ca7be952912918ba41fcc4d94a63d8de2fb",
+      "lzfse.h": "4a536d606e5b502875ea7da1abf814895e051687db1f1aa0f0078e5bb96386d9"
+    },
+    "urls": {
+      "lzfse.c": "https://raw.githubusercontent.com/0x7ff/gaster/7fffffff38a1bed1cdc1c5bae0df70f14395129b/lzfse.c",
+      "lzfse.h": "https://raw.githubusercontent.com/0x7ff/gaster/7fffffff38a1bed1cdc1c5bae0df70f14395129b/lzfse.h"
+    }
+  },
+  "graphyx": {
+    "files": {
+      "apfs/apfs.h": "1f72457d07c5c5b119f7b822a25af03a1f02f87d6dfd6a502d63597d3b1bd3b6",
+      "apfs/btree.h": "5a44414bf2794c37f620aadbb2d05d13ff9214b9067e81774dac5470e0b6249b",
+      "apfs/byteorder.h": "82e5ef38a74d60d69d4facbedb85a7b0c4edc1dec5e03a106007a900c959e7b4",
+      "apfs/disk.h": "5d386125a600c5d4d57d51fe3525b6cca7edaf70490436ef7e2c947c27da17c5",
+      "apfs/fletcher.h": "395e9df971b4586bbb91afb7e6ca9f4f5e6fe5aba257675f614e5ee3b25991f3",
+      "apfs/fs.h": "e978e8cb3ae9d223d4c5c3bd85d45a93195639d317ebd1c44422a2ce69afb0f0",
+      "apfs/hash.h": "7dd7429c2695c42c5472f10d4de13f024e026cf3169fbd8029b21869f0d76e56",
+      "apfs/host.h": "6603704d88c71426c035a2f93269593ec409d623e1180f040a0a62f81b3a8300",
+      "apfs/lzfse.h": "750285bcf4522957888b7ddff0747c88b3b0cca59169207af5c602cc918ca798",
+      "apfs/lzvn.h": "1d577423ddbc56372debe8771ce9e1c2f752d6126bbf870c95bb4c85e399c781",
+      "apfs/nx.h": "dddac2a6d00150d09ebb3d8e715186dd9afdb1ea1ef103dedd07fa092991d9f5",
+      "apfs/omap.h": "acbf0e6aed7d75b83d729420c847e44d999c1d683dc8cea2dfaa636b5202c280",
+      "apfs/types.h": "dea398d0031a55dc1105bddbe9378f2ec044ce7acecc24936c90068b2b1a7c4a",
+      "apfs/unicode.h": "3d79538158062ff5545bd055261ace58bf04976f02e3f1434947d245ce4c83b8",
+      "lzfse.c": "213229e544e1fd544a273663afb7d1927797e1c778043949fe08d89699a95fbf",
+      "lzvn.c": "b79263eb4707c61913a4b4f40316756c01ac493a0a5eb355fcf382f297d44700"
+    },
+    "urls": {
+      "apfs/apfs.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/apfs.h",
+      "apfs/btree.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/btree.h",
+      "apfs/byteorder.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/byteorder.h",
+      "apfs/disk.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/disk.h",
+      "apfs/fletcher.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/fletcher.h",
+      "apfs/fs.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/fs.h",
+      "apfs/hash.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/hash.h",
+      "apfs/host.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/host.h",
+      "apfs/lzfse.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/lzfse.h",
+      "apfs/lzvn.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/lzvn.h",
+      "apfs/nx.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/nx.h",
+      "apfs/omap.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/omap.h",
+      "apfs/types.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/types.h",
+      "apfs/unicode.h": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/include/apfs/unicode.h",
+      "lzfse.c": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/src/lzfse.c",
+      "lzvn.c": "https://raw.githubusercontent.com/ayeed-xec/GraphyxOS/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/src/lzvn.c"
+    }
+  },
+  "prax": {
+    "archive": "https://codeload.github.com/pdoane/prax/tar.gz/d3afdaaa6c155debd58b0e9a82d47343b1f2de52",
+    "sha256": "973f60cb7e231c7aff60bc10b705c5d644386e5d6c5b09789fc4183c56316f9d"
+  },
+  "refract": {
+    "files": {
+      "lzfse.c": "c574bfd15c1941bc9203e4eaf9ccbf2503daf0bace8db1c6933f89f2f3ec4575"
+    },
+    "urls": {
+      "lzfse.c": "https://raw.githubusercontent.com/CelestialSayuki/refract/e8ef5fb87b81af2dce8648d9a149d5c71d66b466/core/lz.c"
+    }
+  },
+  "ruvm": {
+    "files": {
+      "lzfse.rs": "cb812fb138dd31aeea9eb5216cfd58938e2813b3e19855e8593b59abb996f8d6"
+    },
+    "urls": {
+      "lzfse.rs": "https://raw.githubusercontent.com/tamnd/ruvm/d9f4ea18ec3d137f27715c8f19dac652e8a825ca/crates/block/src/dmg/lzfse.rs"
+    }
+  },
+  "scion": {
+    "files": {
+      "lzfse.c": "29e071efb3d37a5ee5a7fe00aa677e6a3f52096e33772121522f7a617fece08d"
+    },
+    "urls": {
+      "lzfse.c": "https://raw.githubusercontent.com/inigo99/scion/4c0e3e113fe5eb04cba464a085b815348489a197/src/appkit/lzfse.m"
+    }
+  },
+  "xxfclib": {
+    "archive": "https://codeload.github.com/horsicq/xxfclib/tar.gz/10877661c10f14b12b9c699ea76efd4c9481a891",
+    "sha256": "fe1cd138750a2b9da8c2943deb5132a2e9611636f7c8924fe40cb77a0c6b2ce3"
+  }
+}

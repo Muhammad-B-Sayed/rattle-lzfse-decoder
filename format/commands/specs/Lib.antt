@@ -1,0 +1,78 @@
+-- One command consumes a literal prefix, copies from total output history,
+-- updates D and advances all three states. Its event is committed last.
+from RattleGenerated.Prelude use
+    Err, List, Ok, Result, [], cond, eqb, length, refl, ℕ,
+    ◌∷◌, ◌++◌, ◌+◌, ◌<◌, ◌≡◌
+from Rattle.dictionary.types use Book
+from Rattle.triples.types use Cursor, Triple
+from Rattle.triples.specs use Bytes, start, read, Read, advance
+from Rattle.copies.specs use extend
+from Rattle.steps.specs.Series use Failure, Step, Report, after, initial, more, stopped
+from Rattle.backward.specs use init
+from Rattle.wire.types use Frame, CmdRec, Reason
+from std.Bool use true
+
+abbrev pub State : Type 0
+State = Bytes × Cursor
+
+abbrev pub written : Bytes → Bytes → Cursor → Triple → Bytes
+written ys xs s t = extend ys xs s.used t.l.value t.m.value t.distance
+
+abbrev pub entry : Frame → ℕ → Cursor → Triple → ℕ → CmdRec
+entry f i s t count = record {
+    block = f.start; index = i; origin = f.split;
+    before = s.pos; after_l = t.l.pos; after_m = t.m.pos; after_d = t.d.pos;
+    literals = t.l.value; matches = t.m.value; coded = t.d.value; distance = t.distance;
+    l_state = t.l.state; m_state = t.m.state; d_state = t.d.state;
+    used = s.used + t.l.value; written = count;
+  }
+
+abbrev pub commit : Frame → Bytes → ℕ → Bytes → Cursor → Read → Result (State × CmdRec) Failure
+commit f xs i ys s (Err e) = Err e
+commit f xs i ys s (Ok t) =
+    let out = written ys xs s t in
+    Ok ((out, advance s t), entry f i s t (length out))
+
+abbrev pub step : Frame → Book → Bytes → Bytes → Step State CmdRec
+step f b span xs i (ys, s) = commit f xs i ys s (read f b span s (length ys))
+
+abbrev pub run : Frame → Book → Bytes → Bytes → Bytes → ℕ → ℕ → Report State CmdRec
+run f b span xs history c = after (step f b span xs) (history, start f c)
+
+abbrev pub Prefix : Frame → Book → Bytes → Bytes → Bytes → ℕ → ℕ → Bytes → Cursor → Type 0
+Prefix f b span xs history c i ys s = (run f b span xs history c i).0 ≡ Ok (ys, s)
+
+pub begin : (f : Frame) (b : Book) (span xs history : Bytes) (c : ℕ)
+    → run f b span xs history c 0 ≡ (Ok (history, start f c), [])
+begin f b span xs history c = initial (step f b span xs) (history, start f c)
+
+pub preserve : (f : Frame) (b : Book) (span xs history : Bytes) (c i : ℕ) (ys : Bytes)
+    (s : Cursor) (t : Triple)
+    → Prefix f b span xs history c i ys s → read f b span s (length ys) ≡ Ok t
+    → run f b span xs history c (i + 1) ≡
+       (Ok (written ys xs s t, advance s t),
+        (run f b span xs history c i).1 ++ [ entry f i s t (length (written ys xs s t)) ])
+preserve f b span xs history c i ys s t h ok =
+    more (step f b span xs) (history, start f c) (ys, s) (written ys xs s t, advance s t)
+      i (entry f i s t (length (written ys xs s t))) h (rw ok refl)
+
+pub failed : (f : Frame) (b : Book) (span xs history : Bytes) (c i : ℕ) (ys : Bytes)
+    (s : Cursor) (e : Failure)
+    → Prefix f b span xs history c i ys s → i < f.fields.n_matches
+    → read f b span s (length ys) ≡ Err e
+    → run f b span xs history c f.fields.n_matches ≡ (Err e, (run f b span xs history c i).1)
+failed f b span xs history c i ys s e h lt bad =
+    stopped (step f b span xs) (history, start f c) (ys, s) i f.fields.n_matches e h lt
+      (rw bad refl)
+
+abbrev pub answer : Frame → Result State Failure → Result Bytes Failure
+answer f (Err e) = Err e
+answer f (Ok (ys, s)) = cond (eqb s.left 0) (Ok ys) (Err (Reason.RawCount, f.start))
+
+abbrev pub start_at : Frame → Book → Bytes → Bytes → Bytes → Result ℕ Failure → Report Bytes CmdRec
+start_at f b span xs history (Err e) = (Err e, [])
+start_at f b span xs history (Ok c) =
+    let pass = run f b span xs history c f.fields.n_matches in (answer f pass.0, pass.1)
+
+abbrev pub decode : Frame → Book → Bytes → Bytes → Bytes → Report Bytes CmdRec
+decode f b span xs history = start_at f b span xs history (init span f.fields.lmd_bits true f.split)

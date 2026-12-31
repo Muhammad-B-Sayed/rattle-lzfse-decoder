@@ -1,0 +1,163 @@
+[
+  {
+    "project": "Prax",
+    "source": "https://github.com/pdoane/prax/blob/d3afdaaa6c155debd58b0e9a82d47343b1f2de52/lib/lzfse/src/lzfse.cpp",
+    "sha256": "221afde9396e6a6f48a7d58ec01da8a63603621bc68df1efa50bb2da3de0e8f6",
+    "group": "prax",
+    "notes": "Read into caller memory, reset a reusable decoder for each stream."
+  },
+  {
+    "project": "BytesCompression",
+    "source": "https://github.com/jshier/Experiments/blob/46e2c4f51a8cdfe864f386517329e781ce586482/BytesCompression/Sources/BytesCompression/LZFSEDecoder.swift",
+    "sha256": "1b5203b9337c1deeafc6f8d78700e65a44c15fc3b30aa0e82e4dade819a3cf96",
+    "group": "BytesCompression",
+    "notes": "Initialize an output span and check both the consumed and produced counts."
+  },
+  {
+    "project": "xxfclib",
+    "source": "https://github.com/horsicq/xxfclib/blob/10877661c10f14b12b9c699ea76efd4c9481a891/src/algo/lzfse/xx_lzfse.c",
+    "sha256": "afc160f181f29adf2307fa61bfb28d1446cd4af8619d5118a5d7d22c70528980",
+    "group": "xxfclib",
+    "notes": "Pass a fixed output buffer to the memory API. Count internal allocations."
+  },
+  {
+    "project": "Bitten",
+    "source": "https://github.com/GhouI/bitten/blob/58e084363349b99f4197a32971b2488a0929d00b/src/frameworks/compression/lzfse.c",
+    "sha256": "0b4444c63a6059f2bada6af0215fb986f1a2e39a1179ccd1dd7528bcd9bc109c",
+    "group": "bitten",
+    "notes": "Use the C buffer API."
+  },
+  {
+    "project": "GraphyxOS",
+    "source": "https://github.com/ayeed-xec/GraphyxOS/blob/68a8e9b894db8522af96c849f338ac9a9785a7e7/Kernel/libapfs/src/lzfse.c",
+    "sha256": "213229e544e1fd544a273663afb7d1927797e1c778043949fe08d89699a95fbf",
+    "group": "graphyx",
+    "notes": "Use the APFS caller destination and scratch space."
+  },
+  {
+    "project": "ClokeOS",
+    "source": "https://github.com/cloke-tech/ClokeOS/blob/262fe17a8e9d6864fedb985b30a5f1cf99814541/clokeos-darwin/macapps/appkit/lzfsedec.c",
+    "sha256": "aa128741f43e79bc84dbe82ba230ba3152edb693da76c88b4adbbe1a4cef6d88",
+    "group": "cloke",
+    "notes": "Build the standalone asset reader with its original header."
+  },
+  {
+    "project": "Scion",
+    "source": "https://github.com/inigo99/scion/blob/4c0e3e113fe5eb04cba464a085b815348489a197/src/appkit/lzfse.m",
+    "sha256": "29e071efb3d37a5ee5a7fe00aa677e6a3f52096e33772121522f7a617fece08d",
+    "group": "scion",
+    "notes": "The standalone source uses C, despite the Objective-C file extension."
+  },
+  {
+    "project": "Granny Smith",
+    "source": "https://github.com/pappadf/granny-smith/blob/79ac9649a3076fbd2ee7894470e75a9f869fde13/src/codec/lib/lzfse.c",
+    "sha256": "e9fdd9f55049ec51fe865bc9827049fa97d36613249c400d6119c5681ee8c98e",
+    "group": null,
+    "notes": "Its public codec uses an internal history ring. A test must retain all writes into that ring."
+  },
+  {
+    "project": "iOSStore",
+    "source": "https://github.com/WindySha/iOSStore/blob/439574f1d611f8ff344f407ee6f4611967e2689b/app/src/main/cpp/assets/lzfse.cpp",
+    "sha256": "3d3c5637f170fbe33012cb875131350201a06cecfe61d7583cb374ee0f566ca3",
+    "group": null,
+    "notes": "Check the growable C++ buffer address and capacity before and after every call."
+  },
+  {
+    "project": "Orbiscrude",
+    "source": "https://github.com/adrianstephens/orbiscrude/blob/189fea4bdc85d8bc59f002b504c5d5bf8dc6de73/shared/common/codec/apple_compression.cpp",
+    "sha256": "9e59d3a877da224f50269f9812be760b354a448caa98b45db886609b3f085e64",
+    "group": null,
+    "notes": "Requires its parent codec library and a check on both final pointers."
+  },
+  {
+    "project": "Gaster",
+    "source": "https://github.com/0x7ff/gaster/blob/7fffffff38a1bed1cdc1c5bae0df70f14395129b/lzfse.c",
+    "sha256": "aca1d93142898e2655e0397b4dfb2ca7be952912918ba41fcc4d94a63d8de2fb",
+    "group": "gaster",
+    "notes": "Test only the standalone C decompression file and header."
+  },
+  {
+    "project": "Refract",
+    "source": "https://github.com/CelestialSayuki/refract/blob/e8ef5fb87b81af2dce8648d9a149d5c71d66b466/core/lz.c",
+    "sha256": "c574bfd15c1941bc9203e4eaf9ccbf2503daf0bace8db1c6933f89f2f3ec4575",
+    "group": "refract",
+    "notes": "Requires eight bytes of readable padding. Keep in its own comparison."
+  },
+  {
+    "project": "Ruvm",
+    "source": "https://github.com/tamnd/ruvm/blob/d9f4ea18ec3d137f27715c8f19dac652e8a825ca/crates/block/src/dmg/lzfse.rs",
+    "sha256": "cb812fb138dd31aeea9eb5216cfd58938e2813b3e19855e8593b59abb996f8d6",
+    "group": "ruvm",
+    "notes": "Use the crate-local slice decoder in its own module."
+  },
+  {
+    "project": "Rushido",
+    "source": "https://github.com/kamedev02/rushido/blob/3db44a1eb3eee3a2dacf87cd175ae821e9e7aba1/rust/crates/apfs-core/src/compression/lzfse.rs",
+    "sha256": "0c9bfcd6a0247f14f7485cffef9512201c36af8b1f872aa274d7ab2645286fe4",
+    "group": null,
+    "notes": "APFS crate dependencies and its relationship to Hashido need review."
+  },
+  {
+    "project": "apfs-mac",
+    "source": "https://github.com/Hanatarou/apfs-mac/blob/d73ade4212704dc9e79ef0c70bef7c4b6dcfbf4d/rawfs/src/fs_hfsplus_lzfse.rs",
+    "sha256": "69168d77fe0e2edc86e72206cc21775bf8671b37dee11f3d578bc2d55a729f8a",
+    "group": null,
+    "notes": "Check the private crate dependencies, output growth and returned byte count."
+  },
+  {
+    "project": "Debar",
+    "source": "https://github.com/debar-security/debar/blob/aa3431cf6988bc004e7aa3e4649dac45d277ac2f/crates/formats/src/lzfse.rs",
+    "sha256": "b245a45b1169147e379af644d4004277a2dfda6c702c7256d22479f3899c3f39",
+    "group": null,
+    "notes": "Needs a bounded in-memory object reader that retains all accounting."
+  },
+  {
+    "project": "go-hfsplus",
+    "source": "https://github.com/netztronaut/go-hfsplus/blob/4a803e9aaecfddd6d89eb3d0e791d0a4ab1931b1/lzfse/lzfse.go",
+    "sha256": "4857dc51d70d9443a2dd850e4ee663ad4c5d23ba5f6e07f4a09f6e87c48ccce2",
+    "group": "go-hfsplus",
+    "notes": "Keep the HFS+ module and its separate LZVN implementation."
+  },
+  {
+    "project": "go-apfs-v3",
+    "source": "https://github.com/deploymenttheory/go-apfs-v3/blob/16436ccca9e5dcf7ad10b561ffa46e80b8b97769/internal/codec/lzfse/decode.go",
+    "sha256": "1d9e0bc853d911eea0aab9c63017d6b5a42b0087aace089dccc93ccf09f63040",
+    "group": "go-apfs",
+    "notes": "Group with the v2 implementation. V3 adds size and literal checks."
+  },
+  {
+    "project": "data-recovery-win",
+    "source": "https://github.com/chenkeys/data-recovery-win/blob/4ea22cd5103b7b4c4f0af27669a7e12eaaa4a158/internal/apfs/lzfse.go",
+    "sha256": "6d0260f21f2e0e07fb2f4fd02cdcafbaf4f9d62b77ab17b8cc18278842c00864",
+    "group": null,
+    "notes": "Test separately with the recovery module. The outer loop uses packed counts as a byte offset and can stop after one V2 block."
+  },
+  {
+    "project": "Hashido",
+    "source": "https://github.com/ErsinZorba/Hashido/blob/6b35824ce588a8bd089ad6f53cfcfe2eb80ba4b7/src/Apfs.Core/Compression/Lzfse.cs",
+    "sha256": "3c44b8308fa19de9b984e0ac8a20d926885c0f8d58b6b1a705348c9f33dc97c4",
+    "group": null,
+    "notes": "C# desktop dependencies need a standalone build."
+  },
+  {
+    "project": "CompressionWorkbench",
+    "source": "https://github.com/Hawkynt/CompressionWorkbench/blob/85679296e22ed2c3d92d676520784da06b116f12/Compression.Core/Streams/Lzfse/LzfseStream.cs",
+    "sha256": "c7b0e85f767c402ffd059651e31fe97ff463bcb8b12637098d5938f0e9f7d525",
+    "group": null,
+    "notes": "Use bounded streams and check whether the full output is materialized first."
+  },
+  {
+    "project": "Machlator",
+    "source": "https://github.com/K1rAQu/Machlator/blob/b07f96071359f319ff57979268b4e20a294d6877/android-app/src/main/kotlin/com/K1rAQu/Machlator/Lzfse.kt",
+    "sha256": "3bbcae51fcbf39ffd81c5fbdc32f609e565cbb1e1c9a18a4af5a8134ef4a1e76",
+    "group": null,
+    "notes": "Kotlin decoder. Confirm standalone JVM completion and one-thread behavior."
+  },
+  {
+    "project": "FreePascalOS",
+    "source": "https://github.com/xeons/FreePascalOS/blob/c1210fb47bd7c6b5a4077611c141c06e8b51ff1b/kernel/runtime/Runtime.Lzfse.pas",
+    "sha256": "aef3ae80a3b94d97b062535e61c431687a697072a9ed6bc2e810723bf79f6926",
+    "group": null,
+    "notes": "Depends on the operating system memory routines. Linux portability is unverified."
+  }
+]

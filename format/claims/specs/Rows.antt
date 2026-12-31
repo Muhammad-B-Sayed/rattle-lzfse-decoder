@@ -1,0 +1,46 @@
+from RattleGenerated.Prelude use
+    Some, [], refl, ℕ, ◌++◌, ◌∷◌, ◌+◌, ◌<◌, ◌≡◌
+from Rattle.claims.specs.Inputs use zeros, Bytes
+from Rattle.claims.specs.Admission use basic_book, split_book
+from Rattle.dictionary.specs use Rows
+from Rattle.tables.specs use build, build_at, constant_row, row, states, sum
+from Rattle.tables.specs.Examples use split_three
+from Rattle.wire.types use Row
+from native.List use get_elem?, length, take
+from std.Path use ap, ◌∙◌
+
+abbrev pub Constant : Rows → ℕ → ℕ → Type 0
+Constant rows n symbol = (j : ℕ) → j < n →
+    get_elem? rows j ≡ Some (record { symbol = symbol; width = 0; base = j; extra = 0; value = symbol; })
+
+-- Prove every row in a full-weight run at once. Only the four fixed
+-- (alphabet, symbol) pairs below have to evaluate their extra bits.
+single : (a : ℕ) (before after : Bytes) → sum before ≡ 0
+    → ((j : ℕ) → (row a (length before) (states a) j).extra ≡ 0)
+    → ((j : ℕ) → (row a (length before) (states a) j).value ≡ length before)
+    → Constant (build (before ++ (states a ∷ after)) a) (states a) (length before)
+single a before after h extra value j lt =
+    let rows = build (before ++ (states a ∷ after)) a in
+    let index : j ≡ sum before + j = omega in
+    ap (get_elem? rows) index ∙ build_at a before after (states a) j lt
+    ∙ exact (row a (length before) (states a) j) (length before) j refl
+            (constant_row a (length before) j lt) (extra j) (value j)
+  where
+    exact : (r : Row) (s i : ℕ) → r.symbol ≡ s → (r.width ≡ 0) × (r.base ≡ i)
+        → r.extra ≡ 0 → r.value ≡ s →
+        Some r ≡ Some (record { symbol = s; width = 0; base = i; extra = 0; value = s; })
+    exact r s i sym pair ex val = grind
+
+pub all_rows : Constant basic_book.l 64 4 × Constant basic_book.m 64 0
+    × Constant basic_book.d 256 1 × Constant basic_book.x 1024 88
+all_rows =
+    (single 0 (zeros 4) (zeros 15) refl (λ _. refl) (λ _. refl),
+     single 1 [] (zeros 19) refl (λ _. refl) (λ _. refl),
+     single 2 [ 0 ] (zeros 62) refl (λ _. refl) (λ _. refl),
+     single 3 (zeros 88) (zeros 167) refl (λ _. refl) (λ _. refl))
+
+pub first_three : take 3 split_book.l ≡ [
+    record { symbol = 4; width = 5; base = 32; extra = 0; value = 4; },
+    record { symbol = 4; width = 4; base = 0; extra = 0; value = 4; },
+    record { symbol = 4; width = 4; base = 16; extra = 0; value = 4; } ]
+first_three = split_three

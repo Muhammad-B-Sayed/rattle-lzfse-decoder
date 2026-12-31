@@ -1,0 +1,35 @@
+-- Use the very same transition for decoding and instruction inspection.
+-- Each update sees the history and position before the step. An update
+-- may retain an entire successful block prefix when the step stops.
+from Prim.Native.Nat use ℕ
+from Rattle.format.specs.Layout use Bytes
+from Rattle.format.specs.Fold use Move, next, stop, Step, Progress, Shorter, total, resume, equation
+from Rattle.wire.types use Op
+from std.List use List
+from std.Path use ◌≡◌
+
+abbrev pub Log : Type 0
+Log = List Op
+
+abbrev pub Update : Type 0 → Type 0
+Update S = ℕ → Bytes → S → Log → Log
+
+mod _ {S A : Type 0} where
+  abbrev pub attach : Move S A → Log → Move (S × Log) Log
+  attach (stop _) seen = stop seen
+  attach (next q t) seen = next q (t, seen)
+
+  abbrev pub observe : Step S A → Update S → Step (S × Log) Log
+  observe step update p x (s, seen) = attach (step p x s) (update p x s seen)
+
+  pub shorter : (p : ℕ) (x : Bytes) (m : Move S A) (seen : Log)
+      → Shorter p x m → Shorter p x (attach m seen)
+  shorter p x (stop _) seen short = tt
+  shorter p x (next _ _) seen short = short
+
+  pub progress : (step : Step S A) → Progress step → (update : Update S) → Progress (observe step update)
+  progress step short update p x (s, seen) =
+      shorter p x (step p x s) (update p x s seen) (short p x s)
+
+  abbrev pub journal : (step : Step S A) → Progress step → Update S → S × Log → ℕ → Bytes → Log
+  journal step short update = total (observe step update) (progress step short update)

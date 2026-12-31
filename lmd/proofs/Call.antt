@@ -1,0 +1,93 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Call {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.lmd.crate.assembly as assembly
+from Rattle.lmd.specs use Words, Packet, Table, slot, prefix
+from Rattle.lmd.crate.proofs.Memory use Bytes, Exact
+from RattleGenerated.Prelude use
+    List, [], length, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌
+from RattleAssembly.Body use Argument, Body, array, passed, shared_slice, unique, unique_slice, unsigned
+from RattleAssembly.Calls use Entry, Passed, word_at
+from RattleAssembly.Proofs.Running use Contents, From, job
+from RattleAssembly.State use
+    Registers, lane, r10, r11, r12, r13, r14, r15, r8, r9, rax, rbp, rbx, rdi, rdx, rsp, rsi,
+    size8, size64
+from std.Option use none
+
+abbrev pub body : Body
+body = assembly.driver-prefix-body {𝓁}
+
+abbrev pub arguments : (rows span out xs state : Words) → List Argument
+arguments rows span out xs state = [ shared_slice (unsigned size64) rows,
+    shared_slice (unsigned size8) span, unique_slice (unsigned size8) out,
+    shared_slice (unsigned size8) xs, unique (array (unsigned size64) 13) state ]
+
+pub record Call : Type 0 where
+  pub rows : Words
+  pub span : Words
+  pub out : Words
+  pub xs : Words
+  pub state : Words
+  pub entry : Entry
+  pub table : Table rows
+  pub literals : Bytes xs
+  pub row : (j : ℕ) → j < 384 → slot rows j < 2 ^ 64
+  pub fits :
+      (entry.general rdi + 8 * length rows < 2 ^ 64)
+      × (entry.general rdx + length span < 2 ^ 64)
+      × (entry.general r8 + length out < 2 ^ 64)
+      × (word_at entry 6 + length xs < 2 ^ 64)
+      × (word_at entry 8 + 104 < 2 ^ 64)
+      × (entry.general rsp + 32 < 2 ^ 64)
+      × (length span ≤ 4294967295) × (32 ≤ length out) × (length out < 2 ^ 63)
+      × (16 ≤ length xs) × (length xs ≤ 40000)
+
+mod _ (it : Call) where
+  abbrev pub answer : Words × Words
+  answer = prefix it.rows it.span it.out it.xs it.state
+
+  abbrev pub params : List Passed
+  params = passed (arguments it.rows it.span it.out it.xs it.state) (answer.0, (answer.1, tt))
+
+  abbrev pub At : ℕ → Registers → Contents → Type 0
+  At = From (job body.code params none it.entry)
+
+  abbrev pub Fixed : Registers → Type 0
+  Fixed s =
+      (s.general rdi ≡ it.entry.general rdi) × (s.general rdx ≡ it.entry.general rdx)
+      × (s.general r8 ≡ it.entry.general r8) × (s.general rsp ≡ it.entry.general rsp)
+      × (lane size64 0 (s.vector 0) ≡ it.entry.general rbx)
+      × (lane size64 0 (s.vector 1) ≡ it.entry.general rbp)
+      × (lane size64 0 (s.vector 2) ≡ it.entry.general r12)
+      × (lane size64 0 (s.vector 3) ≡ it.entry.general r13)
+      × (lane size64 0 (s.vector 4) ≡ it.entry.general r14)
+      × (lane size64 0 (s.vector 5) ≡ it.entry.general r15)
+      × (lane size64 0 (s.vector 11) ≡ length it.out - 32)
+      × (lane size64 0 (s.vector 12) ≡ word_at it.entry 6 + length it.xs - 16)
+
+  abbrev pub Holds : Words → Contents → Type 0
+  Holds out c =
+      Exact (c 0) it.rows × Exact (c 1) it.span × Exact (c 2) out × Exact (c 3) it.xs
+      × (c 6 0 ≡ word_at it.entry 6) × (c 6 1 ≡ word_at it.entry 7) × (c 6 2 ≡ word_at it.entry 8)
+
+  abbrev pub Core : Words → Registers → Type 0
+  Core state s =
+      Fixed s × (s.general rbx ≡ word_at it.entry 6 + slot state 4)
+      × (s.general rbp ≡ slot state 5)
+      × (lane size64 0 (s.vector 9) ≡ slot state 6)
+      × (lane size64 0 (s.vector 10) ≡ slot state 7)
+
+  abbrev pub Start : Words → Registers → Type 0
+  Start state s =
+      Core state s × (s.general r9 ≡ slot state 0)
+      × (s.general r12 ≡ slot state 1) × (s.general r13 ≡ slot state 2)
+      × (s.general r14 ≡ slot state 3)
+
+  abbrev pub Loaded : Words → Packet → Registers → Type 0
+  Loaded state x s =
+      Core state s × (s.general r9 ≡ x.0)
+      × (s.general r12 ≡ x.1) × (s.general r13 ≡ x.2) × (s.general r14 ≡ x.3)
+      × (s.general rsi ≡ x.4) × (s.general rax ≡ x.5) × (s.general r15 ≡ x.6)
+      × (lane size64 0 (s.vector 6) ≡ slot state 0)
+
+abbrev pub Tail : Words → Contents → Type 0
+Tail state c = (i : ℕ) → 8 ≤ i → i < 13 → c 4 i ≡ slot state i

@@ -1,0 +1,79 @@
+-- Each block supplies four complete tables. The previous block is not
+-- an argument to this function.
+from RattleGenerated.Prelude use
+    Err, List, Ok, Result, cond, eqb, length, refl, ℕ, ◌+◌, ◌<◌, ◌≡◌, ⊤
+from Rattle.dictionary.types use Book
+from Rattle.steps.specs use header, Ready
+from Rattle.steps.specs.Series use Failure
+from Rattle.tables.specs use build, valid, states, Bounded, Bounds
+from Rattle.weights.specs use decode
+from Rattle.wire.types use Reason, Frame, Row
+from native.List use drop, take, get_or, get_elem?-eq-get_or
+
+abbrev pub Rows : Type 0
+Rows = List Row
+
+abbrev pub Table : ℕ → Rows → Type 0
+Table a rows = (length rows ≡ states a) × Bounded a rows
+
+abbrev pub Good : Book → Type 0
+Good b = (length b.counts ≡ 360) × Table 0 b.l × Table 1 b.m × Table 2 b.d × Table 3 b.x
+
+abbrev pub Admitted : Frame → Result Book Failure → Type 0
+Admitted f (Err _) = ⊤
+Admitted f (Ok b) = Ready f.fields × Good b
+
+abbrev pub group_l : List ℕ → List ℕ
+group_l w = take 20 w
+
+abbrev pub group_m : List ℕ → List ℕ
+group_m w = take 20 (drop 20 w)
+
+abbrev pub group_d : List ℕ → List ℕ
+group_d w = take 64 (drop 20 (drop 20 w))
+
+abbrev pub group_x : List ℕ → List ℕ
+group_x w = drop 64 (drop 20 (drop 20 w))
+
+abbrev pub complete : List ℕ → Book
+complete w = record {
+    counts = w; l = build (group_l w) 0; m = build (group_m w) 1;
+    d = build (group_d w) 2; x = build (group_x w) 3;
+  }
+
+abbrev pub sums : ℕ → List ℕ → Result Book Failure
+sums at w =
+    cond (valid (group_l w) 0)
+      (cond (valid (group_m w) 1)
+        (cond (valid (group_d w) 2)
+          (cond (valid (group_x w) 3) (Ok (complete w)) (Err (Reason.LiteralSum, at)))
+          (Err (Reason.DSum, at)))
+        (Err (Reason.MSum, at)))
+      (Err (Reason.LSum, at))
+
+abbrev pub frequencies : ℕ → Result (List ℕ) Failure → Result Book Failure
+frequencies at (Err e) = Err e
+frequencies at (Ok counts) = sums at counts
+
+abbrev pub body : Frame → List ℕ → Result ℕ Reason → Result Book Failure
+body f bytes (Err e) = Err (e, f.start)
+body f bytes (Ok _) = frequencies f.freq_start (decode bytes (eqb f.tag 50) f.freq_start)
+
+unfoldable pub read : Frame → List ℕ → Result Book Failure
+read f bytes = body f bytes (header f.fields)
+
+pub read_step : (f : Frame) (bytes : List ℕ) → read f bytes ≡ body f bytes (header f.fields)
+unfolding read
+read_step f bytes = refl
+
+-- The default makes lookup total on mathematical lists. Every caller
+-- supplies an in-range state and gets a row of the corresponding alphabet.
+abbrev pub empty : Row
+empty = record { symbol = 0; width = 0; base = 0; extra = 0; value = 0; }
+
+abbrev pub lookup : Rows → ℕ → Row
+lookup rows i = get_or rows i empty
+
+pub inside : (a : ℕ) (rows : Rows) (i : ℕ) → Table a rows → i < length rows
+    → Bounds a (lookup rows i)
+inside a rows i h lt = h.1 i (lookup rows i) (get_elem?-eq-get_or rows empty lt)

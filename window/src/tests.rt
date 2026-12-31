@@ -1,0 +1,149 @@
+use super::{Reader, command, open, pull};
+
+// Check both the returned pair and the state the next read will use.
+fn expect(span: &[u8], s: &mut Reader, floor: usize, width: usize, value: usize) -> bool
+    requires { length span.now ≤ 4294967295 }
+    requires { specs.Valid span.now s.old floor }
+    requires { width ≤ 23 }
+    requires { width ≤ s.old.left }
+    ensures { specs.Valid span.now s.new floor }
+    ensures progress { result ≡ true → s.new.left + width ≡ s.old.left }
+{
+    let pos = s.pos;
+    let left = s.left;
+    match pull(span, s, floor, width) {
+        None => false,
+        Some((b, c)) => b == value && c == s.pos && c + width == pos && s.left + width == left,
+    }
+}
+
+fn group(span: &[u8], floor: usize, start: usize, a: usize, b: usize, c: usize) -> bool
+    requires { (floor ≡ 0) ⊎ (floor ≡ 64) }
+    requires { (64 ≤ start) × (start ≤ 72) }
+    requires { (floor + 72 ≡ 8 * length span.now) }
+{
+    let mut s = open(span, floor + start, floor, 20);
+    if !expect(span, &mut s, floor, 4, a) { return false; }
+    if !expect(span, &mut s, floor, 0, 0) { return false; }
+    if !expect(span, &mut s, floor, 6, b) { return false; }
+    if !expect(span, &mut s, floor, 10, c) { return false; }
+    s.pos == floor + start - 20 && s.left == 0
+}
+
+fn examples(x: &[u8], h: usize) -> bool
+    requires { (h ≡ 0) ⊎ (h ≡ 64) }
+    requires { h + 72 ≡ 8 * length x.now }
+{
+    group(x, h, 64, 14, 63, 218) &&
+    group(x, h, 65, 15, 31, 621) &&
+    group(x, h, 66, 7, 47, 822) &&
+    group(x, h, 67, 11, 55, 923) &&
+    group(x, h, 68, 5, 59, 973) &&
+    group(x, h, 69, 2, 61, 998) &&
+    group(x, h, 70, 9, 30, 1011) &&
+    group(x, h, 71, 4, 47, 505) &&
+    group(x, h, 72, 10, 23, 764)
+}
+
+#[test]
+fn all_offsets() -> u8 {
+    if !examples(b"\x01\x23\x45\x67\x89\xab\xcd\xef\xa5", 0) { return 1; }
+    if !examples(b"RESERVED\x01\x23\x45\x67\x89\xab\xcd\xef\xa5", 64) { return 2; }
+    let y = b"\x01\x23\x45\x67\x89\xab\xcd\xef\x01";
+    if !group(y, 0, 64, 14, 63, 218) { return 3; }
+    if !group(y, 0, 65, 15, 31, 621) { return 4; }
+    0
+}
+
+#[test]
+fn empty_groups() -> u8 {
+    let mut a = open(b"", 0, 0, 0);
+    if !expect(b"", &mut a, 0, 0, 0) { return 1; }
+    let mut b = open(b"RESERVED", 64, 64, 0);
+    if !expect(b"RESERVED", &mut b, 64, 0, 0) { return 2; }
+    let mut c = open(b"abcdefgh", 64, 0, 0);
+    if !expect(b"abcdefgh", &mut c, 0, 0, 0) { return 3; }
+    0
+}
+
+#[test]
+fn maximum_command_then_short() -> u8 {
+    let x = b"RESERVED\x01\x23\x45\x67\x89\xab\xcd\xef\xa5";
+    let mut s = open(x, 129, 64, 54);
+    if !expect(x, &mut s, 64, 14, 15865) { return 1; }
+    if !expect(x, &mut s, 64, 17, 92898) { return 2; }
+    if !expect(x, &mut s, 64, 23, 2943140) { return 3; }
+    if s.pos != 75 { return 4; }
+    let mut t = open(x, s.pos, 64, 12);
+    if !expect(x, &mut t, 64, 0, 0) { return 5; }
+    if !matches!(pull(x, &mut t, 64, 12), None) { return 6; }
+    if t.pos != 75 || t.left != 12 { return 7; }
+    if !expect(x, &mut t, 64, 11, 769) { return 8; }
+    if !matches!(pull(x, &mut t, 64, 1), None) { return 9; }
+    0
+}
+
+#[test]
+fn just_below_window() -> u8 {
+    let x = b"\x01\x23\x45\x67\x89\xab\xcd\xef";
+    let mut s = open(x, 63, 0, 54);
+    if !expect(x, &mut s, 0, 23, 7327147) { return 1; }
+    if !expect(x, &mut s, 0, 23, 4502434) { return 2; }
+    if !expect(x, &mut s, 0, 8, 145) { return 3; }
+    if s.pos != 9 || s.left != 0 { return 4; }
+    0
+}
+
+#[test]
+fn maximum_quartet_then_exact() -> u8 {
+    let x = b"\x01\x23\x45\x67\x89\xab\xcd\xef\xa5";
+    let mut s = open(x, 65, 0, 40);
+    if !expect(x, &mut s, 0, 10, 991) { return 1; }
+    if !expect(x, &mut s, 0, 10, 621) { return 2; }
+    if !expect(x, &mut s, 0, 10, 369) { return 3; }
+    if !expect(x, &mut s, 0, 10, 179) { return 4; }
+    if s.pos != 25 { return 5; }
+    let mut t = open(x, s.pos, 0, 25);
+    if !expect(x, &mut t, 0, 10, 650) { return 6; }
+    if !expect(x, &mut t, 0, 10, 280) { return 7; }
+    if !expect(x, &mut t, 0, 5, 1) { return 8; }
+    if t.pos != 0 || t.left != 0 { return 9; }
+    0
+}
+
+// Right-shift the payload by one bit and start one bit earlier.
+// Both readers must see exactly the same 54 command bits.
+#[test]
+fn same_command_across_cutoff() -> u8 {
+    let a = b"RESERVED\x01\x23\x45\x67\x89\xab\xcd\xef";
+    let b = b"RESERVED\x80\x91\xa2\xb3\xc4\xd5\xe6\x77";
+    let mut fast = open(a, 128, 64, 54);
+    let mut tail = open(b, 127, 64, 54);
+    if !fast.loaded || tail.loaded { return 1; }
+    if !expect(a, &mut fast, 64, 14, 15347) || !expect(b, &mut tail, 64, 14, 15347) { return 2; }
+    if !expect(a, &mut fast, 64, 0, 0) || !expect(b, &mut tail, 64, 0, 0) { return 3; }
+    if !expect(a, &mut fast, 64, 17, 54724) || !expect(b, &mut tail, 64, 17, 54724) { return 4; }
+    if !expect(a, &mut fast, 64, 23, 5886280) || !expect(b, &mut tail, 64, 23, 5886280) { return 5; }
+    if !fast.loaded || tail.loaded || fast.pos != 74 || tail.pos != 73 { return 6; }
+    if open(a, 128, 64, 0).loaded || open(a, fast.pos, 64, 1).loaded { return 7; }
+    0
+}
+
+#[test]
+fn joined_command_fields() -> u8 {
+    let x = b"RESERVED\x01\x23\x45\x67\x89\xab\xcd\xef\xa5";
+    // Check all zero-field combinations independently of the exact reader.
+    // At 129 the upper seven bits of the final byte are already spent.
+    if !matches!(command(x, open(x, 129, 64, 54), 14, 17, 23), Some((15865, 92898, 2943140))) { return 1; }
+    if !matches!(command(x, open(x, 129, 64, 31), 14, 17, 0), Some((15865, 92898, 0))) { return 2; }
+    if !matches!(command(x, open(x, 129, 64, 37), 14, 0, 23), Some((15865, 0, 5945494))) { return 3; }
+    if !matches!(command(x, open(x, 129, 64, 40), 0, 17, 23), Some((0, 126925, 5620915))) { return 4; }
+    if !matches!(command(x, open(x, 129, 64, 23), 0, 0, 23), Some((0, 0, 8123242))) { return 5; }
+    if !matches!(command(x, open(x, 129, 64, 17), 0, 17, 0), Some((0, 126925, 0))) { return 6; }
+    if !matches!(command(x, open(x, 129, 64, 14), 14, 0, 0), Some((15865, 0, 0))) { return 7; }
+    if !matches!(command(x, open(x, 129, 64, 0), 0, 0, 0), None) { return 8; }
+    if !matches!(command(x, open(x, 127, 64, 54), 14, 17, 23), None) { return 9; }
+    if !matches!(command(x, open(x, 128, 64, 54), 14, 17, 23), Some((15347, 54724, 5886280))) { return 10; }
+    if !matches!(command(x, open(x, 135, 64, 54), 14, 17, 23), Some((4855, 118187, 4502434))) { return 11; }
+    0
+}

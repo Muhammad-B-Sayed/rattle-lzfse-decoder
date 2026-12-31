@@ -1,0 +1,127 @@
+//! Local checks shared by the reference reader and the cached reader.
+#![targets("x86_64-linux")]
+#![total]
+
+use wire::{Fields, Reason, Row};
+
+pub fn header(s: Fields) -> Result<usize, Reason>
+    ensures exact { result ≡ specs.header s }
+    ensures ready { (n : ℕ) → result ≡ Ok n → (n ≡ s.n_literals) × specs.Ready s }
+{
+    if s.n_literals > 40000 { return Err(Reason::LiteralCount); }
+    if s.n_literals % 4 != 0 { return Err(Reason::LiteralGroup); }
+    if s.n_matches > 10000 { return Err(Reason::CommandCount); }
+    if s.s0 >= 1024 || s.s1 >= 1024 || s.s2 >= 1024 || s.s3 >= 1024 {
+        return Err(Reason::LiteralState);
+    }
+    if s.l_state >= 64 { return Err(Reason::LState); }
+    if s.m_state >= 64 { return Err(Reason::MState); }
+    if s.d_state >= 256 { return Err(Reason::DState); }
+    Ok(s.n_literals)
+}
+
+pub fn anchor(origin: usize, c: usize) -> usize
+    requires { origin + (c - 1) / 8 ≤ 18446744073709551615 }
+    ensures { result ≡ specs.anchor origin c }
+{
+    if c == 0 { origin } else { origin + (c - 1) / 8 }
+}
+
+#[derive(Clone, Copy)]
+pub struct Lanes {
+    pub s0: usize,
+    pub s1: usize,
+    pub s2: usize,
+    pub s3: usize,
+}
+
+pub fn start(s: Fields) -> Lanes
+    requires { specs.Ready s }
+    ensures exact { result ≡ specs.start s }
+    ensures bounds { specs.Inside result }
+{
+    Lanes { s0: s.s0, s1: s.s1, s2: s.s2, s3: s.s3 }
+}
+
+pub fn lane(s: Lanes, i: usize) -> usize
+    requires { specs.Inside s }
+    requires index { i < 4 }
+    ensures exact { result ≡ specs.lane s i }
+    ensures bounds { result < 1024 }
+{
+    match i {
+        0 => s.s0,
+        1 => s.s1,
+        2 => s.s2,
+        _ => s.s3,
+    }
+}
+
+pub fn update(mut s: Lanes, i: usize, k: usize) -> Lanes
+    requires { specs.Inside s }
+    requires index { (i < 4) × (k < 1024) }
+    ensures exact { result ≡ specs.update s i k }
+    ensures bounds { specs.Inside result }
+{
+    match i {
+        0 => s.s0 = k,
+        1 => s.s1 = k,
+        2 => s.s2 = k,
+        _ => s.s3 = k,
+    }
+    s
+}
+
+pub fn unpack(r: Row, z: usize) -> (usize, usize)
+    requires bits { (r.width + r.extra ≤ 23) × (z < 2 ^ (r.width + r.extra)) }
+    requires range { (r.value + 2 ^ r.extra ≤ 262140) × (r.base + 2 ^ r.width ≤ 1024) }
+    ensures exact { result ≡ specs.unpack r z }
+    ensures bounds { (result.0 < r.value + 2 ^ r.extra) × (result.1 < r.base + 2 ^ r.width) }
+{
+    let scale = 1usize << r.extra;
+    (r.value + z % scale, r.base + (z >> r.extra))
+}
+
+pub fn check(l: usize, m: usize, code: usize, prev: usize, unused: usize,
+             left: usize, written: usize) -> Result<usize, Reason>
+    requires { written + left ≤ 18446744073709551615 }
+    ensures exact { result ≡ specs.check l m code prev unused left written }
+    ensures room { specs.Fits l m unused left written result }
+{
+    if l > unused { return Err(Reason::LiteralOverdraw); }
+    if l > left { return Err(Reason::LiteralOverrun); }
+    if m > left - l { return Err(Reason::MatchOverrun); }
+    let d = if code == 0 { prev } else { code };
+    if d == 0 { return Err(Reason::UnsetDistance); }
+    if d > written + l { return Err(Reason::FarDistance); }
+    Ok(d)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{anchor, check, unpack};
+    use wire::{Reason, Row};
+
+    #[test]
+    fn addresses() {
+        assert!(anchor(128, 0) == 128);
+        assert!(anchor(128, 64) == 135);
+        assert!(anchor(128, 73) == 137);
+        assert!(anchor(usize::MAX, 1) == usize::MAX);
+    }
+
+    #[test]
+    fn full_distance() {
+        let r = Row { symbol: 63, width: 8, base: 0, extra: 15, value: 229372 };
+        let (distance, state) = unpack(r, 8388607);
+        assert!(distance == 262139 && state == 255);
+    }
+
+    #[test]
+    fn no_match_still_sets_distance() {
+        assert!(matches!(check(1, 0, 1, 0, 1, 1, 0), Ok(1)));
+        assert!(matches!(check(1, 0, 0, 0, 1, 1, 0), Err(Reason::UnsetDistance)));
+        assert!(matches!(check(1, 0, 2, 0, 1, 1, 0), Err(Reason::FarDistance)));
+        assert!(matches!(check(1, 1, 0, 0, 0, 0, 0), Err(Reason::LiteralOverdraw)));
+    }
+}

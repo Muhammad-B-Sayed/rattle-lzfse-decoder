@@ -1,0 +1,13 @@
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+from Prim.Native.Nat use suc, zero
+from Rattle.args.specs use digits
+from RattleGenerated.Prelude use List, refl, ℕ, ◌++◌, ◌≡◌
+from native.List use replicate
+
+-- Any number of leading zeros leaves the decimal accumulator unchanged.
+pub leading_zeros : (count : ℕ) (tail : List ℕ) →
+    digits 0 (replicate count 48 ++ tail) ≡ digits 0 tail
+unfolding replicate
+leading_zeros zero tail = refl
+leading_zeros (suc count) tail = leading_zeros count tail

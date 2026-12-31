@@ -1,0 +1,83 @@
+from RattleGenerated.Prelude use ThisTarget
+mod Exit {𝓁} ⦃this_target : ThisTarget⦄ where
+from RattleGenerated.Prelude use ℕ, ◌+◌, ◌-◌, ◌%◌, ◌<◌, ◌^◌, ◌≡◌, ◌≤◌, ◌⊎◌
+from Rattle.lmd.specs use Words, Packet, slot, defer
+from Rattle.lmd.crate.proofs.Laws use Fits
+from Rattle.lmd.crate.proofs.Call {𝓁} use Call, At, Holds, Tail, Start, Loaded, answer
+from RattleAssembly.Calls use registers_at, saved, word_at
+from RattleAssembly.Proofs.Running use Contents, run, stored, within
+from RattleAssembly.State use Registers, lane, size64, rbx
+from std.Path use refl
+
+head : (state : Words) (p a b c u t d n : ℕ) (mem : Contents) →
+    (p ≡ slot state 0) × (a ≡ slot state 1) × (b ≡ slot state 2) × (c ≡ slot state 3)
+    × (u ≡ slot state 4) × (t ≡ slot state 5) × (d ≡ slot state 6) × (n ≡ slot state 7) →
+    Tail state mem → Fits state → (j : ℕ) → j < 13 →
+    stored size64 7 1 n (stored size64 6 1 d (stored size64 5 1 t (stored size64 4 1 u
+      (stored size64 3 1 c (stored size64 2 1 b (stored size64 1 1 a (stored size64 0 1 p (mem 4)))))))) j
+      ≡ slot state j
+unfolding stored lane
+head state p a b c u t d n mem values tail ok j h =
+    let cases : (j ≡ 0) ⊎ (j ≡ 1) ⊎ (j ≡ 2) ⊎ (j ≡ 3) ⊎ (j ≡ 4) ⊎ (j ≡ 5) ⊎ (j ≡ 6) ⊎ (j ≡ 7) ⊎ (8 ≤ j)
+            = omega in
+    grind_qf (values,cases,ok.1 j h,tail j)
+
+pending : (state : Words) (x : Packet) (a b d p : ℕ) (c : ℕ → ℕ) →
+    (a ≡ x.4) × (b ≡ x.5) × (d ≡ x.6) × (p ≡ slot state 0) → Fits (defer state x) →
+    (j : ℕ) → 8 ≤ j → j < 13 →
+    stored size64 8 1 1 (stored size64 12 1 p (stored size64 11 1 d
+      (stored size64 10 1 b (stored size64 9 1 a c)))) j ≡ slot (defer state x) j
+unfolding stored lane
+pending state x a b d p c values ok j lo hi =
+    let cases : (j ≡ 8) ⊎ (j ≡ 9) ⊎ (j ≡ 10) ⊎ (j ≡ 11) ⊎ (j ≡ 12) = omega in
+    let cells : (1 ≡ slot (defer state x) 8) × (a ≡ slot (defer state x) 9)
+                 × (b ≡ slot (defer state x) 10) × (d ≡ slot (defer state x) 11)
+                 × (p ≡ slot (defer state x) 12) = (refl,values.0,values.1,values.2,values.3) in
+    grind_qf (cells,cases,ok.1 j hi)
+
+mod _ (it : Call) where
+  pub end : (out state : Words) (s : Registers) (c : Contents) →
+      Fits state → answer it ≡ (out,state) → Holds it out c → Tail state c →
+      Start it state s → At it 9 s c
+  end out state s c ok same holds tail start =
+      let fits = it.fits in
+      let core = start.0 in
+      let fixed = core.0 in
+      let u = (s.general rbx + 2 ^ 64 - c 6 0) % 2 ^ 64 in
+      let used : u ≡ slot state 4 = omega (holds.4,core.1,ok.1 4 omega) in
+      let placed = head state _ _ _ _ u _ _ _ c
+            (start.1,start.2,start.3,start.4,used,core.2,core.3,core.4) tail ok in
+      let kept : saved (registers_at it.entry) ≡ saved (registers_at it.entry) = refl in
+      let ptr = holds.6 in
+      run (within 6 2 omega (
+        within 4 0 omega (
+         within 4 1 omega (
+          within 4 2 omega (
+           within 4 3 omega (
+            within 6 0 omega (
+             within 4 4 omega (
+              within 4 5 omega (
+               within 4 6 omega (
+                within 4 7 omega (
+                  rw (fixed.3,fixed.4,fixed.5,fixed.6,fixed.7,fixed.8,fixed.9) kept,
+                  tt,
+                  rw same (λ j _. holds.2 j, (placed,tt)))))))))))))
+
+  pub defer_exit : (out state : Words) (x : Packet) (s : Registers) (c : Contents) →
+      Fits (defer state x) → answer it ≡ (out,defer state x) → Holds it out c →
+      Loaded it state x s → At it 14 s c
+  defer_exit out state x s c ok same holds loaded =
+      let fits = it.fits in
+      let fixed = loaded.0.0 in
+      let ptr = holds.6 in
+      let last = pending state x _ _ _ _ (c 4) (loaded.5,loaded.6,loaded.7,loaded.8) ok in
+      run (within 6 2 omega (
+           within 4 9 omega (
+            within 4 10 omega (
+             within 4 11 omega (
+              within 4 12 omega (
+               within 4 8 omega (
+                end out (defer state x) _ _ ok same
+                 (holds.0,holds.1,holds.2,holds.3,holds.4,holds.5,holds.6) last
+                 ((fixed,loaded.0.1,loaded.0.2,loaded.0.3,loaded.0.4),
+                   loaded.1,loaded.2,loaded.3,loaded.4))))))))

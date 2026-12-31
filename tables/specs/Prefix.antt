@@ -1,0 +1,54 @@
+-- Keep a witness for the completed weights, and one for the partial run
+-- appended by the helper. A zero frequency advances the symbol alone.
+from Prim.Native.Nat use zero, suc, ℕ, ◌+◌, ◌≤◌
+from Rattle.tables.specs.Model use sum, build, segment, row
+from Rattle.tables.specs.Rows use runs_append, runs_size
+from Rattle.wire.types use Row
+from native.List use length, lengths
+from std.List use List, [], append_assoc, append-nil, ◌++◌, ◌∷◌
+from std.Path use refl, sym, ◌≡◌
+
+unfoldable pub Prefix : ℕ → List ℕ → ℕ → List ℕ → List Row → Type 0
+Prefix a counts s rest rows =
+    (done : List ℕ) × (counts ≡ done ++ rest) × (length done ≡ s)
+    × (rows ≡ build done a) × (length rows ≡ sum done)
+
+pub initial : (a : ℕ) (counts : List ℕ) → Prefix a counts 0 counts []
+unfolding Prefix
+initial a counts = ([], refl, refl, refl, refl)
+
+pub advance : (a : ℕ) (counts : List ℕ) (s f : ℕ) (rest : List ℕ) (rows next : List Row) →
+    Prefix a counts s (f ∷ rest) rows → next ≡ rows ++ segment a s f 0 f →
+    Prefix a counts (s + 1) rest next
+unfolding Prefix
+advance a counts s f rest rows next (done, input, size, exact, len) appended =
+    let more = done ++ [ f ] in
+    let eq : next ≡ build more a =
+        grind (runs_append a 0 done [ f ], append-nil) in
+    (more, grind append_assoc, grind lengths, eq, grind (runs_size a 0 more))
+
+pub segment_push : (a s f i j : ℕ) →
+    segment a s f i (j + 1) ≡ segment a s f i j ++ [ row a s f (i + j) ]
+segment_push a s f i zero =
+    let eq : i + 0 ≡ i = omega in
+    rw eq refl
+segment_push a s f i (suc j) =
+    let eq : suc j + 1 ≡ suc (j + 1) = omega in
+    let index : i + suc j ≡ i + 1 + j = omega in
+    rw (eq, index, segment_push a s f (i + 1) j) refl
+
+abbrev pub Partial : ℕ → ℕ → ℕ → List Row → ℕ → List Row → Type 0
+Partial a s f rows j out =
+    (out ≡ rows ++ segment a s f 0 j) × (length out ≡ length rows + j)
+
+pub pushed : (a s f j : ℕ) (rows : List Row) →
+    (rows ++ segment a s f 0 j) ++ [ row a s f j ] ≡ rows ++ segment a s f 0 (j + 1)
+pushed a s f j rows = grind (segment_push a s f 0 j, append_assoc)
+
+pub connected : (a : ℕ) (counts : List ℕ) (s f j : ℕ) (rest : List ℕ) (rows out : List Row) →
+    Prefix a counts s (f ∷ rest) rows → Partial a s f rows j out → j ≤ f →
+    (done : List ℕ) × (counts ≡ done ++ (f ∷ rest)) × (s ≡ length done)
+    × (out ≡ build done a ++ segment a s f 0 j) × (length out ≡ sum done + j) × (j ≤ f)
+unfolding Prefix
+connected a counts s f j rest rows out (done, input, size, exact, len) (current, used) small =
+    (done, input, sym size, cc, omega, small)

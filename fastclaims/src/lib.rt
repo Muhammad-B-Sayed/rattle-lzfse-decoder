@@ -1,0 +1,6 @@
+//! Fixed transitions from a second full window to the exact reader.
+#![targets("x86_64-linux")]
+#![total]
+
+#[cfg(test)]
+mod tests;

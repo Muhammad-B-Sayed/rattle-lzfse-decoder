@@ -1,0 +1,44 @@
+from RattleGenerated.Prelude use List, [], ℕ, ◌++◌, ◌∷◌, ◌≡◌, refl
+from Rattle.claims.specs.Inputs use basic_frame, Bytes
+from Rattle.claims.specs.Literals use four
+from Rattle.wire.types use CmdRec, LitRec
+from Rattle.render.specs use frame, literal, command
+from text.TextBytes use bytes
+
+-- Expected command records. L changes state on the split examples.
+abbrev pub basic_command : CmdRec
+basic_command = record {
+    block = 0; index = 0; origin = 128;
+    before = 64; after_l = 64; after_m = 64; after_d = 64;
+    literals = 4; matches = 0; coded = 1; distance = 1;
+    l_state = 0; m_state = 0; d_state = 0; used = 4; written = 4;
+  }
+
+abbrev pub split_command : ℕ → ℕ → CmdRec
+split_command before state = record basic_command {
+    origin = 772; before = before; l_state = state;
+  }
+
+-- Both commands have M = 0. The second one reuses the first distance.
+abbrev pub reuse_commands : List CmdRec
+reuse_commands = [
+    record basic_command { origin = 772; before = 66; after_l = 66; after_m = 66; after_d = 65; },
+    record basic_command { origin = 772; index = 1; before = 65; after_l = 65; after_m = 65;
+                           coded = 0; used = 8; written = 8; } ]
+
+abbrev pub lines : {A : Type 0} → (A → Bytes) → List A → Bytes
+lines render [] = []
+lines render (r ∷ rs) = render r ++ lines render rs
+
+abbrev pub expected : Bytes
+expected =
+    bytes "F bvx2 0 128 136 4 32 128 128 4 1 0 0 0 0 0 0 0 0 0\n"
+    ++ bytes "X 0 0 0 88 128 0 0 0 0 0 0\n"
+    ++ bytes "X 0 1 1 88 128 0 0 0 0 0 0\n"
+    ++ bytes "X 0 2 2 88 128 0 0 0 0 0 0\n"
+    ++ bytes "X 0 3 3 88 128 0 0 0 0 0 0\n"
+    ++ bytes "C 0 0 128 64 64 64 64 4 0 1 1 0 0 0 4 4\n"
+
+pub exact_text :
+    frame basic_frame ++ lines literal (four 128) ++ lines command [ basic_command ] ≡ expected
+exact_text = refl

@@ -1,0 +1,20 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "claims",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//format",
+        "//format/body",
+        "//format/commands",
+        "//format/dictionary",
+        "//format/literals",
+        "//format/steps",
+        "//format/triples",
+        "//render",
+        "//tables",
+        "//weights",
+        "//wire",
+        "@rattle//library/std",
+    ],
+)

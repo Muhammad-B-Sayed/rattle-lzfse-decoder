@@ -1,0 +1,72 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    [], inl, inr, length, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌, ◌⊎◌
+from Rattle.four.specs use
+    Words, Result, Table, Ready, Cursor, Good, slot, width, base, read, write, step, walk, reached, going
+from Rattle.backward.specs use bits-bound
+from native.List use set, length-set, get_or-set_same, get_or-set-ne, get_or-eq_default
+from std.Path use ap, refl, sym, ◌∙◌
+
+abbrev pub Bytes : Words → Type 0
+Bytes xs = (j : ℕ) → slot xs j < 256
+
+abbrev pub Valid : (span : Words) (size : ℕ) → Result → Type 0
+Valid span size z =
+    (length z.1 ≡ size) × (z.0 ≤ size) × Bytes z.1 × Cursor span z.2
+
+pub put : (xs : Words) (i x : ℕ) → Bytes xs → x < 256 → Bytes (set xs i x)
+put xs i x old byte j =
+    let cases : (i ≡ j) ⊎ (i < j) ⊎ (j < i) = omega in
+    let outside : (length xs ≤ i) ⊎ (i < length xs) = omega in
+    elim cases [
+      inl eq ↦ elim outside [
+        inl past ↦ rw (get_or-eq_default (set xs i x) 0 (omega (length-set xs i x))) omega
+      | inr inside ↦ rw (← eq, get_or-set_same xs i x 0 inside) byte ]
+    | inr diff ↦ rw (get_or-set-ne xs i j x 0 (λ e. absurd omega)) (old j)
+    ]
+
+pub single : (span : Words) (p r : ℕ) → Good r → 10 ≤ p →
+    let t = read span p r in
+    (t.0 < 256) × (t.1 < 1024) × (p - 10 ≤ t.2) × (t.2 ≤ p)
+single span p r good enough =
+    omega (good, bits-bound span (p - width r) (width r))
+
+pub next : (rows span : Words) (i : ℕ) (out state : Words) →
+    Table rows → Valid span (length out) (i, out, state) →
+    i + 4 ≤ length out → 64 ≤ slot state 0 →
+    Valid span (length out) (step rows span i out state)
+unfolding step
+next rows span i out state table ok room enough =
+    let x = read span (slot state 0) (slot rows (slot state 1)) in
+    let y = read span x.2 (slot rows (slot state 2)) in
+    let z = read span y.2 (slot rows (slot state 3)) in
+    let w = read span z.2 (slot rows (slot state 4)) in
+    let a = single span (slot state 0) _ (table.1 (slot state 1) ok.3.2) omega in
+    let b = single span x.2 _ (table.1 (slot state 2) ok.3.3) (omega a) in
+    let c = single span y.2 _ (table.1 (slot state 3) ok.3.4) (omega (a,b)) in
+    let d = single span z.2 _ (table.1 (slot state 4) ok.3.5) (omega (a,b,c)) in
+    let p = put out i x.0 ok.2 a.0 in
+    let q = put _ (i + 1) y.0 p b.0 in
+    let t = put _ (i + 2) z.0 q c.0 in
+    (grind (length-set), room, put _ (i + 3) w.0 t d.0,
+       (refl, omega (a,b,c,d,ok.3), a.1,b.1,c.1,d.1))
+
+pub stays : (rows span : Words) (n i : ℕ) (out state : Words) →
+    Table rows → Valid span (length out) (i, out, state) →
+    i + 4 * n ≡ length out →
+    Valid span (length out) (walk rows span n i out state)
+stays rows span zero i out state table ok size =
+    rw (reached rows span 0 i out state (inl refl)) ok
+stays rows span (suc n) i out state table ok size =
+    let cases : (slot state 0 < 64) ⊎ (64 ≤ slot state 0) = omega in
+    elim cases [
+      inl small ↦ rw (reached rows span (suc n) i out state (inr small)) ok
+    | inr enough ↦
+        let v = step rows span i out state in
+        let good = next rows span i out state table ok omega enough in
+        let offset : v.0 ≡ i + 4 = unfold step in refl in
+        let sub : suc n - 1 ≡ n = omega in
+        let ih = stays rows span n v.0 v.1 v.2 table
+             (refl, omega (good.0,good.1), good.2, good.3) (omega (good.0,offset)) in
+        rw (going rows span (suc n) i out state omega enough, sub, ← good.0) ih
+    ]

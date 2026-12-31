@@ -1,0 +1,59 @@
+//! A complete 32-byte transfer. Each processor-specific body and its
+//! ordinary Rattle definition have the same exact whole-buffer result.
+#![targets("x86_64-linux")]
+#![total]
+
+use core::simd::u8x32;
+ghost {
+    from RattleAssembly.Mnemonics use at, ecx, indexed, machine_code, rcx, rdi, rdx,
+        ret, vmovd, vmovdqu, vpbroadcastb, vzeroupper, xmm0, ymm0
+};
+
+pub const WIDTH: usize = 32;
+
+pub asm fn literal(out: &mut [u8], t: usize, bytes: &[u8])
+    requires { (t + 32 ≤ length out.old) × (32 ≤ length bytes.now) }
+    ensures { out.new ≡ specs.splice out.old t (take 32 bytes.now) }
+    for "x86-64-v3" {
+        machine_code [
+            vmovdqu ymm0 (at rcx 0),
+            vmovdqu (indexed rdi rdx 1 0) ymm0,
+            vzeroupper,
+            ret
+        ]
+    }
+{
+    u8x32::from_slice(bytes).copy_to_slice(out.split_at_mut(t).1);
+}
+
+pub asm fn repeat(out: &mut [u8], t: usize, source: usize)
+    requires { (t + 32 ≤ length out.old) × (source ≤ t) }
+    ensures { out.new ≡ specs.splice out.old t (take 32 (drop source out.old)) }
+    for "x86-64-v3" {
+        machine_code [
+            vmovdqu ymm0 (indexed rdi rcx 1 0),
+            vmovdqu (indexed rdi rdx 1 0) ymm0,
+            vzeroupper,
+            ret
+        ]
+    }
+{
+    let v = u8x32::from_slice(out.split_at(source).1);
+    v.copy_to_slice(out.split_at_mut(t).1);
+}
+
+pub asm fn broadcast(out: &mut [u8], t: usize, value: u8)
+    requires { t + 32 ≤ length out.old }
+    ensures { out.new ≡ specs.splice out.old t (specs.replicate 32 value) }
+    for "x86-64-v3" {
+        machine_code [
+            vmovd xmm0 ecx,
+            vpbroadcastb ymm0 xmm0,
+            vmovdqu (indexed rdi rdx 1 0) ymm0,
+            vzeroupper,
+            ret
+        ]
+    }
+{
+    u8x32::splat(value).copy_to_slice(out.split_at_mut(t).1);
+}

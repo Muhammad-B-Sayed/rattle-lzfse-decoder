@@ -1,0 +1,37 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+from Rattle.packedbook.crate.needs use command-index-x-requires-goal
+from Rattle.packedbook.specs use view
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.dictionary.specs use read_step
+from Rattle.tables.specs use build_size, build_bounded, row_bounds, segment, row, runs
+from Rattle.tables.specs.Prefix use segment_push
+from Rattle.lmd.specs use encoded, packed, Words, linked, inverse, table, row as row_word, fields
+from Rattle.wire.types use Row
+from native.List use length-take_of_le
+from std.List use List, append-nil, append_assoc, [], ◌∷◌, ◌++◌
+from std.Path use ap, refl, ◌≡◌
+from Prim.Native.Nat use ℕ, ◌+◌
+
+pub join : (x y : List Row) → encoded (x ++ y) ≡ encoded x ++ encoded y
+join [] y = refl
+join (a ∷ rest) y = ap (λ xs. packed a ∷ xs) (join rest y)
+
+pub push : (a s f j : ℕ) (rows : Words) →
+    (rows ++ encoded (segment a s f 0 j)) ++ [ packed (row a s f j) ]
+    ≡ rows ++ encoded (segment a s f 0 (j + 1))
+push a s f j rows = rw (segment_push a s f 0 j) (grind (join, append_assoc))
+
+pub pending : (a s f : ℕ) (rest rows : Words) →
+    (rows ++ encoded (segment a s f 0 f)) ++ encoded (runs a (s + 1) rest)
+     ≡ rows ++ encoded (runs a s (f ∷ rest))
+pending a s f rest rows = grind (join,append_assoc)
+
+pub ruleset default_tactic = (linked, inverse, table, row_word, fields, with_elements, length-take_of_le, read_step, append-nil,
+    row_bounds, build_bounded, build_size, pending, push)
+
+pub command-index-x-requires {𝓁} : command-index-x-requires-goal {𝓁}
+command-index-x-requires k =
+    let b = k.args.b.now in
+    (table (view b) k.deref.result.now k.requires.table (grind (with_elements)),
+        k.requires.kind,k.requires.fits)

@@ -1,0 +1,131 @@
+//! Decode four interleaved literal states through one backward window.
+#![targets("x86_64-linux")]
+#![total]
+
+use steps::Lanes;
+ghost { from Rattle.packed.specs use literals, Positive };
+ghost { use Rattle.four.specs as fast };
+use window::Reader;
+use wire::{Frame, Reason, Row};
+
+ghost { use Rattle.steps.specs as st };
+ghost { use Rattle.dictionary.specs as book };
+ghost { use Rattle.literals.specs as lit };
+ghost { use Rattle.window.specs as win };
+ghost { from Rattle.tables.specs use Bounds };
+ghost { from Rattle.steps.specs.Series use Failure };
+
+// Only the symbol and its own successor become visible on a successful pull.
+// The prefix carries all four states, including the lanes still to be read.
+#[inline(always)]
+fn emit(f: Frame, rows: &[u32], span: &[u8], c: usize, i: usize, s: Lanes,
+        row: Row, rd: &mut Reader, out: &mut [u8]) -> Result<usize, (Reason, usize)>
+    requires range { length span.now ≤ 4294967295 }
+    requires base { f.header_end + length span.now ≤ 18446744073709551615 }
+    requires before { win.Valid span.now rd.old 0 }
+    requires room { row.width ≤ rd.old.left }
+    requires bounds { Bounds 3 row }
+    requires index { i < f.fields.n_literals }
+    requires length_ok { length out.old ≡ f.fields.n_literals }
+    requires selected { row ≡ book.lookup (literals rows.now) (st.lane s (i % 4)) }
+    requires prefix { lit.Prefix f (literals rows.now) span.now c i (take i out.old) rd.old.pos s }
+    ensures after { win.Valid span.now rd.new 0 }
+    ensures hit {
+        (k : ℕ) → result ≡ Ok k →
+        (k < 1024) × (rd.new.left + row.width ≡ rd.old.left) ×
+        (rd.new.pos + row.width ≡ rd.old.pos) × (take (i + 1) out.new ≡ take i out.old ++ [ row.symbol ]) ×
+        lit.Prefix f (literals rows.now) span.now c (i + 1) (take (i + 1) out.new) rd.new.pos (st.update s (i % 4) k)
+    }
+    ensures miss {
+        (e : Failure) → result ≡ Err e →
+        (out.new ≡ out.old) × (rd.new ≡ rd.old) ×
+        (lit.run f (literals rows.now) span.now c f.fields.n_literals ≡
+          (Err e, (lit.run f (literals rows.now) span.now c i).1))
+    }
+{
+    let p = rd.pos;
+    match window::pull(span, rd, 0, row.width) {
+        None => {
+            let e = (Reason::LiteralBits, steps::anchor(f.header_end, p));
+            prove! { lit.read f (literals rows.now) span.now i p s ≡ Err e };
+            return Err(e);
+        }
+        Some((z, q)) => {
+            let k = row.base + z;
+            prove! {
+                lit.read f (literals rows.now) span.now i p s ≡
+                    Ok (row.symbol, q, st.update s (i % 4) k)
+            };
+            out[i] = row.symbol as u8;
+            Ok(k)
+        }
+    }
+}
+
+// Check the table once. A group of four zero-width transitions must
+// advance its states without reading the payload, even in a long span.
+#[inline(always)]
+fn prefix(rows: &[u32], span: &[u8], out: &mut [u8], state: &mut [usize; 5],
+          positive: bool) -> usize
+    requires { fast.Ready rows.now span.now out.old state.old }
+    requires { positive ≡ true → Positive (literals rows.now) }
+    ensures {
+        (result, out.new, state.new) ≡ cond positive
+            (fast.prefix rows.now span.now out.old state.old) (0, out.old, state.old)
+    }
+{
+    if !positive { return 0; }
+    prove! { Positive (literals rows.now) };
+    four::prefix(rows, span, out, state)
+}
+
+fn groups(f: Frame, rows: &[u32], span: &[u8], c: usize, positive: bool) -> Result<Vec<u8>, (Reason, usize)>
+    requires ready { st.Ready f.fields }
+    requires widths { positive ≡ true → Positive (literals rows.now) }
+    requires table { book.Table 3 (literals rows.now) }
+    requires range { (length span.now ≤ 4294967295) × (c ≤ 8 * length span.now) }
+    requires base { f.header_end + length span.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ lit.answer (lit.run f (literals rows.now) span.now c f.fields.n_literals).0 }
+    ensures size { (xs : List ℕ) → result ≡ Ok xs → length xs ≡ f.fields.n_literals }
+{
+    // The block declares the exact size. Only the prefix written so far is live.
+    let mut out: Vec<u8> = Vec::zeroed(f.fields.n_literals);
+    let mut p = c;
+    let mut s = steps::start(f.fields);
+    let mut cursor = [p, s.s0, s.s1, s.s2, s.s3];
+    let done = prefix(rows, span, out.as_mut_slice(), &mut cursor, positive);
+    p = cursor[0];
+    s = Lanes { s0: cursor[1], s1: cursor[2], s2: cursor[3], s3: cursor[4] };
+    for g in done / 4..f.fields.n_literals / 4 {
+        let i = g * 4;
+        let r0 = packed::literal(rows, s.s0);
+        let r1 = packed::literal(rows, s.s1);
+        let r2 = packed::literal(rows, s.s2);
+        let r3 = packed::literal(rows, s.s3);
+        let need = r0.width + r1.width + r2.width + r3.width;
+        prove! {
+            (need ≤ 40) × (i % 4 ≡ 0) × (length out ≡ f.fields.n_literals) × (i + 4 ≤ f.fields.n_literals)
+        };
+        let mut rd = window::open(span, p, 0, need);
+        s.s0 = emit(f, rows, span, c, i, s, r0, &mut rd, out.as_mut_slice())?;
+        s.s1 = emit(f, rows, span, c, i + 1, s, r1, &mut rd, out.as_mut_slice())?;
+        s.s2 = emit(f, rows, span, c, i + 2, s, r2, &mut rd, out.as_mut_slice())?;
+        s.s3 = emit(f, rows, span, c, i + 3, s, r3, &mut rd, out.as_mut_slice())?;
+        prove! { rd.left ≡ 0 };
+        p = rd.pos;
+    }
+    Ok(out)
+}
+
+pub fn scalar(f: Frame, rows: &[u32], span: &[u8], positive: bool) -> Result<Vec<u8>, (Reason, usize)>
+    requires ready { st.Ready f.fields }
+    requires widths { positive ≡ true → Positive (literals rows.now) }
+    requires table { book.Table 3 (literals rows.now) }
+    requires range { length span.now ≤ 4294967295 }
+    requires base { f.header_end + length span.now ≤ 18446744073709551615 }
+    ensures exact { result ≡ (lit.decode f (literals rows.now) span.now).0 }
+    ensures size { (xs : List ℕ) → result ≡ Ok xs → length xs ≡ f.fields.n_literals }
+{
+    let c = backward::init(span, f.fields.lit_bits, false, f.header_end)?;
+    groups(f, rows, span, c, positive)
+}

@@ -1,0 +1,223 @@
+from std.Path use refl
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    List, [], cond, eqb, leb, ltb, length, take, drop, inl, inr, ◌⊎◌, Bool, true, false, ℕ,
+    ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌, ◌≡◌, ◌≤◌, ◌<◌, ◌∷◌, ◌++◌
+from Rattle.wire.types use Row
+from Rattle.dictionary.types use Book
+from std.List use map
+from Rattle.tables.specs use Bounds, code, states, max_bits
+from Rattle.core.specs.Lemmas.Auto use with_powers
+from Rattle.dictionary.specs use lookup, empty, inside, Good as BookGood
+from native.List use get_or-append, get_or-append_right, get_or-map_of_lt, length-map, lengths
+from native.Bits use two-pow-pos
+from Rattle.steps.specs use unpack
+from Rattle.backward.specs use bits
+from Rattle.chunks.specs use splice, copy
+from native.List use get_or
+from std.Bool use ◌&&◌
+
+abbrev pub mask : ℕ → ℕ → ℕ
+mask e w = (2 ^ e - 1) + 262144 * (2 ^ w - 1)
+
+abbrev pub separated : ℕ → ℕ → ℕ → ℕ
+separated z e w = z % (2 ^ e) + 262144 * (z / (2 ^ e) % (2 ^ w))
+
+abbrev pub bases : Row → ℕ
+bases r = r.value + 262144 * r.base
+
+abbrev pub packed : Row → ℕ
+packed r = r.width + r.extra + 64 * mask r.extra r.width +
+           4294967296 * r.symbol + 274877906944 * bases r
+
+abbrev pub expand : ℕ → ℕ → Row
+expand a x =
+    let s = x / 4294967296 % 64 in
+    let e = (code a s).0 in
+    record { symbol = s; width = x % 64 - e; extra = e;
+             base = x / 274877906944 / 262144; value = x / 274877906944 % 262144; }
+
+abbrev pub Words : Type 0
+Words = List ℕ
+
+abbrev pub slot : Words → ℕ → ℕ
+slot xs i = get_or xs i 0
+
+abbrev pub Good : ℕ → ℕ → Type 0
+Good a x = Bounds a (expand a x) × (packed (expand a x) ≡ x)
+
+abbrev pub Table : Words → Type 0
+Table rows = (length rows ≡ 384) ×
+    ((a i : ℕ) → a < 3 → i < states a → Good a (slot rows (a * 64 + i)))
+
+abbrev pub Cursor : Words → ℕ → ℕ → Words → Type 0
+Cursor span end size s =
+    (length s ≡ 13) × (64 ≤ slot s 0) × (slot s 0 ≤ 8 * length span) ×
+    (slot s 1 < 64) × (slot s 2 < 64) × (slot s 3 < 256) ×
+    (slot s 4 ≤ size) × (slot s 5 ≤ end) × (slot s 6 ≤ 262139) × (slot s 7 ≤ 10000) ×
+    (slot s 8 ≡ 0) × (slot s 9 ≡ 0) × (slot s 10 ≡ 0) × (slot s 11 ≡ 0) × (slot s 12 ≡ 0)
+
+abbrev pub Ready : Words → Words → Words → Words → Words → Type 0
+Ready rows span out xs s =
+    Table rows × (length span ≤ 4294967295) × (32 ≤ length out) × (length out < 2 ^ 63)
+      × (16 ≤ length xs) × (length xs ≤ 40000) × Cursor span (length out) (length xs) s
+
+abbrev pub delta : Words → ℕ → ℕ → ℕ → ℕ × ℕ × ℕ
+delta span p a x =
+    let q = p - x % 64 in
+    let t = unpack (expand a x) (bits span q (x % 64)) in
+    (t.0,t.1,q)
+
+abbrev pub total : Words → Words → ℕ
+total rows s =
+    slot rows (slot s 1) % 64 + slot rows (64 + slot s 2) % 64 +
+    slot rows (128 + slot s 3) % 64
+
+abbrev pub Packet : Type 0
+Packet = ℕ × ℕ × ℕ × ℕ × ℕ × ℕ × ℕ
+
+unfoldable pub packet : Words → Words → Words → Packet
+packet rows span s =
+    let a = delta span (slot s 0) 0 (slot rows (slot s 1)) in
+    let b = delta span a.2 1 (slot rows (64 + slot s 2)) in
+    let c = delta span b.2 2 (slot rows (128 + slot s 3)) in
+    (c.2,a.1,b.1,c.1,a.0,b.0,cond (eqb c.0 0) (slot s 6) c.0)
+
+abbrev pub width : ℕ → ℕ
+width m = cond (leb m 32) 32 m
+
+abbrev pub allowed : ℕ → ℕ → Bool
+allowed m d = cond (leb m 32) (leb m d) (leb 32 d)
+
+abbrev pub matched : Words → ℕ → ℕ → ℕ → Words
+matched z c m d =
+    cond (leb m 32)
+        (take c z ++ (take 32 (drop (c - d) z) ++ drop (c + 32) z))
+        (copy m d (take c z) ++ drop (c + m) z)
+
+abbrev pub eligible : ℕ → ℕ → Packet → Bool
+eligible end t x =
+    leb x.4 16 && ltb 0 x.5 && allowed x.5 x.6 &&
+    leb x.6 (t + x.4) && leb (t + x.4 + width x.5) end
+
+abbrev pub advance : Words → Packet → Words
+advance s x = [ x.0,x.1,x.2,x.3,slot s 4 + x.4,slot s 5 + x.4 + x.5,x.6,slot s 7 - 1,0,0,0,0,0 ]
+
+abbrev pub defer : Words → Packet → Words
+defer s x = [ x.0,x.1,x.2,x.3,slot s 4,slot s 5,slot s 6,slot s 7,1,x.4,x.5,x.6,slot s 0 ]
+
+unfoldable pub write : Words → Words → Words → Packet → Words
+write out xs s x =
+    let t = slot s 5 in
+    let a = splice out t (take 16 (drop (slot s 4) xs)) in
+    let c = t + x.4 in
+    matched a c x.5 x.6
+
+abbrev pub usable : Words → ℕ → Words → Bool
+usable rows size s = leb 128 (slot s 0) && leb (slot s 4 + 16) size && ltb 0 (total rows s)
+
+unfoldable pub walk : Words → Words → Words → ℕ → Words → Words → Words × Words
+walk rows span xs zero out s = (out,s)
+walk rows span xs (suc n) out s =
+    let x = packet rows span s in
+    cond (usable rows (length xs) s)
+      (cond (eligible (length out) (slot s 5) x)
+         (walk rows span xs n (write out xs s x) (advance s x))
+         (out,defer s x))
+      (out,s)
+
+abbrev pub prefix : Words → Words → Words → Words → Words → Words × Words
+prefix rows span out xs s = walk rows span xs (slot s 7) out s
+
+pub stop : (rows span xs : Words) (n : ℕ) (out s : Words) →
+    usable rows (length xs) s ≡ false → walk rows span xs n out s ≡ (out,s)
+unfolding walk
+stop rows span xs zero out s h = refl
+stop rows span xs (suc n) out s h = rw h
+
+pub close : (rows span xs out s : Words) → walk rows span xs 0 out s ≡ (out,s)
+unfolding walk
+close rows span xs out s = refl
+
+pub declined : (rows span xs : Words) (n : ℕ) (out s : Words) → 0 < n →
+    usable rows (length xs) s ≡ true →
+    let x = packet rows span s in
+    eligible (length out) (slot s 5) x ≡ false →
+    walk rows span xs n out s ≡ (out,defer s x)
+unfolding walk
+declined rows span xs zero out s nonzero h miss = absurd omega
+declined rows span xs (suc n) out s nonzero h miss = rw (h,miss)
+
+pub continued : (rows span xs : Words) (n : ℕ) (out s : Words) → 0 < n →
+    usable rows (length xs) s ≡ true →
+    let x = packet rows span s in
+    eligible (length out) (slot s 5) x ≡ true →
+    walk rows span xs n out s ≡ walk rows span xs (n - 1) (write out xs s x) (advance s x)
+unfolding walk
+continued rows span xs zero out s nonzero h hit = absurd omega
+continued rows span xs (suc n) out s nonzero h hit =
+    let e : suc n - 1 ≡ n = omega in
+    rw (h,hit,e)
+
+abbrev pub encoded : List Row → Words
+encoded xs = map packed xs
+
+abbrev pub serial : Book → Words
+serial b = (encoded b.l ++ encoded b.m) ++ encoded b.d
+
+pub fields : (a : ℕ) (r : Row) → a < 3 → Bounds a r →
+    (r.extra ≤ 15) × (r.width ≤ 8) × (r.width + r.extra ≤ 23) ×
+    (r.value + 2 ^ r.extra ≤ 262140) × (r.base + 2 ^ r.width ≤ 256) ×
+    (r.symbol < 64)
+fields a r kind good = grind (with_powers,good)
+
+pub row : (a : ℕ) (r : Row) → a < 3 → Bounds a r →
+    (packed r < 2 ^ 64) × (packed r % 64 ≡ r.width + r.extra) ×
+    (packed r % (2 ^ 32) / 64 ≡ mask r.extra r.width) ×
+    (packed r / (2 ^ 38) ≡ bases r) × (packed r / (2 ^ 32) % 64 ≡ r.symbol)
+row a r kind good =
+    let h = fields a r kind good in
+    let m : mask r.extra r.width < 2 ^ 26 = grind (with_powers,h.0,h.1) in
+    omega (h,two-pow-pos r.extra,two-pow-pos r.width)
+
+pub inverse : (a : ℕ) (r : Row) → a < 3 → Bounds a r → expand a (packed r) ≡ r
+inverse a r kind good =
+    let h = row a r kind good in
+    grind_qf (h,fields a r kind good,good.5)
+
+
+abbrev pub selected : Book → ℕ → ℕ → Row
+selected b a i = cond (eqb a 0) (lookup b.l i) (cond (eqb a 1) (lookup b.m i) (lookup b.d i))
+
+pub linked : (b : Book) (rows : Words) (a i : ℕ) →
+    BookGood b → rows ≡ serial b → a < 3 → i < states a →
+    let r = selected b a i in
+    (slot rows (a * 64 + i) ≡ packed r) × Bounds a r
+linked b rows a i good same kind fits =
+    let ll = length-map b.l packed in
+    let ml = length-map b.m packed in
+    let dl = length-map b.d packed in
+    let at_l : a ≡ 0 → i < length b.l = λ h. grind_qf good.1.0 in
+    let one : a ≡ 1 → i < length b.m = λ h. grind_qf good.2.0 in
+    let two : a ≡ 2 → i < length b.d = λ h. grind_qf good.3.0 in
+    let cases : (a ≡ 0) ⊎ (a ≡ 1) ⊎ (a ≡ 2) = omega in
+    elim cases [
+      inl l ↦
+        let ix = at_l l in
+        let found = get_or-map_of_lt b.l empty 0 i packed ix in
+        (grind (get_or-append, lengths, found),rw l (inside 0 b.l i good.1 ix))
+    | inr (inl m) ↦
+        let ix = one m in
+        let found = get_or-map_of_lt b.m empty 0 i packed ix in
+        (grind (get_or-append,get_or-append_right,lengths,found,good.1.0),rw m (inside 1 b.m i good.2 ix))
+    | inr (inr d) ↦
+        let ix = two d in
+        let found = get_or-map_of_lt b.d empty 0 i packed ix in
+        (grind (get_or-append_right,lengths,found,good.1.0,good.2.0),rw d (inside 2 b.d i good.3 ix))
+    ]
+
+pub table : (b : Book) (rows : Words) → BookGood b → rows ≡ serial b → Table rows
+table b rows good same =
+    (grind (lengths,length-map,good.1.0,good.2.0,good.3.0), λ a i kind fits.
+       let item = linked b rows a i good same kind fits in
+       grind_qf (item.0,item.1,inverse a (selected b a i) kind item.1))

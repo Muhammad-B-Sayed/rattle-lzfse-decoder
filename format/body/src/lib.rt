@@ -1,0 +1,41 @@
+//! Check the tables once and finish the literal pass before reading a command.
+//! A batch owns only records from the current block.
+#![targets("x86_64-linux")]
+#![total]
+
+use dictionary::Book;
+use wire::{Frame, LitRec, CmdRec, Reason};
+
+#[derive(Drop)]
+pub enum Batch {
+    Empty,
+    Tables(Frame, Book),
+    Commands(Frame, Vec<LitRec>, Vec<CmdRec>),
+}
+
+pub fn reference(out: &mut Vec<u8>, f: Frame, w: &[u8], x: &[u8], c: &[u8], mode: u8)
+    -> (Result<(), (Reason, usize)>, Batch)
+    requires spans { specs.spans f w.now x.now c.now }
+    requires room { length out.old + f.raw ≤ 9223372036854775807 }
+    ensures exact {
+        (elim result.0 [ Ok _ ↦ Ok out.new | Err e ↦ Err e ]) ≡
+        specs.block f out.old w.now x.now c.now
+    }
+    ensures count { result.0 ≡ Ok tt → length out.new ≡ length out.old + f.raw }
+    ensures trace { result.1 ≡ specs.observe mode f out.old w.now x.now c.now }
+    ensures bound { specs.Bounded result.1 }
+{
+    let book = match dictionary::read(f, w, false) {
+        Err(e) => return (Err(e), Batch::Empty),
+        Ok(b) => b,
+    };
+    let trace = mode == 4;
+    let (bytes, ls) = literals::reference(f, &book.x, x, trace);
+    let (status, cs) = match bytes {
+        Err(e) => (Err(e), Vec::new()),
+        Ok(xs) => commands::reference(out, f, &book, c, &xs, trace),
+    };
+    if mode == 3 { return (status, Batch::Tables(f, book)); }
+    if trace { return (status, Batch::Commands(f, ls, cs)); }
+    (status, Batch::Empty)
+}

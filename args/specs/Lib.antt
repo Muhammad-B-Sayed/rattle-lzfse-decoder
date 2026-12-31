@@ -1,0 +1,58 @@
+-- Grammar over the original OS argument bytes.
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, leb, length, ltb, not, take, true,
+    ℕ, ◌&&◌, ◌*◌, ◌+◌, ◌-◌, ◌^◌, ◌∷◌
+from RattleOwnership.References use RefValue
+from Rattle.core.specs.Traits.Cmp use list_eq
+
+abbrev pub Token : Type 0
+Token = Option (RefValue (List ℕ))
+
+abbrev pub Answer : Type 0
+Answer = Option (ℕ × ℕ)
+
+abbrev pub word : Token → List ℕ → Bool
+word None _ = false
+word (Some arg) spelling = list_eq eqb arg.now spelling
+
+-- Only a leading double dash is reserved. A missing slot is never a path.
+abbrev pub path : Token → Bool
+path None = false
+path (Some arg) = not (list_eq eqb [ 45, 45 ] (take 2 arg.now))
+
+abbrev pub absent : Token → Bool
+absent None = true
+absent (Some _) = false
+
+-- Compare the mathematical value of each decimal prefix to 2^64.
+abbrev pub digits : ℕ → List ℕ → Option ℕ
+digits n [] = Some n
+digits n (c ∷ tail) =
+    let next = n * 10 + (c - 48) in
+    cond (leb 48 c && leb c 57 && ltb next (2 ^ 64)) (digits next tail) None
+
+abbrev pub decimal : List ℕ → Option ℕ
+decimal bytes = cond (ltb 0 (length bytes)) (digits 0 bytes) None
+
+abbrev pub budget : ℕ → Token → Token → Answer
+budget mode None None = Some (mode, 268435456)
+budget mode (Some flag) (Some value) =
+    cond (word (Some flag) [ 45, 45, 109, 97, 120, 45, 111, 117, 116, 112, 117, 116 ])
+        (elim (decimal value.now) [ None ↦ None | Some n ↦ Some (mode, n) ]) None
+budget _ _ _ = None
+
+abbrev pub parse : Token → Token → Token → Token → Token → Bool → Answer
+parse command input output flag value extra =
+    cond (not extra && path input)
+        (cond (word command [ 108, 122, 118, 110, 45, 111, 112, 115 ])
+          (cond (absent value) (budget 2 output flag) None)
+        (cond (word command [ 102, 115, 101, 45, 116, 97, 98, 108, 101, 115 ])
+          (cond (absent value) (budget 3 output flag) None)
+        (cond (word command [ 108, 109, 100, 45, 115, 116, 114, 101, 97, 109 ])
+          (cond (absent value) (budget 4 output flag) None)
+        (cond (absent output)
+          (cond (word command [ 102, 114, 97, 109, 101, 115 ] && absent flag && absent value)
+            (Some (1, 268435456)) None)
+          (cond (word command [ 100, 101, 99, 111, 100, 101 ] && path output)
+            (budget 0 flag value) None)))))
+        None

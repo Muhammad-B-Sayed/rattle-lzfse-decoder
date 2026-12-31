@@ -1,0 +1,2 @@
+-- LZVN and FSE share the exact same forward match semantics.
+pub from Rattle.copies.specs use copy, forward, size, original, periodic, from_period

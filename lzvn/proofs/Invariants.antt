@@ -1,0 +1,28 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.lzvn.crate.given {𝓁} as given
+use Rattle.format.specs.Lzvn as vn
+from Rattle.format.specs.Match use copy
+from RattleGenerated.Prelude use length, ◌+◌, ◌≡◌, ◌≤◌
+
+abbrev pub repeat : given.repeat-given
+repeat = record {
+  loop-k = λ now.
+      (now.origin ≡ length now.args.out.old)
+      × (length now.out.old ≡ now.origin + now.k)
+      × (now.out.old ≡ copy now.k now.distance now.args.out.old);
+}
+
+abbrev pub block : given.block-given
+block = record {
+  body = λ now.
+      let cursor : vn.Cursor = (now.out.old, now.remaining, now.last) in
+      let first : vn.State = ((now.args.out.old, now.size, 0), now.at, now.input.now) in
+      (now.offset + length now.bytes.now ≡ now.at + length now.input.now)
+      × (length now.out.old + now.remaining ≡ length now.args.out.old + now.size)
+      × (now.last ≤ length now.out.old)
+      × vn.Prefix first cursor now.offset now.bytes.now
+      × (vn.walk cursor now.offset now.bytes.now ≡ vn.block now.args.out.old now.size now.at now.input.now);
+  body-measure = λ now. length now.bytes;
+}

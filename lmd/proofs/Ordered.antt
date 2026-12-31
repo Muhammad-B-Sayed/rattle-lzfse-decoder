@@ -1,0 +1,93 @@
+-- The last 32-byte copy can begin inside the last committed range.
+-- Maintain the reference history at every shorter prefix. This lets
+-- that copy restart at m - 32 even when m is not a multiple of 32.
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    length, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≡◌, ◌≤◌, ◌⊎◌, ◌++◌, inl, inr, take, drop
+from Rattle.lmd.specs.Model use Words, matched
+from Rattle.lmd.crate.proofs.Memory use Bytes, valid, moved, snapshot as splice_eq
+from Rattle.lmd.specs.Handoff use snapshot, snapshot_suffix
+from Rattle.chunks.specs use copy, resume
+from native.List use take-append-drop, length-take_of_le, take-take
+from std.Path use ap, sym, refl, ◌∙◌
+from native.Nat use min-eq_left
+
+abbrev pub Progress : Words → ℕ → ℕ → ℕ → ℕ → Words → Type 0
+Progress z t m d k b =
+    (length b ≡ length z) × Bytes b × (drop (t + m) b ≡ drop (t + m) z)
+      × ((i : ℕ) → i ≤ k → take (t + i) b ≡ copy i d (take t z))
+
+pub begin : (z : Words) (t m d : ℕ) → Bytes z → Progress z t m d 0 z
+begin z t m d bytes =
+    (refl,bytes,refl, λ i small.
+        let eq : i ≡ 0 = omega in
+        rw eq (ap (λ n. take n z) omega))
+
+abbrev pub chunk : Words → ℕ → ℕ → ℕ → Words
+chunk b t d k = moved b (t + k - d) (t + k) 32
+
+show_add : (u : ℕ) → u ≡ u + 0
+show_add u = omega
+
+shorter : (a b : Words) (u i : ℕ) → i ≤ u → take u a ≡ take u b → take i a ≡ take i b
+shorter a b u i small eq =
+    grind_qf (take-take i u a, take-take i u b, min-eq_left small, ap (take i) eq)
+
+pub extend : (z : Words) (t m d k : ℕ) (b : Words) →
+    32 ≤ d → d ≤ t → t + m ≤ length z → k + 32 ≤ m →
+    Progress z t m d k b → Progress z t m d (k + 32) (chunk b t d k)
+extend z t m d k b independent distance room left old =
+    let u = t + k in
+    let q = u - d in
+    let full : u + 32 ≤ length b = omega old.0 in
+    let eq = splice_eq b q u 32 omega in
+    let ok = valid b b u q 32 full omega old.1 old.1 in
+    let history = take t z in
+    let suffix = snapshot_suffix b u d (t + m) 32 omega (omega old.0) in
+    (ap length eq ∙ ok.0 ∙ old.0, rw eq ok.1, suffix ∙ old.2, λ i bound.
+        let cases : (i ≤ k) ⊎ (k < i) = omega in
+        elim cases [
+          inl before ↦
+            let same = snapshot b u d 0 32 full omega omega omega omega in
+            let prefix : take u (chunk b t d k) ≡ take u b = ap (λ n. take n (chunk b t d k)) (show_add u) ∙ same in
+            let cut : take (t + i) (chunk b t d k) ≡ take (t + i) b =
+                shorter (chunk b t d k) b u (t + i) omega prefix in
+            cut ∙ old.3 i before
+        | inr after ↦
+            let extra = i - k in
+            let copied = snapshot b u d extra 32 full omega omega omega omega in
+            let a : t + i ≡ u + extra = omega in
+            let n : k + extra ≡ i = omega in
+            ap (λ j. take j (chunk b t d k)) a ∙ copied ∙ ap (copy extra d) (old.3 k omega)
+              ∙ resume k extra d history ∙ ap (λ j. copy j d history) n
+        ])
+
+pub last : (z : Words) (t m d k : ℕ) (b : Words) →
+    32 ≤ d → d ≤ t → t + m ≤ length z → 32 < m → m - 32 ≤ k →
+    Progress z t m d k b →
+    let a = chunk b t d (m - 32) in
+    (a ≡ matched z t m d) × (length a ≡ length z) × Bytes a
+last z t m d k b independent distance room big ready past =
+    let a = chunk b t d (m - 32) in
+    let p = extend z t m d (m - 32) b independent distance room omega
+              (past.0,past.1,past.2,λ i h. past.3 i omega) in
+    let equality = p.3 m omega in
+    (grind_qf (take-append-drop (t + m) a,equality,p.2),p.0,p.1)
+
+pub finish : (fuel : ℕ) (z : Words) (t m d k : ℕ) (b : Words) →
+    32 ≤ d → d ≤ t → t + m ≤ length z → 32 < m → m ≤ k + fuel →
+    Progress z t m d k b →
+    (length (matched z t m d) ≡ length z) × Bytes (matched z t m d)
+finish zero z t m d k b independent distance room big left past =
+    let h = last z t m d k b independent distance room big omega past in
+    rw (← h.0) (h.1,h.2)
+finish (suc fuel) z t m d k b independent distance room big left past =
+    let cases : (m ≤ k + 32) ⊎ (k + 32 < m) = omega in
+    elim cases [
+      inl ready ↦
+        let h = last z t m d k b independent distance room big omega past in
+        rw (← h.0) (h.1,h.2)
+    | inr again ↦
+        let p = extend z t m d k b independent distance room omega past in
+        finish fuel z t m d (k + 32) (chunk b t d k) independent distance room big omega p
+    ]

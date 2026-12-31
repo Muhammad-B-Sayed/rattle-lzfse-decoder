@@ -1,0 +1,43 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.wide.crate.given {𝓁} as given
+from Rattle.wide.specs use copy
+from Rattle.lanes.types use WIDTH
+from native.List use take, drop, get_or, length
+from RattleGenerated.Prelude use ◌+◌, ◌-◌, ◌%◌, ◌≡◌, ◌≤◌, ◌<◌, ◌++◌
+
+abbrev pub literal : given.literal-given
+literal = record {
+  blocks = λ now.
+      (now.k ≤ length now.xs.now)
+      × (take (now.t + now.k) now.out.old ≡ take now.t now.args.out.old ++ take now.k now.xs.now)
+      × (drop now.end now.out.old ≡ drop now.end now.args.out.old);
+  blocks-measure = λ now. length now.xs - now.k;
+}
+
+abbrev pub tail : given.tail-given
+tail = record {
+  loop-i = λ now.
+      (take (now.t + now.i) now.out.old ≡ copy now.i now.d (take now.t now.args.out.old))
+      × (drop now.end now.out.old ≡ drop now.end now.args.out.old);
+}
+
+abbrev pub ones : given.ones-given
+ones = record {
+  blocks = λ now.
+      (now.k ≤ now.m)
+      × (take (now.t + now.k) now.out.old ≡ copy now.k 1 (take now.t now.args.out.old))
+      × (drop now.end now.out.old ≡ drop now.end now.args.out.old);
+  blocks-measure = λ now. now.m - now.k;
+}
+
+abbrev pub repeat : given.repeat-given
+repeat = record {
+  blocks = λ now.
+      (now.k ≤ now.m) × (0 < now.step) × (now.step ≤ WIDTH) × (now.step ≤ now.d + now.k)
+      × (now.d < WIDTH → (now.k % now.d ≡ 0) × (now.step % now.d ≡ 0))
+      × (take (now.t + now.k) now.out.old ≡ copy now.k now.d (take now.t now.args.out.old))
+      × (drop now.end now.out.old ≡ drop now.end now.args.out.old);
+  blocks-measure = λ now. now.m - now.k;
+}

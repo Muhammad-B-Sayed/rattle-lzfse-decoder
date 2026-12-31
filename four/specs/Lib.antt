@@ -1,0 +1,101 @@
+-- The reference takes four consecutive fields from the original backward
+-- bit stream. No word loading, padding or machine shift counts occur here.
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, [], cond, false, length, ltb, true, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌,
+    ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌, refl, ◌⊎◌
+from Rattle.backward.specs use bits
+from native.List use get_or, set
+
+abbrev pub Words : Type 0
+Words = List ℕ
+
+abbrev pub Result : Type 0
+Result = ℕ × Words × Words
+
+abbrev pub slot : Words → ℕ → ℕ
+slot xs i = get_or xs i 0
+
+abbrev pub width : ℕ → ℕ
+width row = row / 256 % 256
+
+abbrev pub base : ℕ → ℕ
+base row = row / 65536
+
+abbrev pub Good : ℕ → Type 0
+Good row = (width row ≤ 10) × (base row + 2 ^ width row ≤ 1024)
+
+abbrev pub Table : Words → Type 0
+Table rows = (length rows ≡ 1024) × ((k : ℕ) → k < 1024 → Good (slot rows k))
+
+abbrev pub Cursor : Words → Words → Type 0
+Cursor span state =
+    (length state ≡ 5) × (slot state 0 ≤ 8 * length span)
+    × (slot state 1 < 1024) × (slot state 2 < 1024)
+    × (slot state 3 < 1024) × (slot state 4 < 1024)
+
+abbrev pub Ready : Words → Words → Words → Words → Type 0
+Ready rows span out state =
+    Table rows × (length span ≤ 4294967295) × (length out ≤ 40000)
+    × (length out % 4 ≡ 0) × Cursor span state
+
+-- (symbol, successor state, remaining cursor).
+abbrev pub read : Words → ℕ → ℕ → ℕ × ℕ × ℕ
+read span p row =
+    let q = p - width row in
+    (row % 256, base row + bits span q (width row), q)
+
+abbrev pub write : Words → (i a b c d : ℕ) → Words
+write out i a b c d = set (set (set (set out i a) (i + 1) b) (i + 2) c) (i + 3) d
+
+unfoldable pub step : Words → Words → ℕ → Words → Words → Result
+step rows span i out s =
+    let a = read span (slot s 0) (slot rows (slot s 1)) in
+    let b = read span a.2 (slot rows (slot s 2)) in
+    let c = read span b.2 (slot rows (slot s 3)) in
+    let d = read span c.2 (slot rows (slot s 4)) in
+    (i + 4, write out i a.0 b.0 c.0 d.0, [ d.2, a.1, b.1, c.1, d.1 ])
+
+-- Fuel is the number of available quartets. Even four zero widths spend
+-- one unit of fuel. The guard applies before *each* step.
+unfoldable pub walk : Words → Words → ℕ → ℕ → Words → Words → Result
+walk rows span zero i out state = (i, out, state)
+walk rows span (suc n) i out state =
+    let next = step rows span i out state in
+    cond (ltb (slot state 0) 64) (i, out, state)
+        (walk rows span n next.0 next.1 next.2)
+
+abbrev pub prefix : Words → Words → Words → Words → Result
+prefix rows span out state = walk rows span (length out / 4) 0 out state
+
+pub unfolded : (rows span : Words) (i : ℕ) (out s : Words) →
+    let a = read span (slot s 0) (slot rows (slot s 1)) in
+    let b = read span a.2 (slot rows (slot s 2)) in
+    let c = read span b.2 (slot rows (slot s 3)) in
+    let d = read span c.2 (slot rows (slot s 4)) in
+    step rows span i out s ≡
+        (i + 4, write out i a.0 b.0 c.0 d.0, [ d.2, a.1, b.1, c.1, d.1 ])
+unfolding step
+unfolded rows span i out s = refl
+
+pub going : (rows span : Words) (n i : ℕ) (out s : Words) →
+    0 < n → 64 ≤ slot s 0 →
+    let next = step rows span i out s in
+    walk rows span n i out s ≡ walk rows span (n - 1) next.0 next.1 next.2
+unfolding walk
+going rows span zero i out s count enough = absurd omega
+going rows span (suc n) i out s count enough =
+    let proceed : ltb (slot s 0) 64 ≡ false = grind_qf in
+    rw (proceed, show n)
+  where
+    show : (m : ℕ) → suc m - 1 ≡ m
+    show m = omega
+
+pub reached : (rows span : Words) (n i : ℕ) (out s : Words) →
+    (n ≡ 0) ⊎ (slot s 0 < 64) →
+    walk rows span n i out s ≡ (i, out, s)
+unfolding walk
+reached rows span zero i out s done = refl
+reached rows span (suc n) i out s done =
+    let stop : ltb (slot s 0) 64 ≡ true = grind_qf in
+    rw stop

@@ -1,0 +1,392 @@
+[
+  {
+    "involuntary": 62006,
+    "median_MHz": 5040.645,
+    "migrations": 0,
+    "pass_number": 1,
+    "samples": 2244,
+    "sibling_busy_percent": 0.17874875868917578,
+    "temperatures_C": [
+      76.875,
+      82.0,
+      88.375
+    ]
+  },
+  {
+    "involuntary": 61422,
+    "median_MHz": 5040.606,
+    "migrations": 0,
+    "pass_number": 2,
+    "samples": 2244,
+    "sibling_busy_percent": 0.5265236277477952,
+    "temperatures_C": [
+      77.75,
+      82.25,
+      90.0
+    ]
+  },
+  {
+    "involuntary": 61167,
+    "median_MHz": 5040.645,
+    "migrations": 0,
+    "pass_number": 3,
+    "samples": 2244,
+    "sibling_busy_percent": 0.12552854122621565,
+    "temperatures_C": [
+      76.25,
+      81.75,
+      87.5
+    ]
+  },
+  {
+    "involuntary": 60976,
+    "median_MHz": 5040.648,
+    "migrations": 0,
+    "pass_number": 4,
+    "samples": 2244,
+    "sibling_busy_percent": 0.13251176041873716,
+    "temperatures_C": [
+      76.875,
+      81.875,
+      88.375
+    ]
+  },
+  {
+    "involuntary": 60860,
+    "median_MHz": 5040.648,
+    "migrations": 0,
+    "pass_number": 5,
+    "samples": 2244,
+    "sibling_busy_percent": 0.1911541757300112,
+    "temperatures_C": [
+      76.125,
+      81.75,
+      87.75
+    ]
+  },
+  {
+    "involuntary": 61126,
+    "median_MHz": 5040.647,
+    "migrations": 0,
+    "pass_number": 6,
+    "samples": 2244,
+    "sibling_busy_percent": 0.1984126984126984,
+    "temperatures_C": [
+      78.25,
+      82.125,
+      87.875
+    ]
+  },
+  {
+    "involuntary": 63325,
+    "median_MHz": 5040.615,
+    "migrations": 0,
+    "pass_number": 7,
+    "samples": 2244,
+    "sibling_busy_percent": 0.8058704055559195,
+    "temperatures_C": [
+      77.125,
+      82.125,
+      90.25
+    ]
+  },
+  {
+    "involuntary": 81901,
+    "median_MHz": 5040.564,
+    "migrations": 0,
+    "pass_number": 8,
+    "samples": 2244,
+    "sibling_busy_percent": 0.8233434330127782,
+    "temperatures_C": [
+      78.25,
+      82.875,
+      88.25
+    ]
+  },
+  {
+    "involuntary": 92383,
+    "median_MHz": 5040.5065,
+    "migrations": 0,
+    "pass_number": 9,
+    "samples": 2244,
+    "sibling_busy_percent": 1.7779818921401391,
+    "temperatures_C": [
+      80.625,
+      85.125,
+      91.125
+    ]
+  },
+  {
+    "involuntary": 220953,
+    "median_MHz": 5040.5155,
+    "migrations": 0,
+    "pass_number": 10,
+    "samples": 2244,
+    "sibling_busy_percent": 1.9273487521233503,
+    "temperatures_C": [
+      83.5,
+      87.375,
+      91.625
+    ]
+  },
+  {
+    "involuntary": 187706,
+    "median_MHz": 5040.449,
+    "migrations": 0,
+    "pass_number": 11,
+    "samples": 2244,
+    "sibling_busy_percent": 2.8090961207720238,
+    "temperatures_C": [
+      83.125,
+      87.375,
+      92.125
+    ]
+  },
+  {
+    "involuntary": 98654,
+    "median_MHz": 4965.7315,
+    "migrations": 0,
+    "pass_number": 12,
+    "samples": 2244,
+    "sibling_busy_percent": 2.1412037037037037,
+    "temperatures_C": [
+      76.875,
+      89.5,
+      91.75
+    ]
+  },
+  {
+    "involuntary": 66529,
+    "median_MHz": 4809.293,
+    "migrations": 0,
+    "pass_number": 13,
+    "samples": 2244,
+    "sibling_busy_percent": 47.87025396027156,
+    "temperatures_C": [
+      68.375,
+      92.0,
+      92.375
+    ]
+  },
+  {
+    "involuntary": 60548,
+    "median_MHz": 5040.563,
+    "migrations": 0,
+    "pass_number": 14,
+    "samples": 2244,
+    "sibling_busy_percent": 0.28169014084507044,
+    "temperatures_C": [
+      79.75,
+      84.5,
+      91.375
+    ]
+  },
+  {
+    "involuntary": 66136,
+    "median_MHz": 5040.581,
+    "migrations": 0,
+    "pass_number": 15,
+    "samples": 2244,
+    "sibling_busy_percent": 0.38808129974347166,
+    "temperatures_C": [
+      78.625,
+      83.125,
+      90.125
+    ]
+  },
+  {
+    "involuntary": 66659,
+    "median_MHz": 5040.581,
+    "migrations": 0,
+    "pass_number": 16,
+    "samples": 2244,
+    "sibling_busy_percent": 0.611198738170347,
+    "temperatures_C": [
+      77.625,
+      82.75,
+      88.75
+    ]
+  },
+  {
+    "involuntary": 73943,
+    "median_MHz": 5040.6035,
+    "migrations": 0,
+    "pass_number": 17,
+    "samples": 2244,
+    "sibling_busy_percent": 0.4727511490479317,
+    "temperatures_C": [
+      77.75,
+      82.625,
+      89.125
+    ]
+  },
+  {
+    "involuntary": 84165,
+    "median_MHz": 5040.578,
+    "migrations": 0,
+    "pass_number": 18,
+    "samples": 2244,
+    "sibling_busy_percent": 0.8321320927794522,
+    "temperatures_C": [
+      77.875,
+      82.5,
+      90.75
+    ]
+  },
+  {
+    "involuntary": 84761,
+    "median_MHz": 5040.5805,
+    "migrations": 0,
+    "pass_number": 19,
+    "samples": 2244,
+    "sibling_busy_percent": 0.428166787431658,
+    "temperatures_C": [
+      77.625,
+      82.625,
+      89.875
+    ]
+  },
+  {
+    "involuntary": 149488,
+    "median_MHz": 5040.497,
+    "migrations": 0,
+    "pass_number": 20,
+    "samples": 2244,
+    "sibling_busy_percent": 2.2921143452497232,
+    "temperatures_C": [
+      81.125,
+      86.5,
+      91.125
+    ]
+  },
+  {
+    "involuntary": 192745,
+    "median_MHz": 5040.4365,
+    "migrations": 0,
+    "pass_number": 21,
+    "samples": 2244,
+    "sibling_busy_percent": 3.5942028985507246,
+    "temperatures_C": [
+      82.875,
+      86.75,
+      92.0
+    ]
+  },
+  {
+    "involuntary": 187394,
+    "median_MHz": 5040.4615,
+    "migrations": 0,
+    "pass_number": 22,
+    "samples": 2244,
+    "sibling_busy_percent": 0.5537098560354374,
+    "temperatures_C": [
+      83.125,
+      86.75,
+      91.75
+    ]
+  },
+  {
+    "involuntary": 66052,
+    "median_MHz": 4914.467,
+    "migrations": 0,
+    "pass_number": 23,
+    "samples": 2244,
+    "sibling_busy_percent": 46.462480857580395,
+    "temperatures_C": [
+      90.0,
+      91.5,
+      92.375
+    ]
+  },
+  {
+    "involuntary": 80691,
+    "median_MHz": 5040.503,
+    "migrations": 0,
+    "pass_number": 24,
+    "samples": 2244,
+    "sibling_busy_percent": 8.788422289566455,
+    "temperatures_C": [
+      83.0,
+      88.5,
+      92.375
+    ]
+  },
+  {
+    "involuntary": 152427,
+    "median_MHz": 4995.825,
+    "migrations": 0,
+    "pass_number": 25,
+    "samples": 2244,
+    "sibling_busy_percent": 10.570346849047386,
+    "temperatures_C": [
+      85.375,
+      90.75,
+      92.625
+    ]
+  },
+  {
+    "involuntary": 101011,
+    "median_MHz": 5003.391,
+    "migrations": 0,
+    "pass_number": 26,
+    "samples": 2244,
+    "sibling_busy_percent": 19.025784553087597,
+    "temperatures_C": [
+      85.375,
+      89.625,
+      92.375
+    ]
+  },
+  {
+    "involuntary": 98408,
+    "median_MHz": 5040.533,
+    "migrations": 0,
+    "pass_number": 27,
+    "samples": 2244,
+    "sibling_busy_percent": 2.4415383624299425,
+    "temperatures_C": [
+      83.0,
+      88.25,
+      92.25
+    ]
+  },
+  {
+    "involuntary": 98963,
+    "median_MHz": 4965.6165,
+    "migrations": 0,
+    "pass_number": 28,
+    "samples": 2244,
+    "sibling_busy_percent": 11.360109255695575,
+    "temperatures_C": [
+      84.125,
+      89.5,
+      92.375
+    ]
+  },
+  {
+    "involuntary": 108729,
+    "median_MHz": 4880.6355,
+    "migrations": 0,
+    "pass_number": 29,
+    "samples": 2244,
+    "sibling_busy_percent": 47.77694046721929,
+    "temperatures_C": [
+      87.75,
+      91.625,
+      92.375
+    ]
+  },
+  {
+    "involuntary": 93670,
+    "median_MHz": 5040.2915,
+    "migrations": 0,
+    "pass_number": 30,
+    "samples": 2244,
+    "sibling_busy_percent": 6.148542776559072,
+    "temperatures_C": [
+      78.75,
+      88.75,
+      92.5
+    ]
+  }
+]

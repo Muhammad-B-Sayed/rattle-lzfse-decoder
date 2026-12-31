@@ -1,0 +1,71 @@
+-- Local operations for a single FSE block. Positions are relative in bits
+-- until a single byte address is needed for an error.
+from RattleGenerated.Prelude use
+    Err, Ok, Result, eqb, ltb, cond, ℕ, ⊤, ◌%◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌||◌, ◌≡◌, ◌≤◌
+from Rattle.steps.types use Lanes
+from Rattle.wire.types use Fields, Row, Reason
+from native.Bits use two-pow-pos
+from native.Nat use div-lt_iff_lt-mul, pow-add, mod-lt
+from std.Path use subst
+pub mod Series
+
+abbrev pub Ready : Fields → Type 0
+Ready s = (s.n_literals ≤ 40000) × (s.n_literals % 4 ≡ 0) × (s.n_matches ≤ 10000)
+    × (s.s0 < 1024) × (s.s1 < 1024) × (s.s2 < 1024) × (s.s3 < 1024)
+    × (s.l_state < 64) × (s.m_state < 64) × (s.d_state < 256)
+
+abbrev pub header : Fields → Result ℕ Reason
+header s =
+    cond (ltb 40000 s.n_literals) (Err Reason.LiteralCount)
+    (cond (ltb 0 (s.n_literals % 4)) (Err Reason.LiteralGroup)
+    (cond (ltb 10000 s.n_matches) (Err Reason.CommandCount)
+    (cond (ltb 1023 s.s0 || ltb 1023 s.s1 || ltb 1023 s.s2 || ltb 1023 s.s3)
+        (Err Reason.LiteralState)
+    (cond (ltb 63 s.l_state) (Err Reason.LState)
+    (cond (ltb 63 s.m_state) (Err Reason.MState)
+    (cond (ltb 255 s.d_state) (Err Reason.DState) (Ok s.n_literals)))))))
+
+abbrev pub anchor : ℕ → ℕ → ℕ
+anchor origin c = origin + (c - 1) / 8
+
+abbrev pub start : Fields → Lanes
+start s = record { s0 = s.s0; s1 = s.s1; s2 = s.s2; s3 = s.s3; }
+
+abbrev pub Inside : Lanes → Type 0
+Inside s = (s.s0 < 1024) × (s.s1 < 1024) × (s.s2 < 1024) × (s.s3 < 1024)
+
+abbrev pub lane : Lanes → ℕ → ℕ
+lane s i = cond (eqb i 0) s.s0 (cond (eqb i 1) s.s1 (cond (eqb i 2) s.s2 s.s3))
+
+abbrev pub update : Lanes → ℕ → ℕ → Lanes
+update s i k = record {
+    s0 = cond (eqb i 0) k s.s0; s1 = cond (eqb i 1) k s.s1;
+    s2 = cond (eqb i 2) k s.s2; s3 = cond (eqb i 3) k s.s3;
+  }
+
+-- The low e bits select a value. The remaining k bits select a successor.
+abbrev pub unpack : Row → ℕ → ℕ × ℕ
+unpack r z = (r.value + z % (2 ^ r.extra), r.base + z / (2 ^ r.extra))
+
+pub high : (z k e : ℕ) → z < 2 ^ (k + e) → z / 2 ^ e < 2 ^ k
+high z k e h = (div-lt_iff_lt-mul (two-pow-pos e)).1
+    (subst (λ (n : ℕ). z < n) (pow-add 2 k e) h)
+
+pub low : (z e : ℕ) → z % 2 ^ e < 2 ^ e
+low z e = mod-lt z (two-pow-pos e)
+
+-- Resolve D even when the command has no match. Only a successful check
+-- exposes the new distance and permits either copy.
+abbrev pub check : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Result ℕ Reason
+check l m code prev unused left written =
+    let d = cond (eqb code 0) prev code in
+    cond (ltb unused l) (Err Reason.LiteralOverdraw)
+    (cond (ltb left l) (Err Reason.LiteralOverrun)
+    (cond (ltb left (l + m)) (Err Reason.MatchOverrun)
+    (cond (eqb d 0) (Err Reason.UnsetDistance)
+    (cond (ltb (written + l) d) (Err Reason.FarDistance) (Ok d)))))
+
+abbrev pub Fits : ℕ → ℕ → ℕ → ℕ → ℕ → Result ℕ Reason → Type 0
+Fits l m unused left written (Err _) = ⊤
+Fits l m unused left written (Ok d) =
+    (l ≤ unused) × (l + m ≤ left) × (0 < d) × (d ≤ written + l)

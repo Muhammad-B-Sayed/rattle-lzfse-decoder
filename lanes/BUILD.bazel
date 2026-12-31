@@ -1,0 +1,13 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+load("//:variants.bzl", "VARIANTS")
+
+[
+    rattle_library(
+        name = "lanes." + v.tag,
+        root = "src/" + v.tag + ".rt",
+        processor = v.processor,
+        visibility = ["//visibility:public"],
+        deps = ["//chunks", "@rattle//library/std"],
+    )
+    for v in VARIANTS
+]

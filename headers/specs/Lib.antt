@@ -1,0 +1,59 @@
+-- Offsets start at the tag. The caller establishes that the fixed header
+-- is present, so no default byte contributes to a returned field.
+from RattleGenerated.Prelude use
+    List, cond, ltb, pos, ℕ, ℤ, ◌%◌, ◌*◌, ◌+◌, ◌-ℤ◌, ◌/◌, ◌^◌
+from Rattle.wire.types use Fields
+from native.List use get_or
+
+abbrev pub le16 : List ℕ → ℕ → ℕ
+le16 x i = get_or x i 0 + 256 * get_or x (i + 1) 0
+
+abbrev pub le32 : List ℕ → ℕ → ℕ
+le32 x i = le16 x i + 2 ^ 16 * le16 x (i + 2)
+
+abbrev pub le64 : List ℕ → ℕ → ℕ
+le64 x i = le32 x i + 2 ^ 32 * le32 x (i + 4)
+
+abbrev pub signed32 : ℕ → ℤ
+signed32 n = cond (ltb n (2 ^ 31)) (pos n) (pos n -ℤ pos (2 ^ 32))
+
+abbrev pub v1 : List ℕ → Fields
+v1 x = record {
+  n_literals = le32 x 12;
+  n_matches = le32 x 16;
+  lit_bits = signed32 (le32 x 28);
+  lmd_bits = signed32 (le32 x 40);
+  s0 = le16 x 32;
+  s1 = le16 x 34;
+  s2 = le16 x 36;
+  s3 = le16 x 38;
+  l_state = le16 x 44;
+  m_state = le16 x 46;
+  d_state = le16 x 48;
+}
+
+-- A packed field is the base-two digit range [start, start + width).
+abbrev pub bits : ℕ → ℕ → ℕ → ℕ
+bits word start width = (word / 2 ^ start) % 2 ^ width
+
+abbrev pub v2 : List ℕ → Fields
+v2 x =
+  let a = le64 x 8 in
+  let b = le64 x 16 in
+  let c = le64 x 24 in
+  record {
+    n_literals = bits a 0 20;
+    n_matches = bits a 40 20;
+    lit_bits = pos (bits a 60 3) -ℤ pos 7;
+    lmd_bits = pos (bits b 60 3) -ℤ pos 7;
+    s0 = bits b 0 10;
+    s1 = bits b 10 10;
+    s2 = bits b 20 10;
+    s3 = bits b 30 10;
+    l_state = bits c 32 10;
+    m_state = bits c 42 10;
+    d_state = bits c 52 10;
+  }
+
+abbrev pub sizes_v2 : List ℕ → ℕ × ℕ
+sizes_v2 x = (bits (le64 x 8) 20 20, bits (le64 x 16) 40 20)

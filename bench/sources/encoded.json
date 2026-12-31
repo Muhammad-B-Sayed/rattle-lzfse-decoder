@@ -1,0 +1,722 @@
+{
+  "apple_commit": "e634ca58b4821d9f3d560cdc6df5dec02ffc93fd",
+  "files": {
+    "alsa-lib": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 20,
+        "bvxn": 0
+      },
+      "bytes": 552697,
+      "raw_bytes": 3078214,
+      "raw_sha256": "1d1404cdf4f0e992b76703f4427cf85a07b9fcfa607dac82e2eb9cb641062314",
+      "sha256": "755c2a87427ea1e1a99b0049a86b1989414b1955f95ea0809d2e5a5020d454ff"
+    },
+    "ansible": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 38,
+        "bvxn": 0
+      },
+      "bytes": 1086920,
+      "raw_bytes": 4795379,
+      "raw_sha256": "94e6707dbbde4c0358a318d13754dd718ac30990d1addb778cb0eb615150e81a",
+      "sha256": "da92a619746ae7328c107d7f4cd31b98bed91697730cbb72bf67b5721780ef40"
+    },
+    "apache2": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 36,
+        "bvxn": 0
+      },
+      "bytes": 1036030,
+      "raw_bytes": 6290534,
+      "raw_sha256": "540ecd09b5088ebd4e06cfa66a90a2164479e41af4f20a1a429f1fe9ec5b340a",
+      "sha256": "63d8649d498cdc754ed776807f4723007b23801f673cddfbb90162e350eb721d"
+    },
+    "asyncapi": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 5,
+        "bvxn": 0
+      },
+      "bytes": 127230,
+      "raw_bytes": 2537442,
+      "raw_sha256": "939e783648beeb574f8d3582beba1f5a71c8c2416476e1eeb8d2b91c7fa6ff76",
+      "sha256": "c66883033a218220e4933343c1e2425c05527534a9c1c90c8c6908a0d1ffc6d9"
+    },
+    "aws": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 18,
+        "bvxn": 0
+      },
+      "bytes": 464607,
+      "raw_bytes": 5864372,
+      "raw_sha256": "5f8949c0b8732bf5830ae988a6a2cd5ed3ea14f0ffec70bc6b6e328de6eb6b62",
+      "sha256": "f505e0b6d8d30b0a1ed9540d7622a2246082db0dda1d02e98037f3b2b331cf73"
+    },
+    "busybox": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 60,
+        "bvxn": 0
+      },
+      "bytes": 1810634,
+      "raw_bytes": 6288005,
+      "raw_sha256": "37623bf530281dec860a2c0febdbc082c230517b244b7ad957013dd9a19aa5e7",
+      "sha256": "344465e45d374428cf147a4c6175b2122d7ec068a84417887ef60e499880ad64"
+    },
+    "caniuse": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 16,
+        "bvxn": 0
+      },
+      "bytes": 414594,
+      "raw_bytes": 4952123,
+      "raw_sha256": "060cdf044a93390ae1e420bce981e47a8b0fbf08b536ea6e88a3033b1242890c",
+      "sha256": "3f38d54096a5cccbe4ff36898f36adff9d08c12d759b267c507af7b05ff05b53"
+    },
+    "curl": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 39,
+        "bvxn": 0
+      },
+      "bytes": 1121304,
+      "raw_bytes": 5358184,
+      "raw_sha256": "6618b483b82bb34d6f422d8426e9198190235e02e0ee8188c74173fb2d5dbf28",
+      "sha256": "e849638016220eb8f6e103ce55ad6e4a81b696e00fe356fcb325824b69eb4455"
+    },
+    "emojibase": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 25,
+        "bvxn": 0
+      },
+      "bytes": 718492,
+      "raw_bytes": 5807166,
+      "raw_sha256": "a4cb2e386b4b52eaaf20d74c6d4c1b4a718648f163d3e29a385b99f2e41d9949",
+      "sha256": "99ca4d4eb9913d742abeaf387a5545f7cf9265511e9c6af30c9ecc48a5597cac"
+    },
+    "fish": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 39,
+        "bvxn": 0
+      },
+      "bytes": 1672540,
+      "raw_bytes": 4221856,
+      "raw_sha256": "c34487ae348686f38f586ba3355eae87d47a66716c01f0bd001371073bef25f8",
+      "sha256": "3763a170efd684186c25d96ab3fa6859021cd0f46942fbadd11f6c93214bdf46"
+    },
+    "font-awesome": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 26,
+        "bvxn": 0
+      },
+      "bytes": 760136,
+      "raw_bytes": 5403884,
+      "raw_sha256": "9102b36fb8444b441fc8b155d85ebeeb596d01fd9a8c8dee625d3b2b9c5e1aee",
+      "sha256": "6bc9f10f2dc7a84137783dda68e92e33892700a8d657141fb86c2f3c7536a915"
+    },
+    "fonts-ipaexfont": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 77,
+        "bvxn": 0
+      },
+      "bytes": 4025530,
+      "raw_bytes": 6099900,
+      "raw_sha256": "3b9955a5e437ffb24c41548e79296fa724822da21ee75dc1b94f6ccdb8f400dd",
+      "sha256": "02b22d3d7f9e869512d860d1fbb7a0afc5a64af779869653b864003bb516ddf2"
+    },
+    "fonts-lato": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 59,
+        "bvxn": 0
+      },
+      "bytes": 2920912,
+      "raw_bytes": 5925328,
+      "raw_sha256": "85d24a856ad3ea8216ab5d4c03f9622d02995ac7259a7f0e92cfa5f7fc7c078c",
+      "sha256": "3424dafc8e8051c97d315e120aa8ee57c7e36d0d2ce616a604e89ae4f5d2560e"
+    },
+    "fonts-liberation": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 43,
+        "bvxn": 0
+      },
+      "bytes": 2330254,
+      "raw_bytes": 4360440,
+      "raw_sha256": "eb6719dd4af0ab4c25e9f14b17d4ea2456a4e83d296f4ec13e2bf21002e21ae3",
+      "sha256": "2e5751cb076377e735552518adacbbc8b48b4c4707780e8c15ff40a62c2b633f"
+    },
+    "freetype": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 30,
+        "bvxn": 0
+      },
+      "bytes": 853917,
+      "raw_bytes": 4453019,
+      "raw_sha256": "1b27ccea6e074ca09f6128d8e3f42df4b70548783b44ea1913920cd94867b0ee",
+      "sha256": "368cc5bc68858648898d3025518cf29f655cee2fb0658e3d18487daac39e4dc3"
+    },
+    "gawk": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 23,
+        "bvxn": 0
+      },
+      "bytes": 666211,
+      "raw_bytes": 2559761,
+      "raw_sha256": "b297a3dc790b4484860af477c72bc1d1376cc0756286172f0cd806abcd458bc4",
+      "sha256": "e456b5a1c1fb9fec68f837d24c3886efb545d119a52efdf79adfab0c15098a97"
+    },
+    "geos": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 32,
+        "bvxn": 0
+      },
+      "bytes": 1252063,
+      "raw_bytes": 3479776,
+      "raw_sha256": "6c45eaeaa14224a136814fde55a67de4d7ff030c77aa0dc147e9a34dcd0c9379",
+      "sha256": "463a76330106c5e3c8bc1b2944d9f0a4215c3ec8aa3f1841a2808b7051afd746"
+    },
+    "git": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 35,
+        "bvxn": 0
+      },
+      "bytes": 991570,
+      "raw_bytes": 3099589,
+      "raw_sha256": "b248e7f66f7b62280e5c7d9cf305e2389d422e128141f1632dfd3c5ba7df486d",
+      "sha256": "2096731092c52d5209b7293f8a87afaf992ca93851b449947d7145c6f79adff0"
+    },
+    "github-rest": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 10,
+        "bvxn": 0
+      },
+      "bytes": 303264,
+      "raw_bytes": 3647457,
+      "raw_sha256": "11542901e0e467c9949fd5cbda1902b1e47e3be3cf37d1d7369dc1e93f39e311",
+      "sha256": "a4cc073e2d8bfde0d1803151236728ecffc7069895bda5467fc3d0645e25360b"
+    },
+    "google-compute": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 10,
+        "bvxn": 0
+      },
+      "bytes": 291618,
+      "raw_bytes": 4844966,
+      "raw_sha256": "1691ae548394fa8cda7bad905a4f7e99288cf009bf550f7cf7568cea836e05d1",
+      "sha256": "004683f48b74ad8e186795ce1459cea65662c140624f21db6ebb6650cf5bed9d"
+    },
+    "iso-codes": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 61,
+        "bvxn": 0
+      },
+      "bytes": 2049502,
+      "raw_bytes": 5998950,
+      "raw_sha256": "fc7ce7fde80ac5e94359fe561b2e4288c0a6bfa3234fadc110b724c053040730",
+      "sha256": "cb4f2ed678a2ad75da3e1cd6353bd51e6bf63e34b37e24a7cb14ed147edcbb84"
+    },
+    "kubernetes": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 7,
+        "bvxn": 0
+      },
+      "bytes": 201878,
+      "raw_bytes": 3251491,
+      "raw_sha256": "94ca7544416a4f27d8cb3f8a332630d41325c5edeb2408a5aefe37ba3fd6af6d",
+      "sha256": "efac2bfe406cb8e73e23304c0ddcff529345c4518050d65c89556a50b50dfbde"
+    },
+    "libjpeg-turbo": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 22,
+        "bvxn": 0
+      },
+      "bytes": 642578,
+      "raw_bytes": 4450916,
+      "raw_sha256": "86e00b189b78f60c0f84ff4b1e44310371d107bffd914029e48c1339447539d8",
+      "sha256": "ab6853f329ac8c96c98cbb7e0be50ad13c24119b3de0256d19ad70cb709659c6"
+    },
+    "libvpx": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 32,
+        "bvxn": 0
+      },
+      "bytes": 1377928,
+      "raw_bytes": 3590216,
+      "raw_sha256": "51f64c8e2780d957b8ddce74ec0e8a325eb493f8fa4004687cf520c8739deed0",
+      "sha256": "104b31efcc5e238aa6642e6d4be333e5c4241f04db7e321fc3acca76b70caff5"
+    },
+    "libzstd": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 21,
+        "bvxn": 0
+      },
+      "bytes": 580922,
+      "raw_bytes": 3185399,
+      "raw_sha256": "284c10dc643d84093d4dfcb9ca97a60e62c40336a25a549dbdce241732ca143e",
+      "sha256": "2656616d9ead07306c9a9c20295bd9bbdf2100d52c08931280ff85a18218b6e9"
+    },
+    "llvm-toolchain-19": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 24,
+        "bvxn": 0
+      },
+      "bytes": 697390,
+      "raw_bytes": 2536228,
+      "raw_sha256": "c281badba4d8f3ed43990bbd4d02e83b1290207d2f163701e795283805cb0f77",
+      "sha256": "8c98c866295b6a707564c3caac6bd7e457e2d7bc751a53e89c776a3c2bc08960"
+    },
+    "material-design-icons": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 26,
+        "bvxn": 0
+      },
+      "bytes": 743302,
+      "raw_bytes": 3096165,
+      "raw_sha256": "f38bcea6e945f01004384c1dbb66ddb2a538d81b7f6af3cf6b95fc603603833a",
+      "sha256": "e77c6a17628cbab58d08da8ad7a8abd113439cbb5b40f90a43460bb111a8cae0"
+    },
+    "micropython": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 21,
+        "bvxn": 0
+      },
+      "bytes": 626300,
+      "raw_bytes": 5513346,
+      "raw_sha256": "8e0a2696f3d64e980859dbad61ab0e5b2d18544d759bbe078689488d886046fd",
+      "sha256": "bf89bd15de2850a24a5229f7a0d3e82ccf1173e43b6e501287b29787e6ab587d"
+    },
+    "networkx": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 28,
+        "bvxn": 0
+      },
+      "bytes": 809156,
+      "raw_bytes": 3804738,
+      "raw_sha256": "1cdea0b9bc3f1967c08de15b4efad09f8ca724ad64a4be09647c507f75504e48",
+      "sha256": "277b74144112ff1de2a36f3a86a30d4fbe52ef8e1a42daba1175a84ed82f10ca"
+    },
+    "nginx": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 36,
+        "bvxn": 0
+      },
+      "bytes": 974683,
+      "raw_bytes": 6089108,
+      "raw_sha256": "7a5278bf35f55250a11f55a5d771680a7b505c6b5580eaa302135633e51eb183",
+      "sha256": "dd9d76265dc18b89fc742c6e4000fbebc809c345390339d97a590bd0297460b5"
+    },
+    "numpy": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 8,
+        "bvxn": 0
+      },
+      "bytes": 245985,
+      "raw_bytes": 2268732,
+      "raw_sha256": "5e189a68e05fa319d6d8e9d35c9597e0cce42a340fb764607f4312806f8984ad",
+      "sha256": "f9322e3fac7e41818017cd64d22d5337fc8fadd8f25e12350c85da0c417fee0e"
+    },
+    "nycflights13": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 17,
+        "bvxn": 0
+      },
+      "bytes": 421446,
+      "raw_bytes": 2294215,
+      "raw_sha256": "5d1ea2548a3941eac0b4a9ca70805daa9fa49bbb711a0c7557b2bba0bd7c3f64",
+      "sha256": "2162ae0f4825171647cadc8f5718a624cb0f42e09adea1cbc6335b8d9e556f26"
+    },
+    "opencv": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 35,
+        "bvxn": 0
+      },
+      "bytes": 1527100,
+      "raw_bytes": 3971840,
+      "raw_sha256": "f858246820b4cfa078c0c0776ac08d56d2e664c7be89fd214b3dfe777bfab2fe",
+      "sha256": "63af6f493a4328e65c3a45034ea5a1532b425bf526c6b61d8272db0a26cfaf5f"
+    },
+    "openthesaurus": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 32,
+        "bvxn": 0
+      },
+      "bytes": 951489,
+      "raw_bytes": 2359283,
+      "raw_sha256": "1d6c3ca32a77256db91af375e31f38f927129d1ae552e6672602528d0ebe3920",
+      "sha256": "ab74ef332457fea6ef2406724519a3eec0686b50eb7839390fe34da813c82edc"
+    },
+    "pcre2": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 21,
+        "bvxn": 0
+      },
+      "bytes": 605510,
+      "raw_bytes": 3080603,
+      "raw_sha256": "40a1b26ce27bb27f6c724f94db6324b4abbe3aff2802eed9e5a804fc24da87b4",
+      "sha256": "32077bda30f30046b23531d8c8f84bed227b1097030d55bfac2193a8bd8f9023"
+    },
+    "poppler": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 36,
+        "bvxn": 0
+      },
+      "bytes": 1402416,
+      "raw_bytes": 3969912,
+      "raw_sha256": "8f199d8f320d485c8a0051676b8a0d6c6019900e5643b685afd7e304250ef340",
+      "sha256": "99f080ee15b6527bb90faeb1a955b9f041718be6fcf13a91fdf379aadc1b5f5a"
+    },
+    "postgis": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 18,
+        "bvxn": 0
+      },
+      "bytes": 528939,
+      "raw_bytes": 4088644,
+      "raw_sha256": "612c57d8e60bb097a7b73bf637c68fe764bdbdc9b07d2d1d32646b1257d4d922",
+      "sha256": "c983685e589747e6465a179314e4cb856e41650122d474dde1bf73d8739be003"
+    },
+    "proj": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 44,
+        "bvxn": 0
+      },
+      "bytes": 1782853,
+      "raw_bytes": 4490552,
+      "raw_sha256": "8290d3e1116139cea04d2e74336aa077d8974f3e3c285e1a2420c1f210973fa4",
+      "sha256": "c7d4cffdf48b27967730beb9066fb1ebbc4929c12110f7129407cf3426547911"
+    },
+    "protobuf": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 30,
+        "bvxn": 0
+      },
+      "bytes": 1238878,
+      "raw_bytes": 3524496,
+      "raw_sha256": "993fe6c3aa495bf8efac8a0b73f14a1a12a4d028816eb4f55c704ddbf1403e3a",
+      "sha256": "853f842c0abb7aac7fec4cca90b0ec99d0061c847b4cb5d90ccf17b6ffbcbe64"
+    },
+    "pygments": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 34,
+        "bvxn": 0
+      },
+      "bytes": 1028000,
+      "raw_bytes": 4452599,
+      "raw_sha256": "321603e57b79405b8d08a8ff64a9f312a3d4144bc2f9e03f92471f511494a9eb",
+      "sha256": "acd5caccd02a670e52e5f01ef17b753629d9b74d3b6408b80ca7c593d6217fff"
+    },
+    "pytest": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 16,
+        "bvxn": 0
+      },
+      "bytes": 455835,
+      "raw_bytes": 2259818,
+      "raw_sha256": "1dbb1da87d6bdb23beb0df27673d238cdeb9f632a4320ba8a769ea0ce49a6bc0",
+      "sha256": "041df8c2c8c1d0ebeb96506c461a45609c72183b4593e75a1d578bc158c28806"
+    },
+    "python-django": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 19,
+        "bvxn": 0
+      },
+      "bytes": 563353,
+      "raw_bytes": 4279524,
+      "raw_sha256": "ebe0475a851c1c5cf78f5f3150f5640c0a08c7a366820aa1933596351d22a324",
+      "sha256": "b0a2a332cd0255f62f77bfaff9538c22a505d1f01dba766f0aa0dbd864575bde"
+    },
+    "python-scrapy": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 15,
+        "bvxn": 0
+      },
+      "bytes": 438333,
+      "raw_bytes": 3898466,
+      "raw_sha256": "77ed0cf4b3006b24bf287f345876110d16e2523d248c44c1b471825ec6a0f6b7",
+      "sha256": "8c62f9a479bf265ec8f5e3f3dae6de7a62791153290a6f270293e6434f092b1e"
+    },
+    "rust-ripgrep": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 45,
+        "bvxn": 0
+      },
+      "bytes": 1900799,
+      "raw_bytes": 5266104,
+      "raw_sha256": "55f963c480771ef14d4400664433f63e36e16d41c56ab44410c9521f2736763a",
+      "sha256": "bf4dd9ee34e18f466314671cffc86ba34bf21f9128dd1c237e4da1bbfebf39b1"
+    },
+    "schemaorg": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 5,
+        "bvxn": 0
+      },
+      "bytes": 138752,
+      "raw_bytes": 2379166,
+      "raw_sha256": "a044ebf82df746312808684460bdaca5c3705b1ad3596ba82f5bce1bfcf57c0a",
+      "sha256": "2e0d3044beb858f4d0b434fd9a7e9571fc91ed7955539be53d3c73e19b51db2c"
+    },
+    "shared-mime-info": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 10,
+        "bvxn": 0
+      },
+      "bytes": 332901,
+      "raw_bytes": 2488673,
+      "raw_sha256": "dacfd65f815c094da7a23ebb8b00d26501e32c7c885dfe0cb2dd685c94ae9f57",
+      "sha256": "824081a4a055a1762ea269fe9347adf9cafa0afffe89c7b00e6811efe4523a93"
+    },
+    "sqlalchemy": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 20,
+        "bvxn": 0
+      },
+      "bytes": 545077,
+      "raw_bytes": 2098112,
+      "raw_sha256": "beb36f7d667be6d0538c200e1184b22009fcd60755370ca84c649b5ba43258e0",
+      "sha256": "7f2560eb52092f1468e9b9b1357562d0d3db693083553344039ef8f0a5f22a48"
+    },
+    "standard-ebooks": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 45,
+        "bvxn": 0
+      },
+      "bytes": 1215225,
+      "raw_bytes": 3699427,
+      "raw_sha256": "2b7fe302edce007b35eaab0dc9e2000a56f45500521a1a20ffba32ef408c007a",
+      "sha256": "f9c7d18f35d5be0e900d8ba642286a888ffc7bed3e04bd4d98abb8cc79ecd831"
+    },
+    "systemd": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 47,
+        "bvxn": 0
+      },
+      "bytes": 1916296,
+      "raw_bytes": 4451744,
+      "raw_sha256": "9f6f06ff4883d23eee5e628c625878e8bc7f60613e945e04ead7793ae969f37c",
+      "sha256": "d5c5729ada2ea0d36d189a10f9ec7ce3710413e23bf79737d096d52b70c2b8e8"
+    },
+    "ud-french-gsd": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 14,
+        "bvxn": 0
+      },
+      "bytes": 423931,
+      "raw_bytes": 2318734,
+      "raw_sha256": "1ac1c2c2dc8fc1df3d5db9a576b3486bf776b77adb968902a3acbffa1b4314b7",
+      "sha256": "f84c4f4fbe7a45e42410f4af678c3421388c637ccd9cb2d6dd76a8cc60e31867"
+    },
+    "vim": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 49,
+        "bvxn": 0
+      },
+      "bytes": 2234763,
+      "raw_bytes": 4463296,
+      "raw_sha256": "27db1b2060a90e7711c6b8d29505270d4e52d80a4bd2d5db280e2705640c69f5",
+      "sha256": "9d93a3c8b09e0a547a5ee751f4f3e4e9043307522988b25c20e14ba0234c9a9b"
+    },
+    "wfrench": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 44,
+        "bvxn": 0
+      },
+      "bytes": 871070,
+      "raw_bytes": 4006945,
+      "raw_sha256": "76a83fb00e3257e3e5e2cd3643f43fa6cd79b94c9b334af495ca726088d66be9",
+      "sha256": "1bb7d113d2d50679d875a4159c44844925b7ea9f3f4e814a73aaaa66edc34aae"
+    },
+    "wordnet": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 32,
+        "bvxn": 0
+      },
+      "bytes": 910068,
+      "raw_bytes": 2772517,
+      "raw_sha256": "adcf43e35b581e8036d8b5a52d63d9cd3d3b4870b2720d3c03c799df44777bc2",
+      "sha256": "614cbc325e8f42b12c7ee6a117930b5d13b6c71a1d7caad62996e96965b7d897"
+    },
+    "world-atlas": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 48,
+        "bvxn": 0
+      },
+      "bytes": 1065822,
+      "raw_bytes": 3661071,
+      "raw_sha256": "3bc6f1d367a9bcec479841bae0e76092f512838411d0cef124e92eec4db45f79",
+      "sha256": "339f7619e12f1a21abc9f79f35591f6dd041450b353f2a54b0415e85a7b5bf67"
+    },
+    "xerces-c": {
+      "blocks": {
+        "bvx$": 1,
+        "bvx-": 0,
+        "bvx1": 0,
+        "bvx2": 30,
+        "bvxn": 0
+      },
+      "bytes": 1202455,
+      "raw_bytes": 3906656,
+      "raw_sha256": "a4c2b234fb38209123cd702e6269e7dfd0dd77c819da319dfc031881b770d1a6",
+      "sha256": "e090c45b823b53ab1754f7f8093407ebf965a49c9662e6abc599e596d24d4ff5"
+    }
+  },
+  "library_sha256": "0fbff8b42cbb864e624305aacc6fba0ede05fe07608e674eaff7725adf2f10a5",
+  "manifest_sha256": "89679e6f1a4669c55e7e7a6922ef97fed6e1f9b5d9581074f98c46fbb5c7717f"
+}

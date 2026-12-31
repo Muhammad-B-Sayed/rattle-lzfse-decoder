@@ -1,0 +1,133 @@
+//! The opcode and its operands determine the lengths. Check them against
+//! the current block and the entire output history before committing a step.
+use wire::{Reason, SET, KEEP, REUSE, END};
+ghost { use Rattle.format.specs.Opcode as spec_op };
+
+#[derive(Clone, Copy)]
+pub enum Family {
+    End, Nop, Invalid, Literal, Match, Medium, Large, Previous, Small,
+}
+
+#[derive(Clone, Copy)]
+pub struct Instruction {
+    pub opcode: u8,
+    pub width: usize,
+    pub literals: u16,
+    pub matches: u16,
+    pub source: u8,
+    pub distance: u16,
+}
+
+pub fn classify(op: u8) -> Family
+    ensures { result ≡ spec_op.partition op }
+{
+    if op == 6 { return Family::End; }
+    if op == 14 || op == 22 { return Family::Nop; }
+    if op / 16 == 7 || op / 16 == 13 { return Family::Invalid; }
+    if op >= 240 { return Family::Match; }
+    if op >= 224 { return Family::Literal; }
+    if op / 32 == 5 { return Family::Medium; }
+    if op % 8 == 7 { return Family::Large; }
+    if op % 8 != 6 { return Family::Small; }
+    if op < 64 { return Family::Invalid; }
+    Family::Previous
+}
+
+fn width(family: Family, op: u8) -> usize
+    ensures { result ≡ spec_op.width family op }
+    ensures bounds { (0 < result) × (result ≤ 8) }
+{
+    match family {
+        Family::Small => 2,
+        Family::Medium | Family::Large => 3,
+        Family::Literal | Family::Match => if op % 16 == 0 { 2 } else { 1 },
+        Family::End => 8,
+        _ => 1,
+    }
+}
+
+fn fields(family: Family, op: u8, q: u8, w: u16, d: u16) -> Instruction
+    requires { spec_op.width family op < 8 }
+    ensures exact { result ≡ spec_op.fields family op q w d }
+    ensures shape { (result.width ≡ spec_op.width family op) × (result.source < 3) }
+    ensures kept { result.matches ≡ 0 → result.distance ≡ d }
+{
+    let l = (op >> 6) as u16;
+    let m = (3 + ((op >> 3) % 8)) as u16;
+    let n = if op % 16 == 0 { 16 + q as u16 } else { (op % 16) as u16 };
+    let (literals, matches, source, distance) = match family {
+        Family::Small => (l, m, SET, (op % 8) as u16 * 256 + q as u16),
+        Family::Large => (l, m, SET, w),
+        Family::Medium => (((op >> 3) % 4) as u16, 3 + 4 * (op % 8) as u16 + w % 4, SET, w >> 2),
+        Family::Previous => (l, m, REUSE, d),
+        Family::Literal => (n, 0, KEEP, d),
+        Family::Match => (0, n, REUSE, d),
+        _ => (0, 0, KEEP, d),
+    };
+    Instruction { opcode: op, width: width(family, op), literals, matches, source, distance }
+}
+
+fn check(n: usize, left: usize, written: usize, i: Instruction) -> Result<Instruction, Reason>
+    requires shape { (0 < i.width) × (i.width ≤ n) × (i.source < 3) }
+    requires kept { i.matches ≡ 0 → i.distance ≤ written }
+    requires room { written + left ≤ specs.max_output }
+    ensures exact { result ≡ spec_op.check n left written i }
+    ensures valid { spec_op.Valid n left written result }
+{
+    let l = i.literals as usize;
+    let m = i.matches as usize;
+    if l > n - i.width { return Err(Reason::ShortLiteral); }
+    if l == n - i.width { return Err(Reason::MissingEnd); }
+    if l > left { return Err(Reason::LiteralOverrun); }
+    if m > left - l { return Err(Reason::MatchOverrun); }
+    if m > 0 {
+        if i.distance == 0 {
+            if i.source == REUSE { return Err(Reason::UnsetDistance); }
+            return Err(Reason::ZeroDistance);
+        }
+        if i.distance as usize > written + l { return Err(Reason::FarDistance); }
+    }
+    Ok(i)
+}
+
+fn finish(n: usize, left: usize, d: u16) -> Result<Instruction, Reason>
+    ensures { result ≡ spec_op.finish n left d }
+{
+    if n < 8 { return Err(Reason::ShortEnd); }
+    if n > 8 { return Err(Reason::EarlyEnd); }
+    if left != 0 { return Err(Reason::RawCount); }
+    Ok(Instruction {
+        opcode: 6, width: 8, literals: 0, matches: 0, distance: d, source: END,
+    })
+}
+
+fn operands(family: Family, op: u8, x: &[u8], left: usize, written: usize, d: u16)
+    -> Result<Instruction, Reason>
+    requires header { spec_op.width family op < 8 }
+    requires range { (d ≤ written) × (written + left ≤ specs.max_output) }
+    ensures exact { result ≡ spec_op.operands family op x.now left written d }
+    ensures valid { spec_op.Valid (length x.now) left written result }
+{
+    if x.len() < width(family, op) { return Err(Reason::ShortOperand); }
+    let q = if x.len() >= 2 { x[1] } else { 0 };
+    let hi = if x.len() >= 3 { x[2] } else { 0 };
+    let w = q as u16 + 256 * hi as u16;
+    let i = fields(family, op, q, w, d);
+    check(x.len(), left, written, i)
+}
+
+/// The distance is zero exactly while it is unset in this block.
+pub fn read(x: &[u8], left: usize, written: usize, d: u16) -> Result<Instruction, Reason>
+    requires range { (d ≤ written) × (written + left ≤ specs.max_output) }
+    ensures exact { result ≡ spec_op.read x.now left written d }
+    ensures valid { spec_op.Valid (length x.now) left written result }
+{
+    if x.is_empty() { return Err(Reason::MissingEnd); }
+    let op = x[0];
+    let family = classify(op);
+    match family {
+        Family::Invalid => Err(Reason::Undefined),
+        Family::End => finish(x.len(), left, d),
+        _ => operands(family, op, x, left, written, d),
+    }
+}

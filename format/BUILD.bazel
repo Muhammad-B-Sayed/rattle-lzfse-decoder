@@ -1,0 +1,27 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "format",
+    deps = [
+        "//wire",
+        "//headers",
+        "//format/body",
+        "//format/copies",
+        "//format/steps",
+        "//format/dictionary",
+        "//format/literals",
+        "//format/triples",
+        "//format/commands",
+        "//backward",
+        "//weights",
+        "//tables",
+        "@rattle//library/std",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+rattle_test(
+    name = "format_test",
+    size = "small",
+    crate = ":format",
+)

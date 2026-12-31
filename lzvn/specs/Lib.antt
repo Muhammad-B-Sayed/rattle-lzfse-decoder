@@ -1,0 +1,4 @@
+-- The scalar block consumes the same normative stream semantics.
+pub from Rattle.format.specs.Lzvn use block, extend
+pub from Rattle.format.specs.Layout use max_output
+pub from Rattle.format.specs.Match use copy

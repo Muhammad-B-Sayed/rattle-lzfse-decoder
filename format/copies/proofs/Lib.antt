@@ -1,0 +1,6 @@
+from Rattle.core.specs.Lemmas.Auto use with_elements
+from Rattle.copies.specs use forward, from_period, original
+from native.Nat use mod-lt
+from native.List use length-take_of_le
+from std.List use append_assoc, append-nil
+pub ruleset default_tactic = (with_elements, forward, from_period, original, mod-lt, length-take_of_le, append_assoc, append-nil)

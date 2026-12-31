@@ -1,0 +1,3 @@
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.body.specs use equation
+pub ruleset default_tactic = (auto, equation)

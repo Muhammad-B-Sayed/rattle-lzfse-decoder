@@ -1,0 +1,131 @@
+{
+  "Granny Smith": {
+    "directory": 0,
+    "repo": "pappadf/granny-smith",
+    "revision": "79ac9649a3076fbd2ee7894470e75a9f869fde13",
+    "files": {
+      "src/codec/include/codec.h": "d0f9d18571671e1f4b7c4aa521b64f276e6bdce23be8dbd9a5003c668f95af00",
+      "src/codec/include/codec_bytes.h": "a96d25bd7d3fb3371e3829e9f20c3a3500704c3ffef52e85fa4db4f4ec9a0856",
+      "src/codec/include/codec_flac.h": "5ae50914ed0d55a797b89a4beacf8b0c3cd73813c634a66def1653b44ab7b018",
+      "src/codec/include/codec_png.h": "d12c58ac5b1dbe4f7c2a8bad78beb39984f0912a8c2cd72d6f0e6e0bfbd662ad",
+      "src/codec/include/codec_zmbv.h": "bdbbef997a0be9538c92ac3fac0d1e9f46cef9037efae2313f9e9f9ec9d5f046",
+      "src/codec/lib/adc.c": "1c6a0e7e8ae64994535f0ffa702e9aead6a22703f63082daa81f8992e1bb9cb6",
+      "src/codec/lib/binhex.c": "9d7fc7d75eacb94fa26a78dd60eadd2ed46c5a492a70982a88eeebf674c225bb",
+      "src/codec/lib/bzip2.c": "677f3a68cac502e8e865c38fece77c3a65f1900a6fd21c83e6391a5506bf8ee6",
+      "src/codec/lib/checksum.c": "6113b4185f619c35f011d86411286420fde5740932fe5096af63d38a65909f6e",
+      "src/codec/lib/codec.c": "5b0c471798b5b1de494d6baca1c0f1f0f8d2f42760d905c8e88fe9f2f7905ddd",
+      "src/codec/lib/codec_internal.h": "059eb0a252f398e2c0018d8449e19800341aef16d5358133a393332fd05f1f70",
+      "src/codec/lib/cpt.c": "ae67bcdad48f11ac12947d947a8c34cc08b5eaf64e5395ed58ac7cd7fe72d2b9",
+      "src/codec/lib/dcmp.c": "0980464dbeb1f0ff58d6818814d428e9106d1f246ee2045fbff9ea73d9fd2df7",
+      "src/codec/lib/dcmp3_tables.h": "a4366db70d418b255c1b60cba26f3e50fc027b9a01dff4dac24972fb27f53aa9",
+      "src/codec/lib/deflate.c": "943ac3717d765d4c9db0062748fe11f139faf0c4c7ce5822c533c4be517e637e",
+      "src/codec/lib/deflate_enc.c": "013c430e679634067be6c213d54f38cc7be9046fc14f0d28715870f45a060012",
+      "src/codec/lib/flac.c": "55563d357ee274da7cf5f90955d7dd663f053d35f9298b9ff90d0fd257fb94de",
+      "src/codec/lib/flac_enc.c": "667b0e3bc501958b49534da5659279e1b80b6c75d53c150ef83687bd15d341a9",
+      "src/codec/lib/gsrle.c": "a546f9aba249b7a9358bfdc58f99a8bdc409546b52b4f8695397e0a140a30b02",
+      "src/codec/lib/gsrle_enc.c": "7039060db0961363771523840c5def14cafcd535a79fc69e6ff14c47efd68a52",
+      "src/codec/lib/lzfse.c": "e9fdd9f55049ec51fe865bc9827049fa97d36613249c400d6119c5681ee8c98e",
+      "src/codec/lib/lzma.c": "ec8f0e4aed933cdd93f7716dd73e6e0632ff5cf4b76549beb7f6a2addfd1d686",
+      "src/codec/lib/lzma_enc.c": "c364710354f4b817fe49fb2bafeccdacd553582a44a06290a0b5697c3305dc3d",
+      "src/codec/lib/lzma_internal.h": "be13cc5b4ffddf3ae559728ac4e48c38538af159277425acc61c30106d179e79",
+      "src/codec/lib/png.c": "7f12ef161f9bad717acfcecc130f12d91babebe99c1ba8bfc012c3df319a5e75",
+      "src/codec/lib/rle90.c": "5e89bafebea6d4932c052f7f40f51d18f3cb348aab5578de0ef4ce4f2b931f2e",
+      "src/codec/lib/sit13.c": "468c302b0ffd7c782eb571f14b9ec5012c8342dd5d637d1c2db31c4e8617b1b4",
+      "src/codec/lib/sit15.c": "1680fc75fca6d5501b425c69f87132b7e7f79e276c5aa60fc04c92817fa89fd4",
+      "src/codec/lib/sit2.c": "ebd95960e7b65d9e068ba3f1bd634cf03efcf28dc649bb89b751ffc25e45c034",
+      "src/codec/lib/sit3.c": "ea91818055d8ef9ca397fac18965b18f5ec3d2b54e5c189d992c8652edffc2b3",
+      "src/codec/lib/zmbv.c": "2f173543ef55241a8d20681cd276756f08823d97e1658d917a4cb1c037f7f34c",
+      "src/codec/lib/zmbv_enc.c": "a8f63595db3ae053fab65175632af81a9e0f0742e02c85f248c3112776481de8"
+    }
+  },
+  "iOSStore": {
+    "directory": 1,
+    "repo": "WindySha/iOSStore",
+    "revision": "439574f1d611f8ff344f407ee6f4611967e2689b",
+    "files": {
+      "app/src/main/cpp/assets/lzfse.cpp": "3d3c5637f170fbe33012cb875131350201a06cecfe61d7583cb374ee0f566ca3",
+      "app/src/main/cpp/assets/lzfse.h": "966fa1e3f7ce7bf70b42f11f3d8737454e9d1744dc98ec30357c787d1530237c",
+      "app/src/main/cpp/core/bytes.h": "5e8a6a55bc107e17bb184cbd528c8646abd0320c771944347b9bed66680be5f0",
+      "app/src/main/cpp/core/error.cpp": "2cc7f624d391f73111076bdb673410b34324a8ce427feeb606b208ea68e4da68",
+      "app/src/main/cpp/core/error.h": "46a35d2b608e8dabee7ca95f09d58ed5c4fbfedfe0e4a9f6f9ad529e6e037c71",
+      "app/src/main/cpp/core/fmt.cpp": "280c08b6e2c438250a8e5e2109f4f71d21a0251bf2d0db7ecf3e779df5568bf2",
+      "app/src/main/cpp/core/fmt.h": "4c94c213e03a92f86c0ea31ee083027f8bc8f95a6716ded586ad48aa6b69525d"
+    }
+  },
+  "Orbiscrude": {
+    "directory": 2,
+    "repo": "adrianstephens/orbiscrude",
+    "revision": "189fea4bdc85d8bc59f002b504c5d5bf8dc6de73",
+    "files": {
+      "shared/common/codec/apple_compression.cpp": "9e59d3a877da224f50269f9812be760b354a448caa98b45db886609b3f085e64",
+      "shared/common/codec/apple_compression.h": "bf24691e0b9fc8b95fa4ae076797300870b37164a513beb7f3897ff217e9ce0d",
+      "shared/common/codec/codec.h": "441b70beb3d26978b49d1436739b2d558c426eb46e4f3c576ddf2573199d519c"
+    }
+  },
+  "Rushido": {
+    "directory": 3,
+    "repo": "kamedev02/rushido",
+    "revision": "3db44a1eb3eee3a2dacf87cd175ae821e9e7aba1",
+    "files": {
+      "rust/crates/apfs-core/src/compression/lzfse.rs": "0c9bfcd6a0247f14f7485cffef9512201c36af8b1f872aa274d7ab2645286fe4",
+      "rust/crates/apfs-core/src/compression/lzvn.rs": "000d3feff6bd783a435dd3833e084a334a9137fd2f7153e130c8f6dfc27fb4ba"
+    }
+  },
+  "apfs-mac": {
+    "directory": 4,
+    "repo": "Hanatarou/apfs-mac",
+    "revision": "d73ade4212704dc9e79ef0c70bef7c4b6dcfbf4d",
+    "files": {
+      "rawfs/src/fs_hfsplus_lzfse.rs": "69168d77fe0e2edc86e72206cc21775bf8671b37dee11f3d578bc2d55a729f8a"
+    }
+  },
+  "Debar": {
+    "directory": 5,
+    "repo": "debar-security/debar",
+    "revision": "aa3431cf6988bc004e7aa3e4649dac45d277ac2f",
+    "files": {
+      "crates/formats/src/lzfse.rs": "b245a45b1169147e379af644d4004277a2dfda6c702c7256d22479f3899c3f39"
+    },
+    "archive": "880baadb695f7d117106b43488e85ed0b5c3cb6a31c87ba09018df9af4d65c58"
+  },
+  "Hashido": {
+    "directory": 6,
+    "repo": "ErsinZorba/Hashido",
+    "revision": "6b35824ce588a8bd089ad6f53cfcfe2eb80ba4b7",
+    "files": {
+      "src/Apfs.Core/ApfsException.cs": "f32061152d4935c6f8afac4f23786a9de8ec401c51af2470d5803e8e88464ba9",
+      "src/Apfs.Core/Compression/Lzfse.cs": "3c44b8308fa19de9b984e0ac8a20d926885c0f8d58b6b1a705348c9f33dc97c4",
+      "src/Apfs.Core/Compression/Lzvn.cs": "aa62acee3a931004c68d923c8432b9f6be474fc6d141f1c681b17ba29eb6d04f",
+      "src/Apfs.Core/Localization/CoreText.cs": "2ad8867c4a3d8e0d7c4e460b3374991112a4bf1506b7c3b111cff025b0bd1dd6",
+      "src/Apfs.Core/Localization/Languages.cs": "b59723fc4c14d1703691dfcf68abc222e6a19a1f1bd35df99b8e6416dd3bb23a"
+    }
+  },
+  "CompressionWorkbench": {
+    "directory": 7,
+    "repo": "Hawkynt/CompressionWorkbench",
+    "revision": "85679296e22ed2c3d92d676520784da06b116f12",
+    "files": {
+      "Compression.Core/Streams/Lzfse/LzfseFseDecoder.cs": "6c5b7deb6ff6526f52ccd85eed95fcff201847f1b106c1a396c4daa1f140f84e",
+      "Compression.Core/Streams/Lzfse/LzfseFseEncoder.cs": "663b4f3a61464203da7d225405c48b9494c33d0755b5e99a754d853c589843a8",
+      "Compression.Core/Streams/Lzfse/LzfseStream.cs": "c7b0e85f767c402ffd059651e31fe97ff463bcb8b12637098d5938f0e9f7d525",
+      "Compression.Core/Streams/Lzfse/Lzvn.cs": "9613595d483f73c31f6813d7ce5e13047180503b120956808e32998996ead280"
+    }
+  },
+  "Machlator": {
+    "directory": 8,
+    "repo": "K1rAQu/Machlator",
+    "revision": "b07f96071359f319ff57979268b4e20a294d6877",
+    "files": {
+      "android-app/src/main/kotlin/com/K1rAQu/Machlator/Lzfse.kt": "3bbcae51fcbf39ffd81c5fbdc32f609e565cbb1e1c9a18a4af5a8134ef4a1e76"
+    }
+  },
+  "FreePascalOS": {
+    "directory": 9,
+    "repo": "xeons/FreePascalOS",
+    "revision": "c1210fb47bd7c6b5a4077611c141c06e8b51ff1b",
+    "files": {
+      "kernel/runtime/Runtime.Lzfse.pas": "aef3ae80a3b94d97b062535e61c431687a697072a9ed6bc2e810723bf79f6926",
+      "kernel/runtime/Runtime.Lzvn.pas": "698e6c6791e753bf8c34cbac3565ed0c90efe816346b953136949e0ca26bc9c4"
+    }
+  }
+}
