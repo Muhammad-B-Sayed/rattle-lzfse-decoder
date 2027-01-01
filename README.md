@@ -1,10 +1,25 @@
 # rattle-lzfse
 
-A formally verified LZFSE decoder for x86-64 Linux, written in
-[Rattle](https://github.com/anthropics/rattle). The scalar, AVX2 and AVX-512
-implementations share one mathematical definition of decoding. The proofs
-cover the output bytes on success and the first error and its position on
-failure.
+Rattle LZFSE decompresses files in Apple's LZFSE format. This repository
+contains the formally verified x86-64 Linux decoder written in
+[Rattle](https://github.com/anthropics/rattle).
+
+## Apple silicon
+
+On an Apple M3, the native Rust port averaged **3.158 GB/s across 73 files**.
+It was **31.9% faster than the built-in macOS decoder** and **11.4% faster
+than Crush** on one thread. It beat Crush on 69 files and won all 16 rounds
+overall. See the [M3 benchmarks and per-file results](bench/results/apple-m3/README.md).
+
+The Mac port matched the Linux decoder in all 5,142 test cases, including
+the error and byte position for malformed files. The full formal proof
+applies to the Linux version. The Mac port is a separate implementation.
+
+## Linux
+
+The scalar, AVX2 and AVX-512 implementations share one mathematical
+definition of decoding. The proofs cover the output bytes on success
+and the first error and its position on failure.
 
 Rattle ranked **first among 33 decoder families** in a single-core test
 on an AMD Ryzen 9 8945HS. Across 11 files held out from tuning, the
